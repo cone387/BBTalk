@@ -1,18 +1,33 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import iosHome from '../assets/product/ios-home.png'
 import webWorkspace from '../assets/product/workspace.png'
 import desktopCompose from '../assets/product/desktop-compose.png'
+import promoVideo from '../assets/product/promo-16x9.mp4'
+import promoPoster from '../assets/product/promo-poster.jpg'
 import './LandingPage.css'
 
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
+  const promoVideoRef = useRef<HTMLVideoElement>(null)
+  const [promoStarted, setPromoStarted] = useState(false)
+
   useEffect(() => {
     const previousTitle = document.title
     document.title = 'BBTalk · 你的私人碎碎念'
     return () => { document.title = previousTitle }
   }, [])
+
+  const handlePlayPromo = () => {
+    setPromoStarted(true)
+    const video = promoVideoRef.current
+    if (!video) return
+    const playPromise = video.play()
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {})
+    }
+  }
 
   return <div className="landing-root">
 <a href="#landing-main" className="landing-skip">跳到主要内容</a>
@@ -25,6 +40,7 @@ export default function LandingPage() {
       <span className="text-lg font-semibold tracking-tight">BBTalk</span>
     </Link>
     <div className="hidden md:flex items-center gap-8 text-sm" style={{"color": "rgba(28,28,30,0.75)"}}>
+      <a href="#demo" className="hover:text-[#0A84FF] transition">演示</a>
       <a href="#screens" className="hover:text-[#0A84FF] transition">界面</a>
       <a href="#features" className="hover:text-[#0A84FF] transition">特色</a>
       <a href="#privacy" className="hover:text-[#0A84FF] transition">隐私</a>
@@ -102,6 +118,53 @@ export default function LandingPage() {
     <span>Docker 自部署</span><span>·</span>
     <span>S3 兼容存储</span><span>·</span>
     <span>SQLite / PostgreSQL</span>
+  </div>
+</section>
+
+{/* Product Promo Video (lazy-loaded via preload="none" + poster so first paint stays instant) */}
+<section id="demo" className="pt-20 md:pt-28">
+  <div className="max-w-5xl mx-auto px-6">
+    <div className="text-center max-w-2xl mx-auto">
+      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRODUCT FILM · 21S</span>
+      <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">21 秒看懂 BBTalk</h2>
+      <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>随手记录、真实防偷窥锁屏、锁定态快速记录，以及一行 Docker 命令开源自部署。</p>
+    </div>
+    <div className="mt-10 bg-white rounded-3xl p-3 sm:p-5 border border-black/5 shadow-soft">
+      <div className="relative aspect-video rounded-2xl overflow-hidden border border-black/5" style={{"background": "#F6F7FB"}}>
+        <video
+          ref={promoVideoRef}
+          src={promoVideo}
+          poster={promoPoster}
+          preload="none"
+          playsInline
+          controls={promoStarted}
+          onPlay={() => setPromoStarted(true)}
+          aria-label="BBTalk 21 秒产品宣传视频"
+          className="w-full h-full object-cover block"
+        />
+        {!promoStarted && (
+          <button
+            type="button"
+            onClick={handlePlayPromo}
+            aria-label="播放 BBTalk 21 秒产品宣传视频"
+            className="group absolute inset-0 flex flex-col items-center justify-center bg-black/5 hover:bg-black/10 transition cursor-pointer"
+          >
+            <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-white shadow-glow group-hover:scale-105 transition" style={{"background": "rgba(11,11,14,0.82)", "backdropFilter": "blur(12px)"}}>
+              <svg aria-hidden="true" focusable="false" className="w-7 h-7 sm:w-8 sm:h-8 ml-1" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8 5.14v14l11-7-11-7z" />
+              </svg>
+            </span>
+            <span className="mt-4 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-white/80 shadow-sm" style={{"background": "rgba(255,255,255,0.88)", "color": "#1C1C1E", "backdropFilter": "blur(12px)"}}>
+              播放宣传片 · 00:21
+            </span>
+          </button>
+        )}
+      </div>
+      <div className="mt-4 px-2 flex flex-wrap items-center justify-between gap-2 text-xs" style={{"color": "rgba(28,28,30,0.55)"}}>
+        <span>1080p · 点击播放后加载，不影响首屏打开速度</span>
+        <span>重点展示：防偷窥锁屏 · 锁定态速记 · Docker 自部署</span>
+      </div>
+    </div>
   </div>
 </section>
 

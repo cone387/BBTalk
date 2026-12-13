@@ -86,6 +86,7 @@ web-*.png
 videos/
 *.mp4
 !backend/cli/demo_assets/sample.mp4
+!frontend/src/assets/product/promo-16x9.mp4
 
 # AI Agent skills (managed by tools, not committed)
 .workbuddy/

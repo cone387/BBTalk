@@ -7,6 +7,8 @@
 | `ios-home.png` | iOS 1.3.17 原生 Release 应用，iPhone 16 模拟器；[产品截图 39196495349](https://github.com/cone387/ChewyBBTalk/actions/runs/39196495349) 的 `product-home.png` | 1178 × 2556 |
 | `workspace.png` | 2026-10-19，当前 `frontend/`，Chromium + 隔离 E2E 后端 | 1360 × 980 |
 | `desktop-compose.png` | 2026-10-19，当前 `desktop/` 0.2.5，Windows Electron 真实编辑窗口，2 倍像素密度 | 880 × 398 |
+| `promo-16x9.mp4` | 2026-12-13，基于真机 1.3.20 (47) 隔离示例截图与 Web/桌面素材合成的 21.5s 产品宣传片（Web 优化 H.264 faststart） | 1920 × 1080 |
+| `promo-poster.jpg` | 2026-12-13，宣传片开场封面帧（用于 `<video poster>`，零首屏视频下载） | 1920 × 1080 |
 
 iOS 原图由 `.github/workflows/product-screenshots-ios.yml` 重拍，使用原生验收 `38852294885` 保存的 Release 模拟器应用，并校验二进制来源为 `04fb6cc`（iOS 1.3.17），不是当前 master 的新客户端版本，也不是 Expo Web。画面内容来自 `scripts/mobile-visual/fixture-server.cjs` 的 `BBTALK_VISUAL_FIXTURE=product` 模式，只包含四条日常文字记录。默认验收模式仍保留媒体附件测试；不要直接把含有 App 图标占位附件的验收截图用于介绍页。
 

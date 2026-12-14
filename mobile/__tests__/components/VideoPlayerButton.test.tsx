@@ -67,7 +67,7 @@ describe('VideoPlayerButton', () => {
     expect(tree.root.findAllByType('VideoView')).toHaveLength(0);
     await act(async () => { tree.root.findByType('TouchableOpacity').props.onPress(); });
     expect(buildImageSource).toHaveBeenCalledWith('https://media.example/clip.mp4');
-    expect(useVideoPlayer).toHaveBeenCalledWith({ uri: 'https://media.example/clip.mp4' });
+    expect(useVideoPlayer).toHaveBeenCalledWith({ uri: 'https://media.example/clip.mp4' }, expect.any(Function));
     const view = tree.root.findByType('VideoView');
     expect(view.props.player).toBe(player);
     expect(player.play).toHaveBeenCalledTimes(1);

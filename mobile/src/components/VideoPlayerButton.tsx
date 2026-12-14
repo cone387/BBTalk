@@ -107,16 +107,38 @@ function VideoCard({ attachment, autoPlay }: Props) {
 }
 
 function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment; onError: () => void; onClose: () => void }) {
-  const player = useVideoPlayer(buildImageSource(attachment.url));
+  const startedRef = React.useRef(false);
+  const player = useVideoPlayer(buildImageSource(attachment.url), p => {
+    const canPlay = capturePrivacyPlaybackGuard();
+    if (canPlay()) {
+      startedRef.current = true;
+      p.play();
+    }
+  });
   const videoViewRef = React.useRef<any>(null);
   usePauseOnPrivacySuspension(player);
   useEffect(() => {
     const subscription = player.addListener('statusChange', ({ status }) => {
-      if (status === 'error') onError();
+      if (status === 'error') {
+        onError();
+      } else if (status === 'readyToPlay' && !startedRef.current) {
+        const canPlay = capturePrivacyPlaybackGuard();
+        if (canPlay()) {
+          startedRef.current = true;
+          try {
+            player.play();
+          } catch {
+            onError();
+          }
+        }
+      }
     });
     const canPlay = capturePrivacyPlaybackGuard();
     try {
-      if (canPlay()) player.play();
+      if (canPlay()) {
+        startedRef.current = true;
+        player.play();
+      }
     } catch {
       onError();
     }

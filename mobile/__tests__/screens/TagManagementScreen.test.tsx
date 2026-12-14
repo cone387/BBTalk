@@ -36,10 +36,10 @@ jest.mock('../../src/components/EmptyState', () => ({ __esModule: true, get defa
 jest.mock('../../src/components/LoadingPlaceholder', () => ({ __esModule: true, get default() { return mockLoadingPlaceholder; } }));
 
 jest.mock('react-native', () => ({
-  View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', TextInput: 'TextInput',
+  View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', TextInput: 'TextInput', Switch: 'Switch',
   ScrollView: 'ScrollView', Modal: 'Modal', KeyboardAvoidingView: 'KeyboardAvoidingView', Keyboard: { dismiss: jest.fn() }, LayoutAnimation: { configureNext: jest.fn() },
   UIManager: {}, Platform: { OS: 'ios', select: (options: any) => options.ios },
-  StyleSheet: { create: (value: unknown) => value },
+  StyleSheet: { create: (value: unknown) => value, hairlineWidth: 0.5 },
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon', MaterialIcons: 'Icon' }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 10, bottom: 12, left: 0, right: 0 }) }));

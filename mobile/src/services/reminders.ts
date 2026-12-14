@@ -58,7 +58,7 @@ export function retireSubscription(scope: string) {
   });
 }
 
-async function register(explicit: boolean, devicePushToken?: Notifications.DevicePushToken) {
+async function register(explicit: boolean, devicePushToken?: Notifications.DevicePushToken, allowCreate = false) {
   const session = getSession();
   const scope = session.scope;
   if (!scope) throw new Error('请先登录');
@@ -66,7 +66,7 @@ async function register(explicit: boolean, devicePushToken?: Notifications.Devic
   const rows = await subscriptions();
   await prune(rows, scope);
   let row = rows.find(item => item.scope === scope && !item.retired);
-  if (!row && !explicit) return null;
+  if (!row && !explicit && !allowCreate) return null;
   const notifications = native();
   let permission = await notifications.getPermissionsAsync();
   if (!permission.granted && explicit && permission.canAskAgain) {
@@ -130,8 +130,14 @@ export function refreshSubscription(devicePushToken?: Notifications.DevicePushTo
   return serial(async () => {
     if (!isCurrentSession(session)) return;
     if (!session.scope) { await prune(await subscriptions(), null); return; }
-    const device = await register(false, devicePushToken);
-    if (!device || !isCurrentSession(session)) return;
+    let device = await register(false, devicePushToken);
+    if (!isCurrentSession(session)) return;
+    if (!device) {
+      const currentSettings = await loadSettings().catch(() => null);
+      if (!currentSettings?.enabled || currentSettings.receiver || !isCurrentSession(session)) return;
+      device = await register(false, devicePushToken, true);
+      if (!device || !isCurrentSession(session)) return;
+    }
     const settings = await loadSettings();
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (!settings.thisDevice || !settings.enabled || timezone === settings.timezone) return;

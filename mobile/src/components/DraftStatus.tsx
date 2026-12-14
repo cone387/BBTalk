@@ -28,10 +28,11 @@ export default function DraftStatus({
 }) {
   const { theme: { colors: c } } = useTheme();
   const hasNotice = uploading || Boolean(error) || pending.length > 0;
+  const showVisibility = Boolean(onVisibility);
   return (
     <View style={{ backgroundColor: c.surface, paddingHorizontal: 16 }}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center' }}>
-        {onVisibility ? (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: showVisibility ? 'space-between' : 'flex-end', alignItems: 'center' }}>
+        {showVisibility && (
           <TouchableOpacity
             accessibilityRole="button"
             accessibilityLabel="修改可见性"
@@ -43,21 +44,18 @@ export default function DraftStatus({
             <Ionicons name={visibilityPresentation(visibility).icon} size={16} color={c.textSecondary} />
             <Text style={{ color: c.textSecondary, fontSize: 13 }}>{visibilityPresentation(visibility).label}</Text>
           </TouchableOpacity>
-        ) : (
-          <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name={visibilityPresentation(visibility).icon} size={16} color={c.textSecondary} />
-            <Text style={{ color: c.textSecondary, fontSize: 13 }}>{visibilityPresentation(visibility).label}</Text>
-          </View>
         )}
         <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="重试保存草稿"
           onPress={onSave}
-          style={{ minHeight: 44, justifyContent: 'center' }}
+          style={{ minHeight: status ? 44 : 0, justifyContent: 'center' }}
         >
-          <Text accessibilityLiveRegion="polite" style={{ color: status.includes('失败') ? c.danger : c.textSecondary, fontSize: 12 }}>
-            {status}
-          </Text>
+          {Boolean(status) && (
+            <Text accessibilityLiveRegion="polite" style={{ color: status.includes('失败') ? c.danger : c.textSecondary, fontSize: 12 }}>
+              {status}
+            </Text>
+          )}
         </TouchableOpacity>
       </View>
       {hasNotice && (

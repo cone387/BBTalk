@@ -63,11 +63,12 @@ def save_settings(data: ScheduleInput, db: DB, user: WriteUser):
     return config(row)
 
 
-def revoke(db, device):
+def revoke(db, device, keep_enabled: bool = False):
     pref = db.get(ReminderSettings, device.user_id)
     if pref and pref.receiver == device.id:
         pref.receiver = None
-        pref.enabled = False
+        if not keep_enabled:
+            pref.enabled = False
         pref.revision += 1
         cancel_pending(db, device.user_id)
     db.delete(device)
@@ -97,7 +98,7 @@ def register(installation_id: Installation, data: DeviceInput, db: DB, user: Wri
     if device and (device.user_id != user.id or not compare_digest(device.revoke_hash, digest)):
         raise HTTPException(404)
     if stale:
-        revoke(db, stale)
+        revoke(db, stale, keep_enabled=(stale.user_id == user.id))
         db.flush()
     if not device:
         device = ReminderDevice(id=installation_id, user_id=user.id, revoke_hash=digest)
@@ -105,6 +106,12 @@ def register(installation_id: Installation, data: DeviceInput, db: DB, user: Wri
     if device.token != data.token:
         device.binding = uid()
     device.token = data.token
+    pref = db.get(ReminderSettings, user.id)
+    if pref and pref.enabled and pref.receiver is None:
+        pref.receiver = device.id
+        pref.revision += 1
+        pref.changed = now()
+        get_day(db, pref, pref.changed)
     try:
         db.commit()
     except IntegrityError:
@@ -154,6 +161,6 @@ def revoke_offline(installation_id: Installation, data: RevokeInput, db: DB):
         if device and compare_digest(
             device.revoke_hash, sha256(data.revoke_key.encode()).hexdigest()
         ):
-            revoke(db, device)
+            revoke(db, device, keep_enabled=True)
         db.commit()
     return {'removed': True}

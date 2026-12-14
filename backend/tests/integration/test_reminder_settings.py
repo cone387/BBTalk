@@ -75,5 +75,5 @@ def test_reinstall_same_token_replaces_stale_device_without_409(client, app):
         assert db.get(ReminderDevice, DEVICE) is None
         assert db.get(ReminderDevice, replacement).token == TOKEN
         pref = db.get(ReminderSettings, app.state.owner_id)
-        assert pref.enabled is False
-        assert pref.receiver is None
+        assert pref.enabled is True
+        assert pref.receiver == replacement

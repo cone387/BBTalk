@@ -140,7 +140,6 @@ def save_result(sessions, owner, point_id, result, stamp, *, receipt=False):
             )
             if device:
                 if pref and pref.receiver == device.id:
-                    pref.enabled = False
                     pref.receiver = None
                     pref.revision += 1
                     cancel_pending(db, owner)

@@ -293,7 +293,7 @@ describe('ComposeScreen rendering and modes', () => {
     await typeIn('#随笔 hello ');
     expect(input().props.value).toBe('#随笔 hello ');
     expect(tappable('保存').props.disabled).toBe(false);
-    expect(hasText('仅自己可见')).toBe(true);
+    expect(hasText('仅自己可见')).toBe(false);
   });
 
   it('toggles between preview and edit while preserving the content', async () => {
@@ -312,7 +312,7 @@ describe('ComposeScreen rendering and modes', () => {
 
   it('keeps new records private without a public visibility toggle', async () => {
     await mountCompose();
-    expect(hasText('仅自己可见')).toBe(true);
+    expect(hasText('仅自己可见')).toBe(false);
     expect(tappable('修改可见性')).toBeUndefined();
     expect(tappable('保存')).toBeDefined();
     expect(mockConfirmPublic).not.toHaveBeenCalled();
@@ -1186,7 +1186,7 @@ describe('ComposeScreen editing details', () => {
     await mountCompose();
     expect(hasText('公开可见')).toBe(true);
     await press('修改可见性');
-    expect(hasText('仅自己可见')).toBe(true);
+    expect(hasText('仅自己可见')).toBe(false);
     expect(tappable('修改可见性')).toBeUndefined();
     expect(mockConfirmPublic).not.toHaveBeenCalled();
   });

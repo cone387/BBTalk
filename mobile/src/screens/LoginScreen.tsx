@@ -20,6 +20,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { xAlert } from '../utils/crossAlert';
 
 const SERVERS_KEY = 'bbtalk_servers';
+const LAST_EMAIL_KEY = 'bbtalk_last_login_email';
 
 interface ServerItem { label: string; url: string; }
 
@@ -72,12 +73,18 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
 
   useEffect(() => {
     (async () => {
-      const saved = await AsyncStorage.getItem(SERVERS_KEY);
+      const [saved, savedEmail] = await Promise.all([
+        AsyncStorage.getItem(SERVERS_KEY),
+        AsyncStorage.getItem(LAST_EMAIL_KEY),
+      ]);
       if (!aliveRef.current) return;
       if (saved) {
         const list: ServerItem[] = JSON.parse(saved);
         if (!list.find(s => s.url === DEFAULT_URL)) list.unshift({ label: '默认服务', url: DEFAULT_URL });
         setServers(list);
+      }
+      if (savedEmail) {
+        setEmail(prev => prev || savedEmail);
       }
       const current = getApiBaseUrl();
       selectedServerRef.current = current;
@@ -239,7 +246,10 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
           display_name: displayName.trim() || undefined,
         });
       if (!aliveRef.current || selectedServerRef.current !== requestServer || submitTokenRef.current !== requestToken) return;
-      if (result.success) onLoginSuccess();
+      if (result.success) {
+        void AsyncStorage.setItem(LAST_EMAIL_KEY, normalizedEmail).catch(() => {});
+        onLoginSuccess();
+      }
       else xAlert(isLogin ? '登录失败' : '注册失败', result.error || '请重试');
     } catch {
       if (aliveRef.current && selectedServerRef.current === requestServer && submitTokenRef.current === requestToken) {

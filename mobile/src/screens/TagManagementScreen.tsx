@@ -3,7 +3,7 @@ import GlassSurface from '../components/GlassSurface';
 import { UI } from '../theme/materials';
 import React, { useState, useEffect, useCallback, useRef, useSyncExternalStore } from 'react';
 import {
-  View, Text, TouchableOpacity, StyleSheet, TextInput, Modal, KeyboardAvoidingView, Platform, ScrollView, Keyboard,
+  View, Text, TouchableOpacity, StyleSheet, TextInput, Modal, KeyboardAvoidingView, Platform, ScrollView, Keyboard, Switch,
 } from 'react-native';
 import DragList from 'react-native-draglist';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import LoadingPlaceholder from '../components/LoadingPlaceholder';
 import type { Tag } from '../types';
 import { getSession, isCurrentSession } from '../services/session';
 import { historyIsLocked, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
+import { loadPrivacyVisibleTags, setTagPrivacyVisible, syncPrivacyVisibleTagNames } from '../services/privacyTags';
 
 const PRESET_COLORS = [
   '#3B82F6', '#8B5CF6', '#EC4899', '#EF4444', '#F59E0B',
@@ -34,6 +35,8 @@ export default function TagManagementScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
   const [editColor, setEditColor] = useState('');
+  const [editPrivacyVisible, setEditPrivacyVisible] = useState(false);
+  const [privacyVisibleIds, setPrivacyVisibleIds] = useState<Set<string>>(() => new Set());
   const [editError, setEditError] = useState('');
   const [deleteStage, setDeleteStage] = useState<'choose' | 'confirm' | null>(null);
   const locked = useSyncExternalStore(subscribeHistoryPrivacy, historyIsLocked, historyIsLocked);
@@ -47,7 +50,14 @@ export default function TagManagementScreen() {
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError('');
-    try { const result = await tagApi.getTags(); if (!isCurrentSession(session)) return; setTags(result); dispatch(setStoreTags(result)); }
+    try {
+      const [result, visibleRows] = await Promise.all([tagApi.getTags(), loadPrivacyVisibleTags(session)]);
+      if (!isCurrentSession(session)) return;
+      setTags(result);
+      dispatch(setStoreTags(result));
+      const synced = visibleRows.length > 0 ? await syncPrivacyVisibleTagNames(session, result) : visibleRows;
+      if (isCurrentSession(session)) setPrivacyVisibleIds(new Set(synced.map(item => item.id)));
+    }
     catch (e: any) { if (isCurrentSession(session)) setError(e.message || '标签加载失败，请重试'); }
     if (!silent) setLoading(false);
   }, []);
@@ -57,7 +67,7 @@ export default function TagManagementScreen() {
     if (locked) { setEditingId(null); setEditName(''); setEditColor(''); setDeleteStage(null); Keyboard.dismiss(); }
   }, [locked]);
 
-  const startEdit = (tag: Tag) => { if (busyRef.current || dragging || historyIsLocked()) return; recordHistoryActivity(); setEditError(''); setDeleteStage(null); setEditingId(tag.id); setEditName(tag.name); setEditColor(tag.color); };
+  const startEdit = (tag: Tag) => { if (busyRef.current || dragging || historyIsLocked()) return; recordHistoryActivity(); setEditError(''); setDeleteStage(null); setEditingId(tag.id); setEditName(tag.name); setEditColor(tag.color); setEditPrivacyVisible(privacyVisibleIds.has(tag.id)); };
   const cancelEdit = () => { setEditingId(null); setDeleteStage(null); Keyboard.dismiss(); };
   const mutate = async (action: () => Promise<void>) => {
     if (busyRef.current || historyIsLocked() || !isCurrentSession(session)) return;
@@ -71,8 +81,12 @@ export default function TagManagementScreen() {
   const saveEdit = () => mutate(async () => {
     if (!editingId || !editName.trim()) return;
     try {
-      await tagApi.updateTag(editingId, { name: editName.trim(), color: editColor });
+      const trimmed = editName.trim();
+      await tagApi.updateTag(editingId, { name: trimmed, color: editColor });
       if (!isCurrentSession(session)) return;
+      const updatedVisible = await setTagPrivacyVisible(session, { id: editingId, name: trimmed }, editPrivacyVisible);
+      if (!isCurrentSession(session)) return;
+      setPrivacyVisibleIds(new Set(updatedVisible.map(item => item.id)));
       cancelEdit(); await load(true);
     } catch (e: any) { if (isCurrentSession(session) && !historyIsLocked()) setEditError(e.message || '保存失败，请重试'); }
   });
@@ -83,6 +97,9 @@ export default function TagManagementScreen() {
     try {
       await tagApi.deleteTag(editingId, cascade);
       if (!isCurrentSession(session)) return;
+      const updatedVisible = await setTagPrivacyVisible(session, { id: editingId, name: '' }, false);
+      if (!isCurrentSession(session)) return;
+      setPrivacyVisibleIds(new Set(updatedVisible.map(item => item.id)));
       cancelEdit(); await load(true);
     } catch (e: any) { if (isCurrentSession(session) && !historyIsLocked()) setEditError(e.message || '删除失败，请重试'); }
   });
@@ -155,7 +172,14 @@ export default function TagManagementScreen() {
             <View style={styles.tagRow}>
               <View style={[styles.colorDot, { backgroundColor: tag.color || c.primary }]} />
               <TouchableOpacity disabled={busy || dragging || !!editingId} accessibilityRole="button" accessibilityLabel={`编辑标签 ${tag.name}`} onPress={() => startEdit(tag)} style={styles.tagContent}>
-                <Text numberOfLines={2} style={[styles.tagName, { color: c.text }]}>{tag.name}</Text>
+                <View style={styles.tagNameRow}>
+                  <Text numberOfLines={2} style={[styles.tagName, { color: c.text }]}>{tag.name}</Text>
+                  {privacyVisibleIds.has(tag.id) && (
+                    <View style={[styles.privacyBadge, { backgroundColor: c.primaryLight }]}>
+                      <Text style={[styles.privacyBadgeText, { color: c.primary }]}>防窥可见</Text>
+                    </View>
+                  )}
+                </View>
                 <Text style={[styles.tagCount, { color: c.textSecondary }]}>{tag.bbtalkCount || 0} 条记录</Text>
               </TouchableOpacity>
               <TouchableOpacity disabled={busy || !!editingId || tags.length < 2}
@@ -206,6 +230,20 @@ export default function TagManagementScreen() {
                   </TouchableOpacity>
                 ))}
               </View>
+              <View style={[styles.privacyRow, { borderColor: c.borderLight }]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.privacyTitle, { color: c.text }]}>防窥下可见</Text>
+                  <Text style={[styles.privacyHint, { color: c.textSecondary }]}>开启后，锁定快速记录时可直接选用此标签</Text>
+                </View>
+                <Switch
+                  accessibilityLabel="防窥下可见"
+                  value={editPrivacyVisible}
+                  disabled={busy}
+                  onValueChange={value => { recordHistoryActivity(); setEditPrivacyVisible(value); }}
+                  trackColor={{ false: c.border, true: c.primary }}
+                  thumbColor="#fff"
+                />
+              </View>
               <View style={styles.editActions}>
                 <TouchableOpacity disabled={busy} style={[styles.editBtn, { backgroundColor: c.borderLight }]} onPress={cancelEdit}>
                   <Text style={[styles.editBtnText, { color: c.textSecondary }]}>取消</Text>
@@ -254,8 +292,14 @@ const styles = StyleSheet.create({
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   colorDot: { width: 12, height: 12, borderRadius: 6 },
   tagContent: { flex: 1, minWidth: 0, minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  tagNameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
   tagName: { fontSize: 16, fontWeight: '500', lineHeight: 22 },
+  privacyBadge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: UI.radius.pill },
+  privacyBadgeText: { fontSize: 11, fontWeight: '600' },
   tagCount: { fontSize: 12, marginTop: 3 },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
+  privacyTitle: { fontSize: 14, fontWeight: '600' },
+  privacyHint: { fontSize: 12, marginTop: 2, lineHeight: 17 },
   tagAction: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
   editRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   editInput: { flex: 1, borderWidth: 1, borderRadius: UI.radius.field, paddingHorizontal: 10, minHeight: UI.touch, fontSize: 16 },

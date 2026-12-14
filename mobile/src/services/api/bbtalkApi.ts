@@ -32,10 +32,19 @@ function transformAttachment(data: any): Attachment {
     // 兼容旧数据：url 是完整 URL 或相对路径
     url = data.url.startsWith('/') ? apiBase + data.url : data.url;
   }
+  const rawType = data.type || 'file';
+  const mime = String(data.mime_type || '').toLowerCase();
+  const fname = String(data.original_filename || data.filename || '').toLowerCase();
+  let normalizedType: Attachment['type'] = rawType;
+  if (rawType === 'file') {
+    if (mime.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/.test(fname)) normalizedType = 'video';
+    else if (mime.startsWith('audio/') || /\.(m4a|mp3|wav|aac|ogg)$/.test(fname)) normalizedType = 'audio';
+    else if (mime.startsWith('image/') || /\.(jpe?g|png|gif|webp|heic)$/.test(fname)) normalizedType = 'image';
+  }
   return {
     uid: data.uid || data.id || '',
     url: normalizeAttachmentUrl(url, apiBase),
-    type: data.type || 'file',
+    type: normalizedType,
     filename: data.filename,
     originalFilename: data.original_filename,
     fileSize: data.file_size,

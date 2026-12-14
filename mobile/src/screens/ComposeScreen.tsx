@@ -11,6 +11,7 @@ import { enqueueSubmission, reviseFailedSubmission } from '../services/outbox';
 import { historyIsLocked, historyPrivacyIsReady, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
 import { bbtalkApi } from '../services/api/bbtalkApi';
 import { getSession, isCurrentSession } from '../services/session';
+import { loadPrivacyVisibleTags } from '../services/privacyTags';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -226,6 +227,15 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
 
   const [content, setContent] = useState(editItem?.content || '');
   const [tagNames, setTagNames] = useState<string[]>(editItem?.tags.map(tag => tag.name) || []);
+  const [privacyTagNames, setPrivacyTagNames] = useState<string[]>([]);
+  useEffect(() => {
+    if (!lockedCapture) return;
+    let active = true;
+    void loadPrivacyVisibleTags(session).then(rows => {
+      if (active && isCurrentSession(session)) setPrivacyTagNames(rows.map(item => item.name));
+    });
+    return () => { active = false; };
+  }, [lockedCapture, session]);
   const [cursorPos, setCursorPos] = useState(0);
   const selectionRef = useRef({ start: 0, end: 0 });
   const pendingSelection = useRef<{ start: number; end: number } | null>(null);
@@ -385,7 +395,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
   const parseTags = (t: string): string[] => [...new Set(Array.from(t.matchAll(/(?:^|\s)#([^\s#]+)(?=\s|$)/g)).map(m => m[1]))];
   const cleanContent = (t: string): string => t.replace(/(?:^|\s)#([^\s#]+)(?=\s|$)/g, ' ').trim();
   const currentTags = [...new Set([...tagNames, ...parseTags(content)])];
-  const tagChoices = [...new Set([...(lockedCapture ? [] : [...existingTags.map(tag => tag.name), ...(editItem?.tags.map(tag => tag.name) || [])]), ...currentTags])];
+  const tagChoices = [...new Set([...(lockedCapture ? privacyTagNames : [...existingTags.map(tag => tag.name), ...(editItem?.tags.map(tag => tag.name) || [])]), ...currentTags])];
 
   const addMedia = async (assets: { uri: string; name: string; mime: string; width?: number; height?: number }[]) => {
     if (uploadBusy.current) return;

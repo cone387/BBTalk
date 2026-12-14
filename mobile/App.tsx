@@ -306,7 +306,7 @@ export default function App() {
     void clearWidget('logout');
   }, []);
 
-  if (!isReady) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colorScheme === 'dark' ? '#0F172A' : '#F9FAFB' }}><ActivityIndicator size="large" color="#7C3AED" /></View>;
+  if (!isReady) return <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colorScheme === 'dark' ? '#111318' : '#F2F4F8' }}><ActivityIndicator size="large" color={colorScheme === 'dark' ? '#3B82F6' : '#2563EB'} /></View>;
 
   return (
     <ErrorBoundary>

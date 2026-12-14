@@ -14,7 +14,7 @@ import { xConfirm } from '../utils/crossAlert';
 
 interface Props { onLogout: () => void; }
 
-type MenuItem = { key: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap; bgColor: string };
+type MenuItem = { key: string; title: string; subtitle: string; icon: keyof typeof Ionicons.glyphMap };
 
 interface MenuSection {
   title: string;
@@ -25,7 +25,7 @@ const SECTIONS: MenuSection[] = [
   {
     title: '账号',
     items: [
-      { key: 'account', title: '账号与安全', subtitle: '账号信息、密码与账号恢复', icon: 'person-circle', bgColor: '#EF4444' },
+      { key: 'account', title: '账号与安全', subtitle: '账号信息、密码与账号恢复', icon: 'person-circle' },
     ],
   },
   {
@@ -33,31 +33,31 @@ const SECTIONS: MenuSection[] = [
     items: [
       ...(Platform.OS === 'ios' ? [{
         key: 'reminders', title: '记录提醒', subtitle: '选一个时段，提醒自己每天记一句',
-        icon: 'notifications-outline' as const, bgColor: '#EF4444',
+        icon: 'notifications-outline' as const,
       }] : []),
-      { key: 'tags', title: '标签管理', subtitle: '整理标签、调整顺序与颜色', icon: 'pricetags-outline', bgColor: '#6366F1' },
-      { key: 'theme', title: '外观', subtitle: '跟随系统、浅色与深色', icon: 'color-palette', bgColor: '#8B5CF6' },
-      { key: 'welcome', title: '文案欢迎页', subtitle: '用自己的一句话，开始新的一天', icon: 'sunny-outline', bgColor: '#ED975F' },
+      { key: 'tags', title: '标签管理', subtitle: '整理标签、调整顺序与颜色', icon: 'pricetags-outline' },
+      { key: 'theme', title: '外观', subtitle: '跟随系统、浅色与深色', icon: 'color-palette' },
+      { key: 'welcome', title: '文案欢迎页', subtitle: '用自己的一句话，开始新的一天', icon: 'sunny-outline' },
     ],
   },
   {
     title: '隐私与安全',
     items: [
-      { key: 'privacy', title: '防窥设置', subtitle: '自动锁定、后台预览与截图录屏', icon: 'lock-closed', bgColor: '#7C3AED' },
-      { key: 'lock-now', title: '立即锁定', subtitle: '隐藏历史内容，仍可快速记录', icon: 'lock-closed-outline', bgColor: '#7C3AED' },
+      { key: 'privacy', title: '防窥设置', subtitle: '自动锁定、后台预览与截图录屏', icon: 'lock-closed' },
+      { key: 'lock-now', title: '立即锁定', subtitle: '隐藏历史内容，仍可快速记录', icon: 'lock-closed-outline' },
     ],
   },
   {
     title: '数据与存储',
     items: [
-      { key: 'data', title: '备份与导出', subtitle: '导出记录，保留自己的副本', icon: 'swap-horizontal', bgColor: '#EA580C' },
-      { key: 'advanced', title: '高级设置', subtitle: '自定义存储与缓存管理', icon: 'options-outline', bgColor: '#64748B' },
+      { key: 'data', title: '备份与导出', subtitle: '导出记录，保留自己的副本', icon: 'swap-horizontal' },
+      { key: 'advanced', title: '高级设置', subtitle: '自定义存储与缓存管理', icon: 'options-outline' },
     ],
   },
   {
     title: '其他',
     items: [
-      { key: 'about', title: '帮助与关于', subtitle: '联系支持、隐私政策、版本信息', icon: 'information-circle', bgColor: '#6366F1' },
+      { key: 'about', title: '帮助与关于', subtitle: '联系支持、隐私政策、版本信息', icon: 'information-circle' },
     ],
   },
 ];
@@ -138,7 +138,7 @@ export default function SettingsScreen({ onLogout }: Props) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]}>
+    <View style={[styles.container, { backgroundColor: c.background }]}>
       <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + UI.tabBarClearance + 24 }]}>
         {/* 用户信息卡 */}
         {currentUser && (
@@ -196,32 +196,32 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { padding: 16, paddingTop: 12, width: '100%', maxWidth: 760, alignSelf: 'center' },
   userCard: {
-    borderRadius: 18, padding: 16, marginBottom: 2,
+    borderRadius: UI.radius.card, padding: 16, marginBottom: 2,
   },
   userRow: { flexDirection: 'row', alignItems: 'center' },
   avatar: { width: 50, height: 50, borderRadius: 25, justifyContent: 'center', alignItems: 'center', marginRight: 14, overflow: 'hidden' },
-  avatarText: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  avatarText: { fontSize: 20, fontWeight: '700' },
   avatarImage: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
   userInfo: { flex: 1 },
   userName: { fontSize: 17, fontWeight: '600' },
   userEmail: { fontSize: 13, marginTop: 2 },
   section: { marginTop: 16 },
-  sectionTitle: { fontSize: 13, fontWeight: '500', marginBottom: 6, marginLeft: 4 },
+  sectionTitle: { fontSize: 13, fontWeight: '600', marginBottom: 6, marginLeft: 4 },
   sectionCard: {
-    borderRadius: 16, overflow: 'hidden',
+    borderRadius: UI.radius.card, overflow: 'hidden',
   },
-  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 12, minHeight: UI.touch },
   menuIcon: { width: 32, height: 32, borderRadius: 9, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   menuInfo: { flex: 1 },
   menuTitle: { fontSize: 15, fontWeight: '600' },
   menuSubtitle: { fontSize: 12, marginTop: 2 },
   menuMeta: { fontSize: 12, marginRight: 6 },
-  actionPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  actionPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: UI.radius.pill },
   actionPillText: { fontSize: 12, fontWeight: '600' },
   logoutBar: { marginTop: 24 },
   logoutBtn: {
     flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 6,
-    borderRadius: 14, paddingVertical: 14,
+    borderRadius: UI.radius.card, minHeight: UI.touch, paddingVertical: 14,
   },
   logoutText: { fontSize: 15, fontWeight: '600' },
 });

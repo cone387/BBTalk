@@ -12,7 +12,7 @@ export default function ThemeSettingsScreen() {
   const systemActive = themePreference === 'system';
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]}>
+    <View style={[styles.container, { backgroundColor: c.background }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={[styles.hint, { color: c.textSecondary }]}>选择你喜欢的主题风格</Text>
         <TouchableOpacity

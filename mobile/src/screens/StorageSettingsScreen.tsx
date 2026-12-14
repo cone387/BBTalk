@@ -89,11 +89,11 @@ export default function StorageSettingsScreen() {
     } catch (e: any) { report(operation, '失败', e.message || '创建失败，请重试'); }
   });
 
-  if (loading) return <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]}><LoadingPlaceholder /></View>;
+  if (loading) return <View style={[styles.container, { backgroundColor: c.background }]}><LoadingPlaceholder /></View>;
 
   return (
     <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-    <ScrollView keyboardShouldPersistTaps="handled" style={[styles.container, { backgroundColor: c.surfaceSecondary }]} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={[styles.container, { backgroundColor: c.background }]} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {notice && <View accessibilityRole="alert" style={{ marginBottom: 14, padding: 14, borderRadius: UI.radius.card, backgroundColor: c.cardBg, borderWidth: 1, borderColor: c.borderLight }}>
         <Text style={{ color: c.text, fontWeight: '600', fontSize: 14 }}>{notice.title}</Text>
         <Text style={{ color: c.textSecondary, marginTop: 4, fontSize: 13, lineHeight: 19 }}>{notice.message}</Text>
@@ -113,22 +113,22 @@ export default function StorageSettingsScreen() {
       <TouchableOpacity disabled={busy || !!error || !configs.some(cfg => cfg.is_active)} style={[styles.optionCard, { backgroundColor: c.cardBg }]} onPress={deactivateAll}>
         <Ionicons name="folder-outline" size={20} color={c.textSecondary} />
         <Text style={[styles.optionText, { color: c.text }]}>使用服务器本地存储</Text>
-        {!error && !configs.find(c2 => c2.is_active) && <Ionicons name="checkmark-circle" size={20} color="#10B981" />}
+        {!error && !configs.find(c2 => c2.is_active) && <Ionicons name="checkmark-circle" size={20} color={c.success} />}
       </TouchableOpacity>
 
       {configs.map(cfg => (
-        <View key={cfg.id} style={[styles.configCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }, cfg.is_active && { borderColor: '#10B981' }]}>
+        <View key={cfg.id} style={[styles.configCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }, cfg.is_active && { borderColor: c.success }]}>
           <View style={styles.configHeader}>
             <Text style={[styles.configName, { color: c.text }]}>{cfg.name}</Text>
-            {cfg.is_active && <View style={styles.activeBadge}><Text style={styles.activeBadgeText}>已激活</Text></View>}
+            {cfg.is_active && <View style={[styles.activeBadge, { backgroundColor: c.successBg }]}><Text style={[styles.activeBadgeText, { color: c.success }]}>已激活</Text></View>}
           </View>
           <Text style={[styles.configDetail, { color: c.textTertiary }]}>桶: {cfg.s3_bucket_name || '-'}</Text>
           <Text style={[styles.configDetail, { color: c.textTertiary }]}>区域: {cfg.s3_region_name || '-'}</Text>
           {cfg.s3_endpoint_url ? <Text style={[styles.configDetail, { color: c.textTertiary }]}>端点: {cfg.s3_endpoint_url}</Text> : null}
           <View style={styles.configActions}>
-            {!cfg.is_active && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`激活配置 ${cfg.name}`} disabled={busy || !!error} style={styles.actionBtn} onPress={() => activate(cfg.id)}><Text style={[styles.actionBtnText, { color: c.primary }]}>激活</Text></TouchableOpacity>}
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`测试配置 ${cfg.name}`} disabled={busy || !!error} style={styles.actionBtn} onPress={() => testConnection(cfg.id)}><Text style={[styles.actionBtnText, { color: c.primary }]}>测试连接</Text></TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`删除配置 ${cfg.name}`} disabled={busy || !!error} style={styles.actionBtn} onPress={() => deleteConfig(cfg.id)}><Text style={[styles.actionBtnText, { color: c.danger }]}>删除</Text></TouchableOpacity>
+            {!cfg.is_active && <TouchableOpacity accessibilityRole="button" accessibilityLabel={`激活配置 ${cfg.name}`} disabled={busy || !!error} style={[styles.actionBtn, { backgroundColor: c.primaryLight }]} onPress={() => activate(cfg.id)}><Text style={[styles.actionBtnText, { color: c.primary }]}>激活</Text></TouchableOpacity>}
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`测试配置 ${cfg.name}`} disabled={busy || !!error} style={[styles.actionBtn, { backgroundColor: c.primaryLight }]} onPress={() => testConnection(cfg.id)}><Text style={[styles.actionBtnText, { color: c.primary }]}>测试连接</Text></TouchableOpacity>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`删除配置 ${cfg.name}`} disabled={busy || !!error} style={[styles.actionBtn, { backgroundColor: c.dangerBg }]} onPress={() => deleteConfig(cfg.id)}><Text style={[styles.actionBtnText, { color: c.danger }]}>删除</Text></TouchableOpacity>
           </View>
         </View>
       ))}
@@ -186,12 +186,12 @@ const styles = StyleSheet.create({
   },
   configHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   configName: { flex: 1, fontSize: 15, fontWeight: '600', marginRight: 8 },
-  activeBadge: { backgroundColor: '#ECFDF5', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
-  activeBadgeText: { fontSize: 11, color: '#059669', fontWeight: '600' },
+  activeBadge: { borderRadius: UI.radius.pill, paddingHorizontal: 10, paddingVertical: 3 },
+  activeBadgeText: { fontSize: 11, fontWeight: '600' },
   configDetail: { fontSize: 12, marginBottom: 2 },
-  configActions: { flexDirection: 'row', gap: 12, marginTop: 10 },
-  actionBtn: { minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'center' },
-  actionBtnText: { fontSize: 13, fontWeight: '500' },
+  configActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
+  actionBtn: { minHeight: 36, minWidth: 44, paddingHorizontal: 14, borderRadius: UI.radius.pill, justifyContent: 'center', alignItems: 'center' },
+  actionBtnText: { fontSize: 13, fontWeight: '600' },
   addForm: {
     borderRadius: UI.radius.card, padding: 16, marginTop: 4,
   },

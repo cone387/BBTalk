@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Animated, TouchableOpacity } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { useReducedMotion } from '../hooks/useReducedMotion';
 import { useTheme } from '../theme/ThemeContext';
+import { UI } from '../theme/materials';
 
 interface EmptyStateProps {
   icon: keyof typeof Ionicons.glyphMap;
@@ -58,16 +59,11 @@ export default function EmptyState({ icon, iconColor, title, hint, actionLabel, 
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 16,
+    borderRadius: UI.radius.card,
     padding: 24,
     marginTop: 40,
     alignItems: 'center',
     gap: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
   },
   iconCircle: {
     width: 72,
@@ -81,10 +77,12 @@ const styles = StyleSheet.create({
   hint: { fontSize: 13, textAlign: 'center', lineHeight: 20 },
   actionBtn: {
     marginTop: 8,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    minHeight: 44,
-    borderRadius: 20,
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    minHeight: UI.touch,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: UI.radius.pill,
   },
   actionText: { fontSize: 14, fontWeight: '600' },
 });

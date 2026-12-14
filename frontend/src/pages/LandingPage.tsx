@@ -8,16 +8,111 @@ import promoVideo from '../assets/product/promo-16x9.mp4'
 import promoPoster from '../assets/product/promo-poster.jpg'
 import './LandingPage.css'
 
+const NAV_SECTIONS = [
+  { id: 'demo', label: '演示' },
+  { id: 'screens', label: '界面' },
+  { id: 'features', label: '特色' },
+  { id: 'privacy', label: '隐私' },
+  { id: 'deploy', label: '自托管' },
+  { id: 'download', label: '下载' },
+  { id: 'faq', label: 'FAQ' },
+] as const
+
+type NavSectionId = (typeof NAV_SECTIONS)[number]['id']
+
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
   const promoVideoRef = useRef<HTMLVideoElement>(null)
   const [promoStarted, setPromoStarted] = useState(false)
+  const [activeSection, setActiveSection] = useState<NavSectionId | null>(() => {
+    if (typeof window === 'undefined') return null
+    const hash = window.location.hash.replace(/^#/, '')
+    return NAV_SECTIONS.some(item => item.id === hash) ? (hash as NavSectionId) : null
+  })
+  const clickLockUntilRef = useRef(0)
 
   useEffect(() => {
     const previousTitle = document.title
     document.title = 'BBTalk · 你的私人碎碎念'
     return () => { document.title = previousTitle }
   }, [])
+
+  useEffect(() => {
+    let rafId = 0
+    let scheduled = false
+
+    const resolveActiveSection = (): NavSectionId | null => {
+      const elements = NAV_SECTIONS
+        .map(item => ({ id: item.id, el: document.getElementById(item.id) }))
+        .filter((entry): entry is { id: NavSectionId; el: HTMLElement } => entry.el !== null)
+
+      if (elements.length === 0) return null
+
+      const viewportH = window.innerHeight || 800
+      const probeY = Math.min(200, Math.max(120, Math.round(viewportH * 0.25)))
+      const lastRect = elements[elements.length - 1].el.getBoundingClientRect()
+      const firstRect = elements[0].el.getBoundingClientRect()
+      const scrolledToBottom = firstRect.top < 0 && lastRect.bottom <= viewportH + 24
+
+      if (scrolledToBottom) {
+        return elements[elements.length - 1].id
+      }
+
+      let current: NavSectionId | null = null
+      for (const { id, el } of elements) {
+        if (el.getBoundingClientRect().top <= probeY) {
+          current = id
+        } else {
+          break
+        }
+      }
+      return current
+    }
+
+    const syncActiveSection = () => {
+      scheduled = false
+      rafId = 0
+      if (Date.now() < clickLockUntilRef.current) return
+      setActiveSection(resolveActiveSection())
+    }
+
+    const onScrollOrResize = () => {
+      if (scheduled) return
+      scheduled = true
+      if (typeof window.requestAnimationFrame === 'function') {
+        rafId = window.requestAnimationFrame(syncActiveSection)
+      } else {
+        syncActiveSection()
+      }
+    }
+
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '')
+      if (NAV_SECTIONS.some(item => item.id === hash)) {
+        setActiveSection(hash as NavSectionId)
+      }
+    }
+
+    syncActiveSection()
+    window.addEventListener('scroll', onScrollOrResize, { passive: true })
+    document.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true })
+    window.addEventListener('resize', onScrollOrResize, { passive: true })
+    window.addEventListener('hashchange', onHashChange)
+    return () => {
+      if (rafId && typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(rafId)
+      }
+      window.removeEventListener('scroll', onScrollOrResize)
+      document.removeEventListener('scroll', onScrollOrResize, true)
+      window.removeEventListener('resize', onScrollOrResize)
+      window.removeEventListener('hashchange', onHashChange)
+    }
+  }, [])
+
+  const handleNavClick = (id: NavSectionId) => {
+    setActiveSection(id)
+    clickLockUntilRef.current = Date.now() + 650
+  }
 
   const handlePlayPromo = () => {
     setPromoStarted(true)
@@ -39,14 +134,22 @@ export default function LandingPage() {
       <BrandMark className="w-9 h-9 shrink-0 drop-shadow-sm" gradientId="landing-nav-coral" />
       <span className="text-lg font-semibold tracking-tight">BBTalk</span>
     </Link>
-    <div className="hidden md:flex items-center gap-8 text-sm" style={{"color": "rgba(28,28,30,0.75)"}}>
-      <a href="#demo" className="hover:text-[#0A84FF] transition">演示</a>
-      <a href="#screens" className="hover:text-[#0A84FF] transition">界面</a>
-      <a href="#features" className="hover:text-[#0A84FF] transition">特色</a>
-      <a href="#privacy" className="hover:text-[#0A84FF] transition">隐私</a>
-      <a href="#deploy" className="hover:text-[#0A84FF] transition">自托管</a>
-      <a href="#download" className="hover:text-[#0A84FF] transition">下载</a>
-      <a href="#faq" className="hover:text-[#0A84FF] transition">FAQ</a>
+    <div className="hidden md:flex items-center gap-1.5 text-sm">
+      {NAV_SECTIONS.map(({ id, label }) => {
+        const active = activeSection === id
+        return (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={active ? 'location' : undefined}
+            data-active={active ? 'true' : 'false'}
+            onClick={() => handleNavClick(id)}
+            className={`landing-nav-link${active ? ' is-active' : ''}`}
+          >
+            {label}
+          </a>
+        )
+      })}
     </div>
     <Link to="/app" className="text-sm font-medium text-white px-4 py-2 rounded-full hover:opacity-90 transition" style={{"background": "#0B0B0E"}}>
       进入 BBTalk

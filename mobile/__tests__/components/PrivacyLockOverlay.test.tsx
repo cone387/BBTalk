@@ -133,11 +133,12 @@ describe('privacy lock overlay (compose disabled)', () => {
 describe('locked composer (compose allowed)', () => {
   const composeProps = () => tree.root.findByType('ComposeScreen').props;
 
-  it('embeds the compose screen with the unlock request hook', async () => {
+  it('embeds the compose screen with the unlock request hook without mounting the hidden password input', async () => {
     const p = props({ allowComposeWhenLocked: true });
     await mount(p);
     expect(composeProps().lockedCapture).toBe(true);
     expect(typeof composeProps().onRequestUnlock).toBe('function');
+    expect(passwordInput()).toBeUndefined();
   });
 
   it('opens the password dialog when biometrics are unavailable', async () => {

@@ -124,14 +124,14 @@ export default function CacheManagementScreen() {
   };
 
   const categories = cacheInfo ? [
-    { label: '音频', size: cacheInfo.audio, icon: 'musical-notes' as const, color: '#3B82F6' },
-    { label: '视频', size: cacheInfo.video, icon: 'videocam' as const, color: '#8B5CF6' },
-    { label: '其他', size: cacheInfo.other, icon: 'document' as const, color: '#6B7280' },
-  ].filter(c => c.size > 0) : [];
+    { label: '音频', size: cacheInfo.audio, icon: 'musical-notes' as const, color: c.primary },
+    { label: '视频', size: cacheInfo.video, icon: 'videocam' as const, color: c.accent },
+    { label: '其他', size: cacheInfo.other, icon: 'document' as const, color: c.textSecondary },
+  ].filter(cat => cat.size > 0) : [];
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: c.surfaceSecondary }]}
-      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20 }}>
+    <ScrollView style={[styles.container, { backgroundColor: c.background }]}
+      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {!!notice && (
         <View style={[styles.noticeCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
           <Ionicons name="checkmark-circle-outline" size={18} color={c.primary} />
@@ -201,14 +201,12 @@ const styles = StyleSheet.create({
   },
   totalCard: {
     borderRadius: UI.radius.card, padding: 28, alignItems: 'center', marginBottom: 12,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3,
   },
   totalSize: { fontSize: 36, fontWeight: '700' },
   totalLabel: { fontSize: 13, marginTop: 6 },
   catRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderRadius: UI.radius.card, padding: 14, marginBottom: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.04, shadowRadius: 4, elevation: 1,
   },
   catIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
   catLabel: { flex: 1, fontSize: 15, fontWeight: '500' },

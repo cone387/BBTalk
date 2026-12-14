@@ -1,4 +1,5 @@
 import React from 'react';
+import { UI } from '../theme/materials';
 import { visibilityPresentation } from '../utils/visibilityPresentation';
 import {
   View, Text, TouchableOpacity, Pressable, StyleSheet,
@@ -229,17 +230,16 @@ export default BBTalkCard;
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 18, padding: 14, marginTop: 10,
+    borderRadius: UI.radius.card, padding: 14, marginTop: 10,
   },
   moreBtn: { position: 'absolute', top: 14, right: 14, zIndex: 10, padding: 6 },
   pinBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 3,
     marginBottom: 6, alignSelf: 'flex-start',
   },
-  pinText: { fontSize: 11, color: '#F59E0B', fontWeight: '600' },
   tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
   tag: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12 },
-  tagText: { color: '#fff', fontSize: 12, fontWeight: '500' },
+  tagText: { fontSize: 12, fontWeight: '500' },
   imageRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 8, marginTop: 12 },
   thumbnail: { width: '100%', aspectRatio: 1.4, borderRadius: 10 },
   fileRow: { marginTop: 12, gap: 8 },

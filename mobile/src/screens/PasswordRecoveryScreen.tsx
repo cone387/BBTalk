@@ -1,4 +1,5 @@
 import { useHeaderHeight } from '@react-navigation/elements';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, ActivityIndicator, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -10,6 +11,7 @@ import { UI } from '../theme/materials';
 
 export default function PasswordRecoveryScreen() {
   const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
   const { theme: { colors: c } } = useTheme();
   const navigation = useNavigation<any>();
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -121,9 +123,10 @@ export default function PasswordRecoveryScreen() {
 
   return (
     <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 24, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
-        <Text style={{ color: c.text, fontSize: 24, fontWeight: '700', marginBottom: 12 }}>找回你的记录</Text>
-        <Text style={{ color: c.textSecondary, lineHeight: 22, marginBottom: 24 }}>使用账号邮箱获取 6 位验证码并重置密码，验证码 10 分钟内有效。</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28, maxWidth: 520, width: '100%', alignSelf: 'center' }}>
+        <View style={{ backgroundColor: c.cardBg, borderRadius: UI.radius.card, borderWidth: 1, borderColor: c.borderLight, padding: 24 }}>
+        <Text style={{ color: c.text, fontSize: 22, fontWeight: '700', marginBottom: 10 }}>找回你的记录</Text>
+        <Text style={{ color: c.textSecondary, fontSize: 14, lineHeight: 22, marginBottom: 20 }}>使用账号邮箱获取 6 位验证码并重置密码，验证码 10 分钟内有效。</Text>
         {failed ? (
           <TouchableOpacity onPress={loadPolicy} style={{ minHeight: 44 }}>
             <Text style={{ color: c.primary }}>无法连接服务，点击重试</Text>
@@ -228,9 +231,10 @@ export default function PasswordRecoveryScreen() {
           </>
         )}
         {!!message && <Text accessibilityLiveRegion="polite" style={{ color: c.text, lineHeight: 22, marginVertical: 16 }}>{message}</Text>}
-        <TouchableOpacity onPress={() => Linking.openURL(`${getApiBaseUrl()}/support/`).catch(() => setMessage('无法打开帮助页面，请稍后重试'))} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <TouchableOpacity onPress={() => Linking.openURL(`${getApiBaseUrl()}/support/`).catch(() => setMessage('无法打开帮助页面，请稍后重试'))} style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
           <Text style={{ color: c.primary }}>联系服务提供方</Text>
         </TouchableOpacity>
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

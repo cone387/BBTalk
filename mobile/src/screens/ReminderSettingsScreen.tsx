@@ -161,8 +161,8 @@ export default function ReminderSettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: c.surfaceSecondary }]}
-      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28, gap: 14 }}
+      style={[styles.container, { backgroundColor: c.background }]}
+      contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28, gap: 14, width: '100%', maxWidth: 760, alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
     >
       {loading && !settings && (
@@ -174,19 +174,11 @@ export default function ReminderSettingsScreen() {
 
       {settings && (
         <>
-          {/* 顶部总览与总开关 */}
+          <Text style={[styles.intro, { color: c.textSecondary }]}>
+            在设定时段内随机推送，温柔提醒记录灵感
+          </Text>
+          {/* 顶部总开关 */}
           <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-            <View style={[styles.cardHeader, { backgroundColor: c.primaryLight }]}>
-              <View style={[styles.headerIcon, { backgroundColor: c.primary }]}>
-                <Ionicons name="notifications" size={20} color="#fff" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.headerTitle, { color: c.text }]}>记录提醒</Text>
-                <Text style={[styles.headerSub, { color: c.textSecondary }]}>
-                  在设定时段内随机推送，温柔提醒记录灵感
-                </Text>
-              </View>
-            </View>
 
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
@@ -518,13 +510,10 @@ export default function ReminderSettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  intro: { fontSize: 13, lineHeight: 20, marginHorizontal: 4 },
   card: { borderRadius: UI.radius.card, overflow: 'hidden' },
   loadingBox: { padding: 32, alignItems: 'center', justifyContent: 'center' },
   dimmed: { opacity: 0.45 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-  headerIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '600' },
-  headerSub: { fontSize: 12, marginTop: 2 },
   switchRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14 },
   rowTitle: { fontSize: 15, fontWeight: '500' },
   rowHint: { fontSize: 12, marginTop: 3, lineHeight: 17 },
@@ -536,7 +525,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     marginBottom: 14,
     padding: 12,
-    borderRadius: 10,
+    borderRadius: UI.radius.field,
     borderWidth: 1,
   },
   bannerText: { fontSize: 13, flex: 1, lineHeight: 18 },
@@ -559,7 +548,7 @@ const styles = StyleSheet.create({
   presetChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: UI.radius.pill,
     borderWidth: 1,
   },
   presetText: { fontSize: 12, fontWeight: '500' },
@@ -574,16 +563,16 @@ const styles = StyleSheet.create({
   },
   stepperGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
+    width: 44,
+    height: 44,
+    borderRadius: UI.radius.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
   timeInput: {
     minWidth: 74,
-    height: 36,
-    borderRadius: 10,
+    height: 44,
+    borderRadius: UI.radius.field,
     borderWidth: 1,
     textAlign: 'center',
     fontSize: 15,
@@ -602,7 +591,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 10,
+    borderRadius: UI.radius.field,
   },
   summaryText: { fontSize: 12, lineHeight: 18 },
   infoRow: {
@@ -615,23 +604,23 @@ const styles = StyleSheet.create({
   },
   infoLabelGroup: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   infoValue: { fontSize: 13 },
-  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: UI.radius.pill },
   badgeText: { fontSize: 12, fontWeight: '600' },
   primaryBtn: {
-    minHeight: 48,
-    borderRadius: 12,
+    minHeight: UI.touch,
+    borderRadius: UI.radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
   primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   secondaryBtn: {
-    minHeight: 44,
-    borderRadius: 10,
+    minHeight: UI.touch,
+    borderRadius: UI.radius.pill,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 16,
   },
   secondaryBtnText: { fontSize: 14, fontWeight: '500' },
   feedbackBox: {
@@ -639,7 +628,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     padding: 12,
-    borderRadius: 12,
+    borderRadius: UI.radius.field,
     borderWidth: 1,
   },
   feedbackText: { flex: 1, fontSize: 13, lineHeight: 18 },

@@ -73,7 +73,7 @@ export default function AboutScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: c.surfaceSecondary }]}
+      style={[styles.container, { backgroundColor: c.background }]}
       contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 760, alignSelf: 'center' }}
     >
       <View style={[styles.logoCard, { backgroundColor: c.cardBg }]}>
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   logoCard: {
     borderRadius: UI.radius.card, padding: 28, alignItems: 'center', marginBottom: 14,
   },
-  logoIcon: { width: 72, height: 72, borderRadius: 18, overflow: 'hidden', marginBottom: 14 },
+  logoIcon: { width: 72, height: 72, borderRadius: UI.radius.card, overflow: 'hidden', marginBottom: 14 },
   appName: { fontSize: 22, fontWeight: '700' },
   versionText: { fontSize: 14, marginTop: 4 },
   descText: { fontSize: 13, marginTop: 6 },
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     borderRadius: UI.radius.card, overflow: 'hidden',
   },
   divider: { height: 0.5, marginHorizontal: 16 },
-  actionRow: { flexDirection: 'row', alignItems: 'center', padding: 15 },
+  actionRow: { flexDirection: 'row', alignItems: 'center', padding: 15, minHeight: UI.touch },
   actionIcon: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   actionInfo: { flex: 1 },
   actionTitle: { fontSize: 15, fontWeight: '600' },

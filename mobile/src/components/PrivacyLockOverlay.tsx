@@ -46,7 +46,7 @@ function PrivacyLockOverlay({
   const c = theme.colors;
 
   return (
-    <View style={[styles.lockOverlay, { backgroundColor: c.surfaceSecondary }]}>
+    <View style={[styles.lockOverlay, { backgroundColor: c.background }]}>
       <Animated.View style={[styles.lockInner, { transform: [{ translateY: lockKeyboardH }] }]}>
         <View style={[
           styles.lockCard,
@@ -177,30 +177,32 @@ function LockedComposer(props: PrivacyLockOverlayProps) {
     <View style={[StyleSheet.absoluteFillObject, { zIndex: 200, backgroundColor: props.theme.colors.background }]}>
       <ComposeScreen lockedCapture onRequestUnlock={requestUnlock} />
       <Modal visible={showUnlock} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={closeUnlock}>
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={[styles.passwordBackdrop, { backgroundColor: c.overlay }]}>
-          <View accessibilityViewIsModal style={[styles.passwordDialog, { backgroundColor: c.cardBg }]}>
-            <Text style={[styles.lockTitle, { color: c.text }]}>输入密码</Text>
-            <TextInput accessibilityLabel="解锁密码" autoFocus secureTextEntry
-              style={[styles.passwordInput, { color: c.text, borderColor: c.border }]}
-              placeholder="请输入密码" placeholderTextColor={c.textTertiary}
-              autoCapitalize="none" autoCorrect={false} textContentType="password"
-              value={props.unlockPassword} onChangeText={props.onUnlockPasswordChange}
-              editable={!props.unlocking} returnKeyType="done"
-              onSubmitEditing={() => { if (!props.unlocking) void props.onUnlock(); }} />
-            <View style={styles.passwordActions}>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="取消认证" disabled={props.unlocking}
-                onPress={closeUnlock} style={styles.passwordAction}>
-                <Text style={{ color: c.textSecondary }}>取消</Text>
-              </TouchableOpacity>
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="密码解锁"
-                disabled={props.unlocking || !props.unlockPassword} onPress={props.onUnlock}
-                style={[styles.passwordAction, { opacity: props.unlocking || !props.unlockPassword ? 0.5 : 1 }]}>
-                {props.unlocking ? <ActivityIndicator color={c.primary} /> : <Text style={{ color: c.primary }}>解锁</Text>}
-              </TouchableOpacity>
+        {showUnlock && (
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            style={[styles.passwordBackdrop, { backgroundColor: c.overlay }]}>
+            <View accessibilityViewIsModal style={[styles.passwordDialog, { backgroundColor: c.cardBg }]}>
+              <Text style={[styles.lockTitle, { color: c.text }]}>输入密码</Text>
+              <TextInput accessibilityLabel="解锁密码" autoFocus secureTextEntry
+                style={[styles.passwordInput, { color: c.text, borderColor: c.border }]}
+                placeholder="请输入密码" placeholderTextColor={c.textTertiary}
+                autoCapitalize="none" autoCorrect={false} textContentType="password"
+                value={props.unlockPassword} onChangeText={props.onUnlockPasswordChange}
+                editable={!props.unlocking} returnKeyType="done"
+                onSubmitEditing={() => { if (!props.unlocking) void props.onUnlock(); }} />
+              <View style={styles.passwordActions}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="取消认证" disabled={props.unlocking}
+                  onPress={closeUnlock} style={styles.passwordAction}>
+                  <Text style={{ color: c.textSecondary }}>取消</Text>
+                </TouchableOpacity>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="密码解锁"
+                  disabled={props.unlocking || !props.unlockPassword} onPress={props.onUnlock}
+                  style={[styles.passwordAction, { opacity: props.unlocking || !props.unlockPassword ? 0.5 : 1 }]}>
+                  {props.unlocking ? <ActivityIndicator color={c.primary} /> : <Text style={{ color: c.primary }}>解锁</Text>}
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </KeyboardAvoidingView>
+          </KeyboardAvoidingView>
+        )}
       </Modal>
     </View>
   );
@@ -210,8 +212,8 @@ export default React.memo(PrivacyEntry);
 
 const styles = StyleSheet.create({
   passwordBackdrop: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  passwordDialog: { width: '100%', maxWidth: 360, borderRadius: 16, padding: 24 },
-  passwordInput: { minHeight: 48, borderWidth: 1, borderRadius: UI.radius.field, paddingHorizontal: 12, marginTop: 20, fontSize: 16 },
+  passwordDialog: { width: '100%', maxWidth: 360, borderRadius: UI.radius.card, padding: 24 },
+  passwordInput: { minHeight: UI.touch, borderWidth: 1, borderRadius: UI.radius.field, paddingHorizontal: 12, marginTop: 20, fontSize: 16 },
   passwordActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 12, marginTop: 12 },
   passwordAction: { minHeight: 44, minWidth: 64, alignItems: 'center', justifyContent: 'center' },
   lockOverlay: {
@@ -226,12 +228,11 @@ const styles = StyleSheet.create({
     width: '100%', maxWidth: 420,
     alignItems: 'center',
     padding: 28, paddingTop: 32,
-    borderRadius: 20, borderWidth: 1,
-    shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
+    borderRadius: UI.radius.card, borderWidth: 1,
   },
   logoWrap: { marginBottom: 16 },
   logo: {
-    width: 64, height: 64, borderRadius: 20,
+    width: 64, height: 64, borderRadius: UI.radius.card,
     justifyContent: 'center', alignItems: 'center',
   },
   lockTitle: { fontSize: 20, fontWeight: '700' },
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
   biometricBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
     paddingVertical: 14, width: '100%',
-    borderWidth: 1, borderRadius: 14,
+    borderWidth: 1, borderRadius: UI.radius.field,
   },
   biometricText: { fontSize: 14, fontWeight: '600' },
   lockDivider: { flexDirection: 'row', alignItems: 'center', width: '100%', marginVertical: 16 },

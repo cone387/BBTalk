@@ -35,6 +35,8 @@ const arbThemeColors: fc.Arbitrary<ThemeColors> = fc.record({
   accent: arbColor,
   danger: arbColor,
   dangerBg: arbColor,
+  success: arbColor,
+  successBg: arbColor,
   headerBg: arbColor,
   cardBg: arbColor,
   overlay: arbColor,

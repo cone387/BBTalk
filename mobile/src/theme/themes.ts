@@ -12,6 +12,8 @@ export interface ThemeColors {
   accent: string;
   danger: string;
   dangerBg: string;
+  success: string;
+  successBg: string;
   headerBg: string;
   cardBg: string;
   overlay: string;
@@ -41,6 +43,8 @@ const lightColors: ThemeColors = {
   accent: '#7C3AED',
   danger: '#EF4444',
   dangerBg: '#FEF2F2',
+  success: '#059669',
+  successBg: '#ECFDF5',
   headerBg: '#fff',
   cardBg: '#fff',
   overlay: 'rgba(0,0,0,0.4)',
@@ -64,6 +68,8 @@ const darkColors: ThemeColors = {
   accent: '#8B5CF6',
   danger: '#F87171',
   dangerBg: '#1C1917',
+  success: '#34D399',
+  successBg: '#064E3B',
   headerBg: '#20242D',
   cardBg: '#20242D',
   overlay: 'rgba(0,0,0,0.6)',

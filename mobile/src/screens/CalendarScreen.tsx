@@ -134,13 +134,13 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
       <Modal visible={pickerVisible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setPickerVisible(false)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.overlay }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}>
-          <GlassSurface theme={theme} radius={28} elevated accessibilityViewIsModal style={{ borderRadius: 28, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
+          <GlassSurface theme={theme} radius={UI.radius.sheet} elevated accessibilityViewIsModal style={{ borderRadius: UI.radius.sheet, padding: 20, maxWidth: 420, width: '100%', alignSelf: 'center' }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <Text style={{ color: c.text, fontSize: 18, fontWeight: '600', flexShrink: 1 }}>选择年月</Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="收起年份键盘" onPress={Keyboard.dismiss} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="keypad-outline" size={20} color={c.textSecondary} /></TouchableOpacity>
             </View>
             <TextInput accessibilityLabel="年份" keyboardType="number-pad" maxLength={4} value={pickerYear} onChangeText={setPickerYear}
-              style={{ color: c.text, fontSize: 20, minHeight: 48, borderBottomWidth: 1, borderBottomColor: c.border, marginVertical: 12 }} />
+              style={{ color: c.text, fontSize: 20, minHeight: UI.touch, borderWidth: 1, borderColor: c.border, borderRadius: UI.radius.field, paddingHorizontal: 12, marginVertical: 12 }} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{Array.from({ length: 12 }, (_, i) => <TouchableOpacity key={i} accessibilityRole="button" accessibilityLabel={`选择${i + 1}月`}
               disabled={!/^\d{4}$/.test(pickerYear) || Number(pickerYear) < 1900 || Number(pickerYear) > 9999}
               style={{ width: '25%', minHeight: 48, alignItems: 'center', justifyContent: 'center' }}
@@ -157,7 +157,7 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  calendar: { borderRadius: 18, paddingHorizontal: 10, paddingTop: 8 },
+  calendar: { borderRadius: UI.radius.card, paddingHorizontal: 10, paddingTop: 8 },
   monthPicker: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 6, marginBottom: 4 },
   monthTitle: { fontSize: 18, fontWeight: '700' },

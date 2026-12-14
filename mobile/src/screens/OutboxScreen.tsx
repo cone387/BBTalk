@@ -4,6 +4,7 @@ import { View, Text, ScrollView, TouchableOpacity, ActivityIndicator, Modal } fr
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   listOutbox,
   onOutboxChange,
@@ -26,6 +27,10 @@ import { useTheme } from '../theme/ThemeContext';
 import { xConfirm } from '../utils/crossAlert';
 import { visibilityPresentation } from '../utils/visibilityPresentation';
 import ImageViewer from '../components/ImageViewer';
+import EmptyState from '../components/EmptyState';
+import GlassIconButton from '../components/GlassIconButton';
+import { useGlassPreferences } from '../theme/GlassPreferences';
+import { THEMES } from '../theme/themes';
 
 const labels = {
   queued: '已保存到本机 · 等待同步',
@@ -56,7 +61,11 @@ function statusHeading(entry: QueuedSubmission): string {
 
 export default function OutboxScreen() {
   const navigation = useNavigation<any>();
-  const { theme: { colors: c } } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { theme } = useTheme();
+  const c = theme.colors;
+  const mediaTheme = THEMES.find(t => t.key === 'dark')!;
+  const { reduceMotion } = useGlassPreferences();
   const locked = useSyncExternalStore(subscribeHistoryPrivacy, historyIsLocked, historyIsLocked);
   const online = useSyncExternalStore(subscribeSyncConnectivity, isSyncOnline, isSyncOnline);
   const [items, setItems] = useState<QueuedSubmission[]>([]);
@@ -219,8 +228,8 @@ export default function OutboxScreen() {
   }
   const button = { minHeight: 48, justifyContent: 'center' as const, paddingHorizontal: 12 };
   return (
-    <ScrollView onTouchStart={recordHistoryActivity} style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: 16, paddingBottom: 48 }}>
-      <Text style={{ color: c.textSecondary, marginBottom: 16 }}>
+    <ScrollView onTouchStart={recordHistoryActivity} style={{ flex: 1, backgroundColor: c.background }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+      <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 16 }}>
         {online ? '联网或回到前台时，会继续同步已保存的记录；大视频不会阻塞后续新记录。' : '当前离线，记录保存在本机，联网后继续同步。'}
       </Text>
       {!!message && <Text accessibilityLiveRegion="polite" style={{ color: c.text, marginBottom: 12 }}>{message}</Text>}
@@ -231,7 +240,14 @@ export default function OutboxScreen() {
           <Text style={{ color: c.danger }}>{error}</Text>
         </TouchableOpacity>
       )}
-      {!loading && !error && !items.length && <Text style={{ color: c.textSecondary }}>没有待同步记录</Text>}
+      {!loading && !error && !items.length && (
+        <EmptyState
+          icon="cloud-done-outline"
+          iconColor={c.textTertiary}
+          title="没有待同步记录"
+          hint="所有记录均已同步到服务器。"
+        />
+      )}
       {items.map(entry => {
         const displayError = entry.error || entry.lastError;
         const hasRetrySchedule = entry.state === 'queued' && !entry.paused && !!entry.nextRetryAt;
@@ -366,8 +382,13 @@ export default function OutboxScreen() {
           </View>
         );
       })}
-      <Modal visible={Boolean(previewImage)} transparent animationType="fade" onRequestClose={() => setPreviewImage(null)}>
-        {previewImage && <ImageViewer imageUrl={previewImage} onClose={() => setPreviewImage(null)} />}
+      <Modal visible={Boolean(previewImage)} transparent presentationStyle="overFullScreen" animationType={reduceMotion ? 'none' : 'fade'} onRequestClose={() => setPreviewImage(null)}>
+        {previewImage && (
+          <View style={{ flex: 1, backgroundColor: '#000' }}>
+            <ImageViewer imageUrl={previewImage} onClose={() => setPreviewImage(null)} />
+            <GlassIconButton theme={mediaTheme} icon="close" accessibilityLabel="关闭照片" onPress={() => setPreviewImage(null)} style={{ position: 'absolute', top: insets.top + 12, right: 16 }} />
+          </View>
+        )}
       </Modal>
     </ScrollView>
   );

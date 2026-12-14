@@ -256,8 +256,8 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
   const currentLabel = servers.find(s => s.url === selectedServer)?.label || '默认服务';
 
   return (
-    <KeyboardAvoidingView style={[styles.container, { backgroundColor: c.surfaceSecondary }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingTop: Math.max(insets.top, 20), paddingBottom: Math.max(insets.bottom, 20) }]} keyboardShouldPersistTaps="handled">
         <View style={[styles.card, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
           {/* Logo */}
           <View style={styles.logoWrap}>
@@ -507,7 +507,7 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
         <TouchableOpacity accessible={false} style={[styles.modalOverlay, { backgroundColor: c.overlay, paddingTop: insets.top + 12, paddingHorizontal: 12, paddingBottom: 12 }]} activeOpacity={1} onPress={() => { setShowServerPicker(false); setShowAddServer(false); }}>
           <GlassSurface theme={theme} radius={28} elevated style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom, 16), maxHeight: '100%' }]} accessibilityViewIsModal onStartShouldSetResponder={() => true}>
             <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flexGrow: 0 }}>
-            <View style={styles.sheetHandle} />
+            <View style={[styles.sheetHandle, { backgroundColor: c.border }]} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
               <Text style={[styles.modalTitle, { color: c.text, marginBottom: 0 }]}>选择服务</Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="关闭服务选择"
@@ -544,15 +544,15 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
                   <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: c.borderLight }]} onPress={() => setShowAddServer(false)}>
                     <Text style={{ color: c.textSecondary, fontWeight: '500' }}>取消</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: c.accent }]} onPress={addServer}>
+                  <TouchableOpacity style={[styles.addBtn, { flex: 1, backgroundColor: c.primary }]} onPress={addServer}>
                     <Text style={{ color: '#fff', fontWeight: '600' }}>添加</Text>
                   </TouchableOpacity>
                 </View>
               </View>
             ) : (
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="添加服务地址" style={styles.addServerBtn} onPress={() => setShowAddServer(true)}>
-                <Ionicons name="add-circle-outline" size={18} color={c.accent} />
-                <Text style={[styles.addServerText, { color: c.accent }]}>添加服务地址</Text>
+                <Ionicons name="add-circle-outline" size={18} color={c.primary} />
+                <Text style={[styles.addServerText, { color: c.primary }]}>添加服务地址</Text>
               </TouchableOpacity>
             )}
 
@@ -569,11 +569,10 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, width: '100%', maxWidth: 460, alignSelf: 'center' },
   card: {
     borderRadius: UI.radius.card, padding: 28,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 16,
-    elevation: 5, borderWidth: 1,
+    borderWidth: 1,
   },
   logoWrap: { alignItems: 'center', marginBottom: 24 },
   logo: {
@@ -614,7 +613,7 @@ const styles = StyleSheet.create({
   sendCodeText: { fontSize: 13, fontWeight: '600' },
   codeNotice: { fontSize: 12, marginTop: 6 },
   submitBtn: {
-    marginTop: 20, borderRadius: UI.radius.pill, height: 50, justifyContent: 'center', alignItems: 'center',
+    marginTop: 20, borderRadius: UI.radius.pill, minHeight: UI.touch, justifyContent: 'center', alignItems: 'center',
   },
   submitText: { color: '#fff', fontSize: 16, fontWeight: '600' },
   divider: { flexDirection: 'row', alignItems: 'center', marginVertical: 18 },
@@ -627,8 +626,8 @@ const styles = StyleSheet.create({
   privacyLink: { textDecorationLine: 'underline' },
   // 服务器选择弹窗
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
-  modalSheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
-  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: 'rgba(0,0,0,0.15)', alignSelf: 'center', marginBottom: 14 },
+  modalSheet: { borderTopLeftRadius: UI.radius.sheet, borderTopRightRadius: UI.radius.sheet, padding: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },
+  sheetHandle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 14 },
   modalTitle: { fontSize: 17, fontWeight: '600', marginBottom: 14 },
   serverItem: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12,

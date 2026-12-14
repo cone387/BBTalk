@@ -2,14 +2,17 @@ import { UI } from '../theme/materials';
 import React, { useCallback, useState, useSyncExternalStore } from 'react';
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { listDrafts, readDraft, type DraftEntry } from '../services/drafts';
 import { getSession, isCurrentSession } from '../services/session';
 import { historyIsLocked, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
 import { bbtalkApi } from '../services/api/bbtalkApi';
 import { useTheme } from '../theme/ThemeContext';
+import EmptyState from '../components/EmptyState';
 
 export default function DraftsScreen() {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const { theme: { colors: c } } = useTheme();
   const locked = useSyncExternalStore(subscribeHistoryPrivacy, historyIsLocked, historyIsLocked);
   const [entries, setEntries] = useState<DraftEntry[]>([]);
@@ -50,8 +53,15 @@ export default function DraftsScreen() {
   return <View style={{ flex: 1, backgroundColor: c.background }} onTouchStart={recordHistoryActivity}>
     {loading && <ActivityIndicator color={c.primary} />}
     {!!error && <TouchableOpacity accessibilityRole="button" onPress={() => setRetry(value => value + 1)} style={{ padding: 16, minHeight: 48 }}><Text style={{ color: c.danger }}>{error}</Text></TouchableOpacity>}
-    <FlatList data={entries} keyExtractor={entry => entry.key} contentContainerStyle={{ padding: 16, paddingBottom: 48 }}
-      ListEmptyComponent={!loading && !error ? <Text style={{ color: c.textSecondary }}>没有未完成记录</Text> : null}
+    <FlatList data={entries} keyExtractor={entry => entry.key} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 32, width: '100%', maxWidth: 760, alignSelf: 'center' }}
+      ListEmptyComponent={!loading && !error ? (
+        <EmptyState
+          icon="document-text-outline"
+          iconColor={c.textTertiary}
+          title="没有未完成记录"
+          hint="编辑中途离开的草稿会自动保存在本机，方便随时继续。"
+        />
+      ) : null}
       renderItem={({ item }) => <TouchableOpacity disabled={opening} accessibilityRole="button" onPress={() => { void open(item); }}
         style={{ padding: 16, marginBottom: 12, borderRadius: UI.radius.card, backgroundColor: c.surface }}>
         <Text numberOfLines={3} style={{ color: c.text, fontSize: 16, lineHeight: 24 }}>{item.preview}</Text>

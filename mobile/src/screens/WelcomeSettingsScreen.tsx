@@ -9,6 +9,7 @@ import { welcomeApi, type WelcomeConfig, type WelcomeQuote } from '../services/a
 import { createPrivacyOperation } from '../services/privacyOperation';
 import { xConfirm } from '../utils/crossAlert';
 import WelcomeCard from '../components/WelcomeCard';
+import EmptyState from '../components/EmptyState';
 
 export default function WelcomeSettingsScreen() {
   const { theme } = useTheme();
@@ -86,7 +87,7 @@ export default function WelcomeSettingsScreen() {
       { confirmText: '删除', cancelText: '取消', destructive: true },
     );
   };
-  const button = (label: string, action: () => void, accessibilityLabel = label, tone: 'primary' | 'secondary' | 'danger' = 'secondary') => (
+  const button = (label: string, action: () => void, accessibilityLabel = label, tone: 'primary' | 'secondary' | 'danger' = 'secondary', compact = false) => (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
@@ -94,13 +95,13 @@ export default function WelcomeSettingsScreen() {
       disabled={busy}
       onPress={action}
       style={[
-        styles.button,
+        compact ? styles.actionPill : styles.button,
         {
-          backgroundColor: tone === 'primary' ? c.primary : tone === 'danger' ? c.danger + '14' : c.surfaceSecondary,
+          backgroundColor: tone === 'primary' ? c.primary : tone === 'danger' ? c.dangerBg : c.primaryLight,
         },
       ]}
     >
-      <Text style={{ color: tone === 'primary' ? '#fff' : tone === 'danger' ? c.danger : c.primary, fontWeight: '600', fontSize: 14 }}>
+      <Text style={{ color: tone === 'primary' ? '#fff' : tone === 'danger' ? c.danger : c.primary, fontWeight: '600', fontSize: compact ? 13 : 15 }}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -108,19 +109,11 @@ export default function WelcomeSettingsScreen() {
 
   if (preview) return <WelcomeCard quote={preview} preview onEnter={() => setPreview(null)} />;
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.surfaceSecondary }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.background }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 28 }]}>
-        {/* 顶部主卡片与总开关 */}
+        <Text style={[styles.intro, { color: c.textSecondary }]}>把喜欢的话，写在今天之前</Text>
+        {/* 顶部主开关 */}
         <View style={[styles.headerCard, { backgroundColor: c.cardBg }]}>
-          <View style={[styles.cardHeader, { backgroundColor: c.primaryLight }]}>
-            <View style={[styles.headerIcon, { backgroundColor: c.primary }]}>
-              <Ionicons name="sunny-outline" size={20} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.headerTitle, { color: c.text }]}>文案欢迎页</Text>
-              <Text style={[styles.headerSub, { color: c.textSecondary }]}>把喜欢的话，写在今天之前</Text>
-            </View>
-          </View>
           {config && (
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
@@ -181,19 +174,21 @@ export default function WelcomeSettingsScreen() {
 
             <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>我的文案池 · {config.quotes.length}</Text>
             {!config.quotes.length && (
-              <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-                <Text style={{ color: c.text, fontWeight: '600', fontSize: 15 }}>还没有文案</Text>
-                <Text style={[styles.description, { color: c.textSecondary }]}>加入第一句，开启后下次启动就能遇见它。文案池为空时直接进入记录。</Text>
-              </View>
+              <EmptyState
+                icon="sunny-outline"
+                iconColor={c.textTertiary}
+                title="还没有文案"
+                hint="加入第一句，开启后下次启动就能遇见它。文案池为空时直接进入记录。"
+              />
             )}
             {config.quotes.map((quote, index) => (
               <View key={quote.id} style={[styles.card, { backgroundColor: c.cardBg }]}>
                 <Text selectable style={{ color: c.text, fontSize: 16, lineHeight: 26 }}>{quote.text}</Text>
                 {!!quote.source && <Text style={{ color: c.textSecondary, fontSize: 13 }}>— {quote.source}</Text>}
                 <View style={styles.actions}>
-                  {button('预览', () => setPreview(quote), `预览文案 ${index + 1}`)}
-                  {button('编辑', () => { setEditing(quote.id); setText(quote.text); setSource(quote.source); scroll.current?.scrollTo({ y: 0, animated: true }); }, `编辑文案 ${index + 1}`)}
-                  {button('删除', () => confirmDelete(quote), `删除文案 ${index + 1}`, 'danger')}
+                  {button('预览', () => setPreview(quote), `预览文案 ${index + 1}`, 'secondary', true)}
+                  {button('编辑', () => { setEditing(quote.id); setText(quote.text); setSource(quote.source); scroll.current?.scrollTo({ y: 0, animated: true }); }, `编辑文案 ${index + 1}`, 'secondary', true)}
+                  {button('删除', () => confirmDelete(quote), `删除文案 ${index + 1}`, 'danger', true)}
                 </View>
               </View>
             ))}
@@ -206,19 +201,16 @@ export default function WelcomeSettingsScreen() {
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 14, width: '100%', maxWidth: 760, alignSelf: 'center' },
+  intro: { fontSize: 13, lineHeight: 20, marginHorizontal: 4 },
   headerCard: { borderRadius: UI.radius.card, overflow: 'hidden' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-  headerIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '600' },
-  headerSub: { fontSize: 12, marginTop: 2 },
   switchRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 14 },
   rowTitle: { fontSize: 15, fontWeight: '500' },
   rowHint: { fontSize: 12, marginTop: 3, lineHeight: 17 },
   sectionTitle: { fontSize: 13, fontWeight: '600', marginLeft: 4, marginTop: 4 },
-  description: { fontSize: 13, lineHeight: 21 },
   card: { padding: 16, borderRadius: UI.radius.card, gap: 10 },
   label: { fontSize: 15, fontWeight: '600' },
-  input: { borderWidth: 1, borderRadius: 12, padding: 12, fontSize: 15, lineHeight: 23, minHeight: 46 },
-  button: { minHeight: 42, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  input: { borderWidth: 1, borderRadius: UI.radius.field, padding: 12, fontSize: 15, lineHeight: 23, minHeight: UI.touch },
+  button: { minHeight: UI.touch, paddingHorizontal: 18, paddingVertical: 12, borderRadius: UI.radius.pill, alignItems: 'center', justifyContent: 'center' },
+  actionPill: { minHeight: 36, minWidth: 44, paddingHorizontal: 14, borderRadius: UI.radius.pill, alignItems: 'center', justifyContent: 'center' },
   actions: { flexDirection: 'row', gap: 8, flexWrap: 'wrap', marginTop: 2 },
 });

@@ -104,17 +104,15 @@ export default function PrivacySettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: c.surfaceSecondary }]}
+      style={[styles.container, { backgroundColor: c.background }]}
       contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 14, width: '100%', maxWidth: 760, alignSelf: 'center' }}
     >
+      <Text style={[styles.intro, { color: c.textSecondary }]}>分别管理自动锁定、锁定体验与屏幕保护</Text>
       {/* 卡片 1：自动锁定规则 */}
       <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-        <View style={[styles.cardHeader, { backgroundColor: c.primaryLight }]}>
-          <View style={[styles.headerIcon, { backgroundColor: c.primary }]}><Ionicons name="lock-closed" size={20} color="#fff" /></View>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.headerTitle, { color: c.text }]}>防窥模式</Text>
-            <Text style={[styles.headerSub, { color: c.textSecondary }]}>分别管理自动锁定、锁定体验与屏幕保护</Text>
-          </View>
+        <View style={styles.groupHeader}>
+          <Ionicons name="lock-closed-outline" size={16} color={c.primary} />
+          <Text style={[styles.groupTitle, { color: c.text }]}>防窥模式</Text>
         </View>
 
         <View style={styles.switchRow}>
@@ -238,21 +236,18 @@ export default function PrivacySettingsScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  intro: { fontSize: 13, lineHeight: 20, marginHorizontal: 4 },
   card: { borderRadius: UI.radius.card, overflow: 'hidden' },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-  headerIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '600' },
-  headerSub: { fontSize: 12, marginTop: 2 },
   groupHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 2 },
   groupTitle: { fontSize: 14, fontWeight: '600' },
   section: { padding: 16 },
-  sectionLabel: { fontSize: 14, fontWeight: '500', marginBottom: 12 },
+  sectionLabel: { fontSize: 15, fontWeight: '500', marginBottom: 12 },
   sliderRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   sliderValue: { fontSize: 14, fontWeight: '600', width: 60, textAlign: 'right' },
   hint: { fontSize: 12, marginTop: 8 },
   divider: { height: 0.5, marginHorizontal: 16 },
   switchRow: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 16 },
-  switchLabel: { fontSize: 14, fontWeight: '500' },
+  switchLabel: { fontSize: 15, fontWeight: '500' },
   switchHint: { fontSize: 12, marginTop: 2 },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
   savedText: { fontSize: 12 },

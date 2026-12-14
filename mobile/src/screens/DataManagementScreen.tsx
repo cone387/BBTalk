@@ -183,32 +183,32 @@ export default function DataManagementScreen() {
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: c.surfaceSecondary }]} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 20, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
+    <ScrollView style={[styles.container, { backgroundColor: c.background }]} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 760, alignSelf: 'center' }}>
       {!!error && <Text accessibilityRole="alert" style={{ color: c.danger, marginBottom: 16 }}>{error}</Text>}
       <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-        <View style={[styles.cardHeader, { backgroundColor: c.primaryLight }]}>
-          <View style={[styles.headerIcon, { backgroundColor: c.primary }]}><Ionicons name="cloud-download-outline" size={20} color="#fff" /></View>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: c.primaryLight }]}><Ionicons name="cloud-download-outline" size={20} color={c.primary} /></View>
           <View style={{ flex: 1 }}><Text style={[styles.headerTitle, { color: c.text }]}>导出数据</Text><Text style={[styles.headerSub, { color: c.textSecondary }]}>导出你的碎碎念、标签与附件副本</Text></View>
         </View>
         <View style={styles.cardBody}>
-          <TouchableOpacity style={[styles.exportBtn, { borderColor: c.primary, opacity: busy ? 0.5 : 1 }]} onPress={() => handleExport('json')} disabled={busy}>
+          <TouchableOpacity style={[styles.optionBtn, { backgroundColor: c.primaryLight, opacity: busy ? 0.5 : 1 }]} onPress={() => handleExport('json')} disabled={busy}>
             {exporting === 'json' ? <ActivityIndicator size="small" color={c.primary} /> : (
               <View style={styles.exportBtnRow}>
                 <Ionicons name="document-text-outline" size={18} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.exportBtnText, { color: c.primary, textAlign: 'left' }]}>导出 JSON（不含附件文件）</Text>
-                  <Text style={[styles.exportBtnHint, { color: c.textTertiary }]}>轻量纯文本备份，导出速度快，适合日常归档</Text>
+                  <Text style={[styles.exportBtnHint, { color: c.textSecondary }]}>轻量纯文本备份，导出速度快，适合日常归档</Text>
                 </View>
               </View>
             )}
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.exportBtn, { borderColor: c.primary, opacity: busy ? 0.5 : 1 }]} onPress={() => handleExport('zip')} disabled={busy}>
+          <TouchableOpacity style={[styles.optionBtn, { backgroundColor: c.primaryLight, opacity: busy ? 0.5 : 1 }]} onPress={() => handleExport('zip')} disabled={busy}>
             {exporting === 'zip' ? <ActivityIndicator size="small" color={c.primary} /> : (
               <View style={styles.exportBtnRow}>
                 <Ionicons name="archive-outline" size={18} color={c.primary} />
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.exportBtnText, { color: c.primary, textAlign: 'left' }]}>导出 ZIP（含附件）</Text>
-                  <Text style={[styles.exportBtnHint, { color: c.textTertiary }]}>含图片、音频与视频的完整归档，适合跨服迁移</Text>
+                  <Text style={[styles.exportBtnHint, { color: c.textSecondary }]}>含图片、音频与视频的完整归档，适合跨服迁移</Text>
                 </View>
               </View>
             )}
@@ -217,24 +217,24 @@ export default function DataManagementScreen() {
       </View>
 
       <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-        <View style={[styles.cardHeader, { backgroundColor: c.primaryLight }]}>
-          <View style={[styles.headerIcon, { backgroundColor: c.primary }]}><Ionicons name="cloud-upload-outline" size={20} color="#fff" /></View>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: c.primaryLight }]}><Ionicons name="cloud-upload-outline" size={20} color={c.primary} /></View>
           <View style={{ flex: 1 }}><Text style={[styles.headerTitle, { color: c.text }]}>导入数据</Text><Text style={[styles.headerSub, { color: c.textSecondary }]}>从 JSON 或 ZIP 文件导入数据</Text></View>
         </View>
         <View style={styles.cardBody}>
-          <TouchableOpacity style={[styles.exportBtn, { borderColor: c.primary, opacity: busy ? 0.5 : 1 }]} onPress={handleImport} disabled={busy}>
+          <TouchableOpacity style={[styles.pillBtn, { backgroundColor: c.primaryLight, opacity: busy ? 0.5 : 1 }]} onPress={handleImport} disabled={busy}>
             {importing ? <ActivityIndicator size="small" color={c.primary} /> : <><Ionicons name="push-outline" size={18} color={c.primary} /><Text style={[styles.exportBtnText, { color: c.primary }]}>选择文件导入</Text></>}
           </TouchableOpacity>
         </View>
       </View>
 
       <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-        <View style={[styles.cardHeader, { backgroundColor: c.danger + '12' }]}>
-          <View style={[styles.headerIcon, { backgroundColor: c.danger }]}><Ionicons name="trash-outline" size={20} color="#fff" /></View>
+        <View style={styles.cardHeader}>
+          <View style={[styles.headerIcon, { backgroundColor: c.dangerBg }]}><Ionicons name="trash-outline" size={20} color={c.danger} /></View>
           <View style={{ flex: 1 }}><Text style={[styles.headerTitle, { color: c.text }]}>离线缓存</Text><Text style={[styles.headerSub, { color: c.textSecondary }]}>清除本地缓存的碎碎念数据</Text></View>
         </View>
         <View style={styles.cardBody}>
-          <TouchableOpacity style={[styles.exportBtn, { borderColor: c.danger, opacity: busy ? 0.5 : 1 }]} onPress={handleClearCache} disabled={busy}>
+          <TouchableOpacity style={[styles.pillBtn, { backgroundColor: c.dangerBg, opacity: busy ? 0.5 : 1 }]} onPress={handleClearCache} disabled={busy}>
             {clearing ? <ActivityIndicator size="small" color={c.danger} /> : <><Ionicons name="trash-bin-outline" size={18} color={c.danger} /><Text style={[styles.exportBtnText, { color: c.danger }]}>清除离线缓存</Text></>}
           </TouchableOpacity>
         </View>
@@ -247,17 +247,21 @@ export default function DataManagementScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   card: { borderRadius: UI.radius.card, overflow: 'hidden', marginBottom: 14 },
-  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
-  headerIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  cardHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 4 },
+  headerIcon: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   headerTitle: { fontSize: 16, fontWeight: '600' },
   headerSub: { fontSize: 12, marginTop: 2 },
   cardBody: { padding: 16, gap: 10 },
-  exportBtn: {
+  optionBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderWidth: 1, borderRadius: 12, minHeight: 48, paddingHorizontal: 12, paddingVertical: 12,
+    borderRadius: UI.radius.field, minHeight: UI.touch, paddingHorizontal: 14, paddingVertical: 12,
+  },
+  pillBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    borderRadius: UI.radius.pill, minHeight: UI.touch, paddingHorizontal: 16, paddingVertical: 12,
   },
   exportBtnRow: { flexDirection: 'row', alignItems: 'center', gap: 10, width: '100%' },
-  exportBtnText: { fontSize: 14, fontWeight: '500', flexShrink: 1, textAlign: 'center' },
+  exportBtnText: { fontSize: 14, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   exportBtnHint: { fontSize: 12, marginTop: 2 },
   hint: { textAlign: 'center', fontSize: 12, marginTop: 16 },
 });

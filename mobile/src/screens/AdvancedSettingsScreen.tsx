@@ -32,7 +32,7 @@ export default function AdvancedSettingsScreen() {
 
   return (
     <ScrollView
-      style={[styles.container, { backgroundColor: c.surfaceSecondary }]}
+      style={[styles.container, { backgroundColor: c.background }]}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}
     >
       <Text style={[styles.intro, { color: c.textSecondary }]}>
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
   intro: { fontSize: 13, lineHeight: 20, marginBottom: 14, marginHorizontal: 4 },
   card: { borderRadius: UI.radius.card, overflow: 'hidden' },
   divider: { height: 0.5, marginHorizontal: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', padding: 15, gap: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', padding: 15, gap: 12, minHeight: UI.touch },
   iconWrap: { width: 38, height: 38, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   rowTitle: { fontSize: 15, fontWeight: '600' },
   rowHint: { fontSize: 12, marginTop: 2 },
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
   serverRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   serverLabel: { fontSize: 12 },
   serverUrl: { fontSize: 14, fontWeight: '500', marginTop: 2 },
-  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  copyBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, minHeight: 36, borderRadius: UI.radius.pill },
   copyText: { fontSize: 12, fontWeight: '600' },
   serverHint: { fontSize: 12, lineHeight: 18 },
 });

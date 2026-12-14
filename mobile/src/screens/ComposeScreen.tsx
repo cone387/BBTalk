@@ -15,7 +15,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ScrollView, ActivityIndicator, Modal,
-  Platform, Keyboard, Dimensions,
+  Platform, Keyboard, Dimensions, AppState,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
@@ -179,7 +179,7 @@ function CompactVideoCard({ attachment, colors: c }: { attachment: Attachment; c
 
 const compactStyles = StyleSheet.create({
   card: {
-    width: 60, height: 60, borderRadius: UI.radius.card, borderWidth: 1,
+    width: 64, height: 64, borderRadius: 10, borderWidth: 1,
     justifyContent: 'center', alignItems: 'center', gap: 2,
   },
   label: { fontSize: 12 },
@@ -203,6 +203,13 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
   const c = theme.colors;
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   useEffect(() => { if (historyLocked) setPreviewImage(null); }, [historyLocked]);
+  useEffect(() => {
+    if (!lockedCapture) return;
+    const sub = AppState?.addEventListener?.('change', next => {
+      if (next !== 'active') inputRef.current?.blur();
+    });
+    return () => { sub?.remove?.(); };
+  }, [lockedCapture]);
 
   const editItem: BBTalk | undefined = lockedCapture ? undefined : route.params?.editItem;
   const isEditing = !!editItem;
@@ -641,7 +648,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
           <TextInput ref={inputRef} style={[styles.textInput, { color: c.text }]}
             accessibilityLabel="记录内容"
             placeholder="此刻，有什么想记下来的？" placeholderTextColor={c.textTertiary}
-            editable={!submitting && draftReady} value={content} onChangeText={value => { recordHistoryActivity(); setContent(value); }} multiline textAlignVertical="top" autoFocus={!isEditing}
+            editable={!submitting && draftReady} value={content} onChangeText={value => { recordHistoryActivity(); setContent(value); }} multiline textAlignVertical="top" autoFocus={!isEditing && !lockedCapture}
             onSelectionChange={(e) => { selectionRef.current = { start: e.nativeEvent.selection.start, end: e.nativeEvent.selection.end ?? e.nativeEvent.selection.start }; setCursorPos(e.nativeEvent.selection.start); }}
             scrollEnabled={true} />
         </View>
@@ -790,8 +797,8 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
       {/* 工具栏 */}
       <GlassSurface theme={theme} radius={0} testID="compose-toolbar" style={[styles.toolbarWrap, { paddingBottom: bottomPad, marginBottom: Platform.OS === 'ios' ? keyboardH : 0 }]}>
         {location && (
-          <View style={styles.locationBar}><Ionicons name="location" size={14} color="#10B981" /><Text style={styles.locationText}>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
-            <TouchableOpacity onPress={() => setLocation(null)} accessibilityRole="button" accessibilityLabel="移除位置"><Ionicons name="close-circle" size={16} color="#C4C4C4" /></TouchableOpacity></View>
+          <View style={styles.locationBar}><Ionicons name="location" size={14} color={c.success} /><Text style={[styles.locationText, { color: c.success }]}>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
+            <TouchableOpacity onPress={() => setLocation(null)} accessibilityRole="button" accessibilityLabel="移除位置"><Ionicons name="close-circle" size={16} color={c.textTertiary} /></TouchableOpacity></View>
         )}
         <View style={styles.toolbarInner}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
@@ -801,7 +808,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
             <TouchableOpacity style={styles.toolBtn} onPress={takePhoto} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.takePhoto}><Ionicons name="camera-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
             <TouchableOpacity style={styles.toolBtn} onPress={() => pickMedia('videos')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addVideo}><Ionicons name="videocam-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
             <TouchableOpacity style={styles.toolBtn} onPress={pickFile} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addFile}><Ionicons name="attach-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
-            <TouchableOpacity style={styles.toolBtn} onPress={getLocation} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addLocation}><Ionicons name="location-outline" size={19} color={location ? '#10B981' : c.textSecondary} /></TouchableOpacity>
+            <TouchableOpacity style={styles.toolBtn} onPress={getLocation} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addLocation}><Ionicons name="location-outline" size={19} color={location ? c.success : c.textSecondary} /></TouchableOpacity>
             <View style={[styles.toolDivider, { backgroundColor: c.border }]} />
             <TouchableOpacity style={styles.mdBtn} onPress={() => mdInsert('bold')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.bold}><Text style={[styles.mdBold, { color: c.text }]}>B</Text></TouchableOpacity>
             <TouchableOpacity style={styles.mdBtn} onPress={() => mdInsert('italic')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.italic}><Text style={[styles.mdItalic, { color: c.text }]}>I</Text></TouchableOpacity>
@@ -855,7 +862,7 @@ const styles = StyleSheet.create({
   headerCenter: { flex: 1, alignItems: 'center', paddingHorizontal: 4 },
   headerAction: { minWidth: 64, minHeight: 44, justifyContent: 'center' },
   modeToggleBtn: { borderRadius: 22, padding: 4, minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  publishBtn: { minWidth: 64, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8 },
+  publishBtn: { minWidth: 64, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: UI.radius.pill, paddingHorizontal: 14, paddingVertical: 8 },
   publishText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   scroll: { flex: 1 },
   editorArea: { flex: 1 },
@@ -886,7 +893,7 @@ const styles = StyleSheet.create({
   toolbarInner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
   previewActions: { alignItems: 'flex-end', paddingHorizontal: 16 },
   locationBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4 },
-  locationText: { flex: 1, fontSize: 12, color: '#059669' },
+  locationText: { flex: 1, fontSize: 12 },
   toolbarRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
   toolDivider: { width: 1, height: 18, marginHorizontal: 6 },
   toolBtn: { borderRadius: 22, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },

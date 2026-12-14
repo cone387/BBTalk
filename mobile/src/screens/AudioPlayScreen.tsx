@@ -6,6 +6,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRoute } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
+import { UI } from '../theme/materials';
 import GlassIconButton from '../components/GlassIconButton';
 import { buildImageSource } from '../utils/imageSource';
 import { getSession, isCurrentSession } from '../services/session';
@@ -51,11 +52,11 @@ export default function AudioPlayScreen() {
 
   if (error) {
     return (
-      <View style={[styles.container, { backgroundColor: c.surfaceSecondary, paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: c.background, paddingBottom: insets.bottom }]}>
         <View style={styles.content}>
           <Ionicons name="alert-circle" size={48} color={c.danger} />
           <Text style={[styles.name, { color: c.danger, marginTop: 16 }]}>{error}</Text>
-          {!!url && <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(v => v + 1)} style={{ padding: 14 }}>
+          {!!url && <TouchableOpacity accessibilityRole="button" onPress={() => setAttempt(v => v + 1)} style={{ padding: 14, minHeight: UI.touch, justifyContent: 'center' }}>
             <Text style={{ color: c.primary }}>重新加载</Text>
           </TouchableOpacity>}
         </View>
@@ -65,7 +66,7 @@ export default function AudioPlayScreen() {
 
   if (!localUri) {
     return (
-      <View style={[styles.container, { backgroundColor: c.surfaceSecondary, paddingTop: insets.top }]}>
+      <View style={[styles.container, { backgroundColor: c.background, paddingBottom: insets.bottom }]}>
         <View style={styles.content}>
           <ActivityIndicator size="large" color={c.primary} />
           <Text style={[styles.loading, { color: c.textTertiary }]}>下载音频中...</Text>
@@ -115,7 +116,7 @@ function AudioPlayerUI({ uri, name }: { uri: string; name: string }) {
   const progress = status.duration > 0 ? status.currentTime / status.duration : 0;
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surfaceSecondary, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: c.background, paddingBottom: insets.bottom }]}>
       <View style={styles.content}>
         <View style={[styles.iconCircle, { backgroundColor: c.primary + '20' }]}>
           <Ionicons name="musical-notes" size={48} color={c.primary} />
@@ -159,9 +160,5 @@ const styles = StyleSheet.create({
   progressFill: { height: '100%', borderRadius: 2 },
   timeRow: { flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginTop: 8 },
   time: { fontSize: 12 },
-  playBtn: {
-    width: 72, height: 72, borderRadius: 36,
-    justifyContent: 'center', alignItems: 'center', marginTop: 32,
-  },
   loading: { fontSize: 13, marginTop: 12 },
 });

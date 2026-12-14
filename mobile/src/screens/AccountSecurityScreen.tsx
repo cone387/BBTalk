@@ -253,7 +253,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
   const globalLocked = changing || deleting || emailBusy;
 
   return (
-    <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={[styles.container, { backgroundColor: c.surfaceSecondary }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}>
         <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>账号信息</Text>
         <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ProfileEdit')} style={[styles.profileRowCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
@@ -306,7 +306,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
             autoCorrect={false}
             textContentType="password"
             editable={!globalLocked}
-            style={[styles.passwordInput, { minHeight: 46, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+            style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
           />
           <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>新邮箱</Text>
           <TextInput
@@ -320,7 +320,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
             autoCorrect={false}
             textContentType="emailAddress"
             editable={!globalLocked}
-            style={[styles.passwordInput, { minHeight: 46, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+            style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
           />
           {emailCodeEnabled && emailVerificationRequired && (
             <>
@@ -338,7 +338,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
                   autoCapitalize="none"
                   autoCorrect={false}
                   editable={!globalLocked}
-                  style={[styles.passwordInput, { flex: 1, marginBottom: 0, minHeight: 46, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+                  style={[styles.passwordInput, { flex: 1, marginBottom: 0, minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
                 />
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -359,7 +359,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
             accessibilityRole="button"
             disabled={globalLocked || sendingEmailCode || !policy || strictUnconfigured}
             onPress={handleConfirmChangeEmail}
-            style={[styles.deleteBtn, { backgroundColor: c.primary, minHeight: 46, opacity: (globalLocked || sendingEmailCode || !policy || strictUnconfigured) ? 0.5 : 1 }]}
+            style={[styles.deleteBtn, { backgroundColor: c.primary, opacity: (globalLocked || sendingEmailCode || !policy || strictUnconfigured) ? 0.5 : 1 }]}
           >
             {emailBusy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>确认更换</Text>}
           </TouchableOpacity>
@@ -381,10 +381,10 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
           </View>
           {[{ label: '当前密码', value: oldPassword, change: setOldPassword }, { label: '新密码（至少 8 位）', value: newPassword, change: setNewPassword }, { label: '再次输入新密码', value: repeatPassword, change: setRepeatPassword }].map((field, index) => <View key={field.label}>
             <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>{field.label}</Text>
-            <TextInput testID={`account-password-${index}`} accessibilityLabel={field.label} value={field.value} onChangeText={field.change} secureTextEntry={!showPasswords} autoCapitalize="none" autoCorrect={false} textContentType={index === 0 ? 'password' : 'newPassword'} editable={!globalLocked} style={[styles.passwordInput, { minHeight: 46, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]} />
+            <TextInput testID={`account-password-${index}`} accessibilityLabel={field.label} value={field.value} onChangeText={field.change} secureTextEntry={!showPasswords} autoCapitalize="none" autoCorrect={false} textContentType={index === 0 ? 'password' : 'newPassword'} editable={!globalLocked} style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]} />
           </View>)}
           {!!passwordMessage && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginBottom: 12 }}>{passwordMessage}</Text>}
-          <TouchableOpacity accessibilityRole="button" disabled={globalLocked} onPress={changePassword} style={[styles.deleteBtn, { backgroundColor: c.primary, minHeight: 46 }]}>{changing ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>更新密码</Text>}</TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" disabled={globalLocked} onPress={changePassword} style={[styles.deleteBtn, { backgroundColor: c.primary }]}>{changing ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>更新密码</Text>}</TouchableOpacity>
         </View>
 
         {/* 删除账号区域 */}
@@ -478,12 +478,12 @@ const styles = StyleSheet.create({
   emailCodeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
   sendCodeBtn: {
     borderWidth: 1, borderRadius: UI.radius.field,
-    minHeight: 46, paddingHorizontal: 12,
+    minHeight: UI.touch, paddingHorizontal: 12,
     justifyContent: 'center', alignItems: 'center',
   },
   backupLinkBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderRadius: UI.radius.pill, borderWidth: 1, paddingVertical: 10, marginBottom: 10,
+    borderRadius: UI.radius.pill, borderWidth: 1, minHeight: UI.touch, paddingVertical: 10, marginBottom: 10,
   },
   dangerCard: {
     borderRadius: UI.radius.card, borderWidth: 1, padding: 18,
@@ -493,18 +493,18 @@ const styles = StyleSheet.create({
   dangerDesc: { fontSize: 13, lineHeight: 20, marginBottom: 16 },
   deleteBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    borderRadius: UI.radius.pill, paddingVertical: 12,
+    borderRadius: UI.radius.pill, minHeight: UI.touch, paddingVertical: 12,
   },
   deleteBtnText: { fontSize: 15, fontWeight: '600' },
   confirmArea: { marginTop: 4 },
   confirmHint: { fontSize: 13, marginBottom: 10, lineHeight: 18 },
   passwordInput: {
     borderRadius: UI.radius.field, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 10,
-    fontSize: 16, marginBottom: 12,
+    minHeight: UI.touch, fontSize: 16, marginBottom: 12,
   },
   confirmActions: { flexDirection: 'row', gap: 10 },
   confirmBtn: {
-    flex: 1, borderRadius: UI.radius.pill, paddingVertical: 11, alignItems: 'center', justifyContent: 'center',
+    flex: 1, borderRadius: UI.radius.pill, minHeight: UI.touch, paddingVertical: 11, alignItems: 'center', justifyContent: 'center',
   },
   confirmBtnText: { fontSize: 14, fontWeight: '600' },
 });

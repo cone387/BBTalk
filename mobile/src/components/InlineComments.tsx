@@ -190,7 +190,7 @@ export default function InlineComments({ bbtalkId, commentCount, commentPreview,
               delayLongPress={500}
             >
               <Text style={[styles.commentText, { color: c.textSecondary }]} numberOfLines={expanded ? undefined : 2}>
-                <Text style={[styles.commentAuthor, { color: c.accent || c.primary }]}>
+                <Text style={[styles.commentAuthor, { color: c.primary }]}>
                   {comment.userDisplayName || comment.userUsername}
                 </Text>
                 {' · '}

@@ -108,17 +108,17 @@ export default function TagManagementScreen() {
     });
   };
 
-  if (locked) return <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]} />;
+  if (locked) return <View style={[styles.container, { backgroundColor: c.background }]} />;
 
   if (loading) {
-    return <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]}><LoadingPlaceholder /></View>;
+    return <View style={[styles.container, { backgroundColor: c.background }]}><LoadingPlaceholder /></View>;
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: c.surfaceSecondary }]} onTouchStart={recordHistoryActivity}>
+    <View style={[styles.container, { backgroundColor: c.background }]} onTouchStart={recordHistoryActivity}>
     <DragList
-      containerStyle={[styles.container, { backgroundColor: c.surfaceSecondary }]}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 24 }}
+      containerStyle={[styles.container, { backgroundColor: c.background }]}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 12, paddingBottom: insets.bottom + 24, width: '100%', maxWidth: 760, alignSelf: 'center' }}
       keyboardShouldPersistTaps="handled"
       automaticallyAdjustKeyboardInsets
       keyboardDismissMode="on-drag"
@@ -153,7 +153,7 @@ export default function TagManagementScreen() {
         <View style={[styles.tagCard, { backgroundColor: c.cardBg, borderColor: isActive ? c.primary : c.borderLight }, isActive && styles.activeCard]}>
 
             <View style={styles.tagRow}>
-              <View style={[styles.colorDot, { backgroundColor: tag.color || '#3B82F6' }]} />
+              <View style={[styles.colorDot, { backgroundColor: tag.color || c.primary }]} />
               <TouchableOpacity disabled={busy || dragging || !!editingId} accessibilityRole="button" accessibilityLabel={`编辑标签 ${tag.name}`} onPress={() => startEdit(tag)} style={styles.tagContent}>
                 <Text numberOfLines={2} style={[styles.tagName, { color: c.text }]}>{tag.name}</Text>
                 <Text style={[styles.tagCount, { color: c.textSecondary }]}>{tag.bbtalkCount || 0} 条记录</Text>
@@ -179,8 +179,8 @@ export default function TagManagementScreen() {
     />
 
     {!!editingTag && <Modal transparent animationType={reduceMotion ? "none" : "fade"} visible onRequestClose={() => { if (!busyRef.current) cancelEdit(); }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.modalBackdrop, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]} onTouchStart={recordHistoryActivity}>
-        <GlassSurface theme={theme} radius={28} elevated style={styles.modalCard} accessibilityViewIsModal>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={[styles.modalBackdrop, { backgroundColor: c.overlay, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }]} onTouchStart={recordHistoryActivity}>
+        <GlassSurface theme={theme} radius={UI.radius.sheet} elevated style={styles.modalCard} accessibilityViewIsModal>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.modalContent}>
             <View style={styles.modalHeading}>
 
@@ -239,8 +239,8 @@ export default function TagManagementScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  modalBackdrop: { flex: 1, justifyContent: 'center', paddingHorizontal: 20, backgroundColor: 'rgba(0,0,0,0.45)' },
-  modalCard: { width: '100%', maxWidth: 480, maxHeight: '100%', alignSelf: 'center', borderRadius: 16, overflow: 'hidden' },
+  modalBackdrop: { flex: 1, justifyContent: 'center', paddingHorizontal: 20 },
+  modalCard: { width: '100%', maxWidth: 480, maxHeight: '100%', alignSelf: 'center', borderRadius: UI.radius.sheet, overflow: 'hidden' },
   modalContent: { padding: 20 },
   modalHeading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   deleteButton: { minHeight: 48, justifyContent: 'center', alignItems: 'center', marginTop: 8 },
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   introTitle: { fontSize: 18, fontWeight: '600' },
   status: { fontSize: 12, marginTop: 8 },
   tagCard: {
-    borderRadius: 10, padding: 12, marginBottom: 8, borderWidth: 1,
+    borderRadius: UI.radius.card, padding: 12, marginBottom: 8, borderWidth: 1,
   },
   activeCard: { shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.12, shadowRadius: 8, elevation: 6 },
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },

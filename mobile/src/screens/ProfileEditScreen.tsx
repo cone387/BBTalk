@@ -131,7 +131,7 @@ export default function ProfileEditScreen() {
   if (!currentUser) return null;
 
   return (
-    <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={[styles.container, { backgroundColor: c.surfaceSecondary }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
         {/* Avatar */}
         <View style={styles.avatarSection}>
@@ -142,7 +142,7 @@ export default function ProfileEditScreen() {
               </Text>
               {avatarUrl && avatarUrl !== failedAvatar && <Image source={buildImageSource(avatarUrl)} style={StyleSheet.absoluteFillObject} contentFit="cover" onError={() => setFailedAvatar(avatarUrl)} />}
             </View>
-            <View style={[styles.avatarBadge, { backgroundColor: c.primary }]}>
+            <View style={[styles.avatarBadge, { backgroundColor: c.primary, borderColor: c.background }]}>
               {uploadingAvatar ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
@@ -216,7 +216,7 @@ export default function ProfileEditScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { padding: 16, width: '100%', maxWidth: 760, alignSelf: 'center' },
   avatarSection: { alignItems: 'center', marginVertical: 24 },
   avatar: {
     width: 72, height: 72, borderRadius: 36,
@@ -227,9 +227,9 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 0, right: 0,
     width: 28, height: 28, borderRadius: 14,
     justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: '#fff',
+    borderWidth: 2,
   },
-  avatarText: { color: '#fff', fontSize: 28, fontWeight: '700' },
+  avatarText: { fontSize: 28, fontWeight: '700' },
   emailCaption: { fontSize: 14, marginTop: 8 },
   card: {
     borderRadius: UI.radius.card, padding: 16,
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '500', marginBottom: 6, marginTop: 12 },
   input: {
     borderWidth: 1, borderRadius: UI.radius.field,
-    paddingHorizontal: 12, paddingVertical: 10, fontSize: 16,
+    paddingHorizontal: 12, paddingVertical: 10, minHeight: UI.touch, fontSize: 16,
   },
   readonlyRow: {
     flexDirection: 'row', alignItems: 'center', gap: 6,

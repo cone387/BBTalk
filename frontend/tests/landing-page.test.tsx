@@ -1,9 +1,12 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import LandingPage from '../src/pages/LandingPage'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
 
 it('distinguishes available clients and explains voice, offline and hosting limits', () => {
   render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
@@ -44,4 +47,60 @@ it('keeps application links inside the deployment basename and restores the app 
   fireEvent.click(entry)
   expect(screen.getByText('Application')).toBeTruthy()
   expect(document.title).toBe('My BBTalk')
+})
+
+it('highlights active navigation item on click and automatically follows page scroll', () => {
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation(cb => {
+    cb(0)
+    return 1
+  })
+  render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
+
+  const sectionTops: Record<string, number> = {
+    demo: 600,
+    screens: 1400,
+    features: 2200,
+    privacy: 3000,
+    deploy: 3800,
+    download: 4600,
+    faq: 5400,
+  }
+  for (const [id, top] of Object.entries(sectionTops)) {
+    const el = document.getElementById(id)!
+    vi.spyOn(el, 'getBoundingClientRect').mockImplementation(() => ({
+      top: sectionTops[id],
+      bottom: sectionTops[id] + 600,
+      left: 0,
+      right: 1200,
+      width: 1200,
+      height: 600,
+      x: 0,
+      y: sectionTops[id],
+      toJSON: () => ({}),
+    }))
+  }
+
+  const demoLink = screen.getByRole('link', { name: '演示' })
+  const featuresLink = screen.getByRole('link', { name: '特色' })
+  const faqLink = screen.getByRole('link', { name: 'FAQ' })
+
+  // At top of Hero, no section nav link is active
+  act(() => { fireEvent.scroll(window) })
+  expect(demoLink.getAttribute('aria-current')).toBeNull()
+
+  // Scroll into #features section
+  sectionTops.demo = -1400
+  sectionTops.screens = -600
+  sectionTops.features = 120
+  sectionTops.privacy = 900
+  act(() => { fireEvent.scroll(window) })
+  expect(featuresLink.getAttribute('aria-current')).toBe('location')
+  expect(featuresLink.className).toContain('is-active')
+  expect(demoLink.getAttribute('aria-current')).toBeNull()
+
+  // Click FAQ directly sets active immediately
+  fireEvent.click(faqLink)
+  expect(faqLink.getAttribute('aria-current')).toBe('location')
+  expect(faqLink.className).toContain('is-active')
+  expect(featuresLink.getAttribute('aria-current')).toBeNull()
 })

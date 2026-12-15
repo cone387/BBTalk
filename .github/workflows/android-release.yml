@@ -1,0 +1,146 @@
+name: Android APK Release
+
+on:
+  push:
+    tags: ['android-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-stable-release
+  cancel-in-progress: false
+
+jobs:
+  android-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Read app version
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          echo "APP_VERSION=${VERSION}" >> "$GITHUB_ENV"
+          echo "Building Android APK v${VERSION}"
+
+      - name: Expo Prebuild (Android)
+        env:
+          API_BASE_URL: https://bbtalk.space
+        run: npx expo prebuild --platform android --non-interactive --clean
+
+      - name: Configure release signing (optional custom keystore)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 --decode > android/app/release.keystore
+            cat >> android/gradle.properties <<EOF
+          MYAPP_UPLOAD_STORE_FILE=release.keystore
+          MYAPP_UPLOAD_KEY_ALIAS=${KEY_ALIAS}
+          MYAPP_UPLOAD_STORE_PASSWORD=${KEYSTORE_PASS}
+          MYAPP_UPLOAD_KEY_PASSWORD=${KEY_PASS}
+          EOF
+            node -e "
+              const fs = require('fs');
+              const p = 'android/app/build.gradle';
+              let s = fs.readFileSync(p, 'utf8');
+              const releaseSigning = \`release {
+                      if (project.hasProperty('MYAPP_UPLOAD_STORE_FILE')) {
+                          storeFile file(MYAPP_UPLOAD_STORE_FILE)
+                          storePassword MYAPP_UPLOAD_STORE_PASSWORD
+                          keyAlias MYAPP_UPLOAD_KEY_ALIAS
+                          keyPassword MYAPP_UPLOAD_KEY_PASSWORD
+                      }
+                  }\`;
+              s = s.replace(/signingConfigs\s*\{/, 'signingConfigs {\n        ' + releaseSigning);
+              s = s.replace(/release\s*\{([\s\S]*?)signingConfig signingConfigs\.debug/, 'release {\$1signingConfig signingConfigs.release');
+              fs.writeFileSync(p, s);
+            "
+            echo "Configured custom release keystore."
+          else
+            echo "No custom ANDROID_KEYSTORE_BASE64 secret set; using Expo default signingConfig."
+          fi
+
+      - name: Build Release APK
+        env:
+          API_BASE_URL: https://bbtalk.space
+          NODE_ENV: production
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare APK artifacts
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/BBTalk-${APP_VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "dist/BBTalk-latest.apk"
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk-${{ env.APP_VERSION }}
+          path: |
+            mobile/dist/BBTalk-*.apk
+
+      - name: Publish to Web domain (/downloads/android)
+        env:
+          DEPLOY_HOST: ${{ secrets.DESKTOP_DEPLOY_HOST }}
+          DEPLOY_PORT: ${{ secrets.DESKTOP_DEPLOY_PORT || '22' }}
+          DEPLOY_USER: ${{ secrets.DESKTOP_DEPLOY_USER || 'root' }}
+          DEPLOY_KEY: ${{ secrets.DESKTOP_DEPLOY_KEY }}
+          DEPLOY_PATH: /var/www/bbtalk-downloads/android
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_KEY" ]; then
+            echo "Skipping Web server publish: DESKTOP_DEPLOY_HOST or DESKTOP_DEPLOY_KEY not set."
+            exit 0
+          fi
+          KEY_PATH="${RUNNER_TEMP}/android_deploy_key"
+          printf '%s\n' "$DEPLOY_KEY" > "$KEY_PATH"
+          chmod 600 "$KEY_PATH"
+
+          SSH_OPTS="-i ${KEY_PATH} -p ${DEPLOY_PORT} -o StrictHostKeyChecking=accept-new"
+          SCP_OPTS="-i ${KEY_PATH} -P ${DEPLOY_PORT} -o StrictHostKeyChecking=accept-new"
+          TARGET="${DEPLOY_USER}@${DEPLOY_HOST}"
+
+          ssh $SSH_OPTS "$TARGET" "mkdir -p '${DEPLOY_PATH}'"
+          scp $SCP_OPTS "dist/BBTalk-${APP_VERSION}.apk" "${TARGET}:${DEPLOY_PATH}/BBTalk-${APP_VERSION}.apk"
+          ssh $SSH_OPTS "$TARGET" "cp -f '${DEPLOY_PATH}/BBTalk-${APP_VERSION}.apk' '${DEPLOY_PATH}/BBTalk-latest.apk'"
+          rm -f "$KEY_PATH"
+
+      - name: Mirror APK to GitHub Release (backup)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          REPO="${GITHUB_REPOSITORY}"
+          if ! gh release view android-stable --repo "$REPO" >/dev/null 2>&1; then
+            gh release create android-stable --repo "$REPO" --target "$GITHUB_SHA" \
+              --title "BBTalk Android" \
+              --notes "Android APK release mirror. Primary download is hosted on https://bbtalk.space/downloads/android/BBTalk-latest.apk." \
+              --prerelease
+          fi
+          gh release upload android-stable "dist/BBTalk-${APP_VERSION}.apk" "dist/BBTalk-latest.apk" --repo "$REPO" --clobber

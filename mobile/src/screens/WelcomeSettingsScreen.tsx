@@ -10,6 +10,7 @@ import { createPrivacyOperation } from '../services/privacyOperation';
 import { xConfirm } from '../utils/crossAlert';
 import WelcomeCard from '../components/WelcomeCard';
 import EmptyState from '../components/EmptyState';
+import { hapticSelection } from '../utils/haptics';
 
 export default function WelcomeSettingsScreen() {
   const { theme } = useTheme();
@@ -135,7 +136,7 @@ export default function WelcomeSettingsScreen() {
                 accessibilityLabel="开启文案欢迎页"
                 value={config.enabled}
                 disabled={reload}
-                onValueChange={enabled => void save({ ...config, enabled }, false, true)}
+                onValueChange={enabled => { hapticSelection(); void save({ ...config, enabled }, false, true); }}
                 trackColor={{ false: c.border, true: c.primary }}
                 thumbColor="#fff"
               />

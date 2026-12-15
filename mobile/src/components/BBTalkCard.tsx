@@ -207,14 +207,16 @@ const BBTalkCard = React.memo(function BBTalkCard({
               <Text style={[styles.commentBtnCount, { color: c.textTertiary }]}>{item.commentCount}</Text>
             )}
           </TouchableOpacity>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Ionicons
-              name={visibilityPresentation(item.visibility).icon}
-              size={16}
-              color={item.visibility === 'public' ? c.textTertiary : c.textTertiary}
-            />
-            <Text style={{ color: c.textSecondary, fontSize: 12 }}>{visibilityPresentation(item.visibility).shortLabel}</Text>
-          </View>
+          {item.visibility === 'public' && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <Ionicons
+                name={visibilityPresentation(item.visibility).icon}
+                size={16}
+                color={c.textTertiary}
+              />
+              <Text style={{ color: c.textSecondary, fontSize: 12 }}>{visibilityPresentation(item.visibility).shortLabel}</Text>
+            </View>
+          )}
         </View>
       </View>
 

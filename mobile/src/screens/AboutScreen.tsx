@@ -9,6 +9,7 @@ import { checkForUpdates } from '../utils/versionChecker';
 import { getApiBaseUrl } from '../config';
 import Constants from 'expo-constants';
 import PrivacyPolicyModal from '../components/PrivacyPolicyModal';
+import SupportModal from '../components/SupportModal';
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();
@@ -18,6 +19,7 @@ export default function AboutScreen() {
   const buildNumber = Constants.platform?.ios?.buildNumber || Constants.expoConfig?.ios?.buildNumber || '1';
   const [checking, setChecking] = useState(false);
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
 
   const handleCheckUpdate = async () => {
     if (checking) return;
@@ -62,7 +64,7 @@ export default function AboutScreen() {
       icon: 'help-circle-outline',
       title: '联系支持',
       subtitle: '账号问题、使用帮助与意见反馈',
-      onPress: () => Linking.openURL(`${getApiBaseUrl()}/support/`).catch(() => xAlert('无法打开帮助页面', '请检查网络后重试')),
+      onPress: () => setShowSupport(true),
     },
     {
       key: 'github',
@@ -113,6 +115,7 @@ export default function AboutScreen() {
         © 2024-2026 BBTalk{'\n'}Made with ❤️
       </Text>
       <PrivacyPolicyModal visible={showPrivacyPolicy} onClose={() => setShowPrivacyPolicy(false)} />
+      <SupportModal visible={showSupport} onClose={() => setShowSupport(false)} />
     </ScrollView>
   );
 }

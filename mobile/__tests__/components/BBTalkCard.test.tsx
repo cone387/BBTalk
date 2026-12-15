@@ -205,10 +205,10 @@ describe('BBTalkCard footer interactions', () => {
     expect(cb.onEdit).toHaveBeenCalledWith(item);
   });
 
-  it('shows private visibility as a noninteractive status', async () => {
+  it('hides redundant private visibility badge on private records', async () => {
     await mountCard(talk({ visibility: 'private' }));
     expect(tappable('切换为公开')).toBeUndefined();
-    expect(hasText('仅自己')).toBe(true);
+    expect(hasText('仅自己')).toBe(false);
     expect(tappable('切换为私密')).toBeUndefined();
   });
 

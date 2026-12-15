@@ -11,6 +11,23 @@ import { getCurrentUser, logout } from '../services/auth';
 import { useTheme } from '../theme/ThemeContext';
 import { getApiBaseUrl } from '../config';
 import { xConfirm } from '../utils/crossAlert';
+import { loadSettings as loadReminderSettings } from '../services/reminders';
+import { welcomeApi } from '../services/api/welcomeApi';
+import { getSession, isCurrentSession } from '../services/session';
+import { hapticLight } from '../utils/haptics';
+
+function getAppVersionLabel(): string {
+  try {
+    const Constants = require('expo-constants').default;
+    const version = Constants?.expoConfig?.version;
+    const build = Constants?.platform?.ios?.buildNumber || Constants?.expoConfig?.ios?.buildNumber;
+    if (version && build) return `BBTalk ${version} (Build ${build})`;
+    if (version) return `BBTalk ${version}`;
+  } catch {
+    /* ignore in tests */
+  }
+  return '';
+}
 
 interface Props { onLogout: () => void; }
 
@@ -25,7 +42,7 @@ const SECTIONS: MenuSection[] = [
   {
     title: '账号',
     items: [
-      { key: 'account', title: '账号与安全', subtitle: '账号信息、密码与账号恢复', icon: 'person-circle' },
+      { key: 'account', title: '账号与安全', subtitle: '更换邮箱、修改密码与删除账号', icon: 'person-circle' },
     ],
   },
   {
@@ -79,15 +96,31 @@ const ROUTES: Record<string, string> = {
 export default function SettingsScreen({ onLogout }: Props) {
   const [currentUser, setCurrentUser] = useState(getCurrentUser());
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null);
+  const [remindersEnabled, setRemindersEnabled] = useState<boolean | null>(null);
+  const [welcomeEnabled, setWelcomeEnabled] = useState<boolean | null>(null);
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
   const { theme, themePreference } = useTheme();
   const c = theme.colors;
   const themeLabel = themePreference === 'system' ? '跟随系统' : theme.name;
+  const versionLabel = getAppVersionLabel();
 
-  // 页面获得焦点时刷新用户信息（从 ProfileEdit 返回后头像等即时更新）
+  // 页面获得焦点时刷新用户信息与关键开关状态
   useFocusEffect(useCallback(() => {
     setCurrentUser(getCurrentUser());
+    let active = true;
+    const session = getSession();
+    if (session.scope) {
+      if (Platform.OS === 'ios') {
+        void loadReminderSettings()
+          .then(res => { if (active && isCurrentSession(session)) setRemindersEnabled(Boolean(res?.enabled)); })
+          .catch(() => {});
+      }
+      void welcomeApi.get()
+        .then(res => { if (active && isCurrentSession(session)) setWelcomeEnabled(Boolean(res?.enabled)); })
+        .catch(() => {});
+    }
+    return () => { active = false; };
   }, []));
 
   const handleLogout = () => {
@@ -98,7 +131,7 @@ export default function SettingsScreen({ onLogout }: Props) {
 
   const privacy = usePrivacyController();
   const handleMenuPress = (key: string) => {
-    if (key === 'lock-now') { privacy?.setLocked(true); return; }
+    if (key === 'lock-now') { hapticLight(); privacy?.setLocked(true); return; }
     if (key === 'privacy-policy') {
       Linking.openURL(`${getApiBaseUrl()}/privacy-policy/`);
       return;
@@ -109,7 +142,16 @@ export default function SettingsScreen({ onLogout }: Props) {
 
   const renderItem = (item: MenuItem, isLast: boolean) => {
     const isAction = item.key === 'lock-now';
-    const rightMeta = item.key === 'theme' ? themeLabel : undefined;
+    const rightMeta =
+      item.key === 'theme'
+        ? themeLabel
+        : item.key === 'privacy' && privacy
+          ? (privacy.privacyEnabled ? '已开启' : '未开启')
+          : item.key === 'reminders' && remindersEnabled !== null
+            ? (remindersEnabled ? '已开启' : '未开启')
+            : item.key === 'welcome' && welcomeEnabled !== null
+              ? (welcomeEnabled ? '已开启' : '未开启')
+              : undefined;
     const content = (
       <View style={[styles.menuRow, !isLast && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
         <View style={[styles.menuIcon, { backgroundColor: c.primaryLight }]}>
@@ -187,6 +229,17 @@ export default function SettingsScreen({ onLogout }: Props) {
           <Text style={[styles.logoutText, { color: c.danger }]}>退出登录</Text>
         </TouchableOpacity>
       </View>
+      {!!versionLabel && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="查看版本信息"
+          onPress={() => navigation.navigate('About')}
+          style={styles.versionFooter}
+          activeOpacity={0.6}
+        >
+          <Text style={[styles.versionFooterText, { color: c.textTertiary }]}>{versionLabel}</Text>
+        </TouchableOpacity>
+      )}
       </ScrollView>
     </View>
   );
@@ -224,4 +277,6 @@ const styles = StyleSheet.create({
     borderRadius: UI.radius.card, minHeight: UI.touch, paddingVertical: 14,
   },
   logoutText: { fontSize: 15, fontWeight: '600' },
+  versionFooter: { alignItems: 'center', paddingTop: 18, paddingBottom: 4 },
+  versionFooterText: { fontSize: 12 },
 });

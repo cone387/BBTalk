@@ -12,6 +12,7 @@ import { historyIsLocked, historyPrivacyIsReady, subscribeHistoryPrivacy, record
 import { bbtalkApi } from '../services/api/bbtalkApi';
 import { getSession, isCurrentSession } from '../services/session';
 import { loadPrivacyVisibleTags } from '../services/privacyTags';
+import { hapticSuccess } from '../utils/haptics';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -584,6 +585,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
       // Never let a transient removal failure resurrect it through autosave on unmount.
       await autosave.clear(true).catch(() => {});
       if (!isCurrentSession(session)) return;
+      hapticSuccess();
       setQueueSequence(value => value + 1);
       if (lockedCapture) {
         setContent(''); setTagNames([]); setAttachments([]); setPendingMedia([]); autosave.resume(); setLocation(null); setVisibility('private');

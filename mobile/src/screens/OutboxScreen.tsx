@@ -258,7 +258,7 @@ export default function OutboxScreen() {
             </Text>
             <Text style={{ color: c.text, fontSize: 16, lineHeight: 25 }}>{entry.payload.content}</Text>
             <Text style={{ color: c.textSecondary, marginTop: 8 }}>
-              {visibilityPresentation(entry.payload.visibility ?? 'private').label} · {new Date(entry.createdAt).toLocaleString()}
+              {entry.payload.visibility === 'public' ? `${visibilityPresentation('public').label} · ` : ''}{new Date(entry.createdAt).toLocaleString()}
             </Text>
             {entry.pendingMedia.map(media => {
               const sizeLabel = formatFileSize(media.size);

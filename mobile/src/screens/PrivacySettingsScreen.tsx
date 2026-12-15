@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { notifyPrivacyPreferencesChanged } from '../services/privacyPreferences';
+import { hapticSelection } from '../utils/haptics';
 
 export default function PrivacySettingsScreen() {
   const insets = useSafeAreaInsets();
@@ -56,6 +57,7 @@ export default function PrivacySettingsScreen() {
 
   const persist = (key: string, value: boolean | number, commit: () => void, rollback: () => void) => {
     if (loading || !ready) return Promise.resolve();
+    hapticSelection();
     setError('');
     commit();
     const task = writeQueueRef.current.then(async () => {

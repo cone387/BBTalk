@@ -103,14 +103,13 @@ describe('AboutScreen update check', () => {
 });
 
 describe('AboutScreen external links', () => {
-  it('opens the privacy policy modal in-app and opens support externally', async () => {
+  it('opens privacy policy and support modals in-app without Linking', async () => {
     await mount();
     await act(async () => { void card('隐私政策').props.onPress(); });
-    expect(tree.root.findByType('Modal').props.visible).toBe(true);
-    expect(Linking.openURL).not.toHaveBeenCalled();
+    expect(tree.root.findAllByType('Modal')[0].props.visible).toBe(true);
     await act(async () => { void card('联系支持').props.onPress(); });
-    expect(Linking.openURL).toHaveBeenCalledTimes(1);
-    expect(Linking.openURL).toHaveBeenCalledWith('https://api.example/support/');
+    expect(tree.root.findAllByType('Modal')[1].props.visible).toBe(true);
+    expect(Linking.openURL).not.toHaveBeenCalled();
   });
 
   it('opens the github repository', async () => {

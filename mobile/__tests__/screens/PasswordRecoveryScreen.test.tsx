@@ -3,9 +3,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('react-native', () => ({
   View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView',
   TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Modal: 'Modal',
   StyleSheet: { create: (value: unknown) => value }, Platform: { OS: 'ios' },
   Linking: { openURL: jest.fn() },
 }));
+jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
 jest.mock('@react-navigation/native', () => ({ useNavigation: () => ({ goBack: mockGoBack }) }));
 jest.mock('../../src/theme/ThemeContext', () => ({ useTheme: () => ({ theme: require('../../src/theme/themes').THEMES[0] }) }));
 jest.mock('../../src/config', () => ({ getApiBaseUrl: () => 'https://server.example' }));
@@ -180,13 +182,11 @@ it.each([new Error('验证码无效或已过期'), {}])('keeps form values edita
   expect(button('重置密码').props.disabled).toBe(false);
 });
 
-it('opens the support page and reports when it cannot be opened', async () => {
+it('opens the in-app support modal without external Linking', async () => {
   await mount();
   await act(async () => button('联系服务提供方').props.onPress());
-  expect(Linking.openURL).toHaveBeenCalledWith('https://server.example/support/');
-  (Linking.openURL as jest.Mock).mockReturnValueOnce(Promise.reject(new Error('no browser')));
-  await act(async () => button('联系服务提供方').props.onPress());
-  expect(rendered()).toContain('无法打开帮助页面，请稍后重试');
+  expect(tree.root.findByType('Modal').props.visible).toBe(true);
+  expect(Linking.openURL).not.toHaveBeenCalled();
 });
 
 it.each([true, false])('ignores pending send-code or reset results after leaving the page (success=%p)', async success => {

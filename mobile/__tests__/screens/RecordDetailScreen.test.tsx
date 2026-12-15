@@ -118,7 +118,8 @@ describe('RecordDetailScreen content', () => {
   it('marks private records and opens the editor', async () => {
     mockNav.params = { item: { ...ITEM, visibility: 'private' } };
     await mount();
-    expect(hasText('2026-10-08 09:00 · 仅自己可见')).toBe(true);
+    expect(hasText('2026-10-08 09:00')).toBe(true);
+    expect(hasText('仅自己可见')).toBe(false);
     const edit = tree.root.findAllByType('TouchableOpacity')
       .find((n: any) => n.findAllByType('Text').some((t: any) => childText(t.props.children) === '编辑'))!;
     await act(async () => { void edit.props.onPress(); });

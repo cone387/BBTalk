@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, ActivityIndicator, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
+import SupportModal from '../components/SupportModal';
 import { getApiBaseUrl } from '../config';
 import { publicAuthRequest } from '../services/passwordRecovery';
 import { useCountdown } from '../utils/authPolicy';
@@ -24,6 +25,7 @@ export default function PasswordRecoveryScreen() {
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useCountdown();
   const [message, setMessage] = useState('');
+  const [showSupport, setShowSupport] = useState(false);
   const [failed, setFailed] = useState(false);
   const busyRef = useRef(false);
   const sendingRef = useRef(false);
@@ -231,11 +233,12 @@ export default function PasswordRecoveryScreen() {
           </>
         )}
         {!!message && <Text accessibilityLiveRegion="polite" style={{ color: c.text, lineHeight: 22, marginVertical: 16 }}>{message}</Text>}
-        <TouchableOpacity onPress={() => Linking.openURL(`${getApiBaseUrl()}/support/`).catch(() => setMessage('无法打开帮助页面，请稍后重试'))} style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
+        <TouchableOpacity onPress={() => setShowSupport(true)} style={{ minHeight: 44, justifyContent: 'center', marginTop: 8 }}>
           <Text style={{ color: c.primary }}>联系服务提供方</Text>
         </TouchableOpacity>
         </View>
       </ScrollView>
+      <SupportModal visible={showSupport} onClose={() => setShowSupport(false)} />
     </KeyboardAvoidingView>
   );
 }

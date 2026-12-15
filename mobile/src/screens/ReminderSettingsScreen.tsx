@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { UI } from '../theme/materials';
 import { applySettings, loadSettings, ReminderSettings } from '../services/reminders';
+import { hapticSelection } from '../utils/haptics';
 
 const TIME_PRESETS = [
   { label: '08:00 – 20:00', start: 8 * 60, end: 20 * 60 },
@@ -112,6 +113,7 @@ export default function ReminderSettingsScreen() {
       return;
     }
 
+    hapticSelection();
     setError('');
     setSettings(prev =>
       prev

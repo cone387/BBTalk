@@ -4,6 +4,7 @@ import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-nati
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, THEMES } from '../theme/ThemeContext';
+import { hapticSelection } from '../utils/haptics';
 
 export default function ThemeSettingsScreen() {
   const { theme, setThemeKey, themePreference } = useTheme();
@@ -38,7 +39,7 @@ export default function ThemeSettingsScreen() {
                 </View>
               </View>
               <View style={styles.livePreviewFooter}>
-                <Text style={[styles.livePreviewTime, { color: c.textTertiary }]}>刚刚 · 仅自己可见</Text>
+                <Text style={[styles.livePreviewTime, { color: c.textTertiary }]}>刚刚</Text>
                 <View style={[styles.livePreviewFab, { backgroundColor: c.primary }]}>
                   <Ionicons name="add" size={16} color="#fff" />
                 </View>
@@ -52,7 +53,7 @@ export default function ThemeSettingsScreen() {
           accessibilityRole="radio"
           accessibilityLabel="跟随系统"
           accessibilityState={{ selected: systemActive }}
-          onPress={() => setThemeKey('system')}
+          onPress={() => { hapticSelection(); setThemeKey('system'); }}
           style={[
             styles.card,
             {
@@ -81,7 +82,7 @@ export default function ThemeSettingsScreen() {
             <TouchableOpacity
               key={t.key}
               style={[styles.card, { backgroundColor: c.cardBg, borderColor: active ? t.colors.primary : c.borderLight, borderWidth: active ? 2 : 1 }]}
-              onPress={() => setThemeKey(t.key)}
+              onPress={() => { hapticSelection(); setThemeKey(t.key); }}
               activeOpacity={0.7}
               accessibilityRole="radio"
               accessibilityLabel={`${t.name}主题`}

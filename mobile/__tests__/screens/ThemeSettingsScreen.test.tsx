@@ -85,18 +85,19 @@ describe('ThemeSettingsScreen', () => {
     expect(mockThemeContext.setThemeKey).toHaveBeenCalledWith(THEMES[1].key);
   });
 
-  it('previews theme colors', async () => {
+  it('renders a realistic mini app card thumbnail using each theme palette', async () => {
     await mount();
     const card = themeCard(THEMES[0].name)!;
-    const dots = card.findAllByType('View')
-      .filter((n: any) => n.props.style?.some?.((s: any) => s?.width === 18 && s?.height === 18));
-    expect(dots).toHaveLength(4);
-    const colors = dots.map((d: any) => d.props.style.find((s: any) => s?.backgroundColor).backgroundColor);
-    expect(colors).toEqual([
-      THEMES[0].colors.primary,
-      THEMES[0].colors.accent,
-      THEMES[0].colors.background,
-      THEMES[0].colors.text,
-    ]);
+    const views = card.findAllByType('View');
+    const hasBg = (color: string) =>
+      views.some((v: any) =>
+        Array.isArray(v.props.style)
+          ? v.props.style.some((s: any) => s?.backgroundColor === color)
+          : v.props.style?.backgroundColor === color
+      );
+    expect(hasBg(THEMES[0].colors.background)).toBe(true);
+    expect(hasBg(THEMES[0].colors.cardBg)).toBe(true);
+    expect(hasBg(THEMES[0].colors.primary)).toBe(true);
+    expect(hasBg(THEMES[0].colors.accent)).toBe(true);
   });
 });

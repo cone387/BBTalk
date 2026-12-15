@@ -92,28 +92,33 @@ describe('ReminderSettingsScreen', () => {
     expect(hasText('2–4 次')).toBe(true);
   });
 
-  it('applies time preset and adjusts counts via steppers before saving', async () => {
+  it('auto-saves time presets and count steppers immediately without a save button', async () => {
     await mount();
     await act(async () => {
       byLabel('TouchableOpacity', '预设时段 10:00 – 22:00')!.props.onPress();
     });
+    await settle();
     expect(byLabel('TextInput', '开始时间')!.props.value).toBe('10:00');
     expect(byLabel('TextInput', '结束时间')!.props.value).toBe('22:00');
+    expect(applySettings).toHaveBeenCalledWith(
+      expect.objectContaining({ start: 600, end: 1320 }),
+      false,
+    );
 
     await act(async () => {
       byLabel('TouchableOpacity', '增加最少次数')!.props.onPress();
-      byLabel('TouchableOpacity', '增加最多次数')!.props.onPress();
     });
+    await settle();
     await act(async () => {
-      byLabel('TouchableOpacity', '保存提醒设置')!.props.onPress();
+      byLabel('TouchableOpacity', '增加最多次数')!.props.onPress();
     });
     await settle();
 
-    expect(applySettings).toHaveBeenCalledWith(
+    expect(applySettings).toHaveBeenLastCalledWith(
       expect.objectContaining({ start: 600, end: 1320, minimum: 3, maximum: 5 }),
       false,
     );
-    expect(hasText('已保存提醒设置')).toBe(true);
+    expect(hasText('修改后自动保存')).toBe(true);
   });
 
   it('keeps minimum <= maximum when adjusting steppers', async () => {
@@ -137,6 +142,6 @@ describe('ReminderSettingsScreen', () => {
     await settle();
     expect(applySettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }), true);
     expect(byLabel('Switch', '记录提醒开关')!.props.value).toBe(true);
-    expect(hasText('已开启每日提醒')).toBe(true);
+    expect(hasText('修改后自动保存')).toBe(true);
   });
 });

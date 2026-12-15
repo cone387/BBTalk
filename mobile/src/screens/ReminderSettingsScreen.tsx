@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
@@ -32,6 +32,18 @@ function parseMinutes(value: string) {
   return h * 60 + m;
 }
 
+function isValidSchedule(start: number, end: number, minimum: number, maximum: number) {
+  return (
+    Number.isFinite(start + end) &&
+    Number.isInteger(minimum) &&
+    Number.isInteger(maximum) &&
+    minimum >= 1 &&
+    maximum <= 8 &&
+    minimum <= maximum &&
+    end - start >= maximum * 30
+  );
+}
+
 export default function ReminderSettingsScreen() {
   const insets = useSafeAreaInsets();
   const { theme } = useTheme();
@@ -42,24 +54,23 @@ export default function ReminderSettingsScreen() {
   const [minimum, setMinimum] = useState(1);
   const [maximum, setMaximum] = useState(3);
   const [loading, setLoading] = useState(true);
-  const [message, setMessage] = useState('');
-  const [isError, setIsError] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [savedEnabled, setSavedEnabled] = useState(false);
+  const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);
-  const [receive, setReceive] = useState(false);
+
+  const serverRef = useRef<ReminderSettings | null>(null);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const aliveRef = useRef(true);
 
   useEffect(() => {
+    aliveRef.current = true;
     let active = true;
     setLoading(true);
-    setMessage('');
-    setIsError(false);
+    setError('');
     loadSettings()
       .then(s => {
         if (!active) return;
+        serverRef.current = s;
         setSettings(s);
-        setSavedEnabled(s.enabled);
-        setReceive(false);
         setStartText(timeLabel(s.start));
         setEndText(timeLabel(s.end));
         setMinimum(s.minimum);
@@ -67,8 +78,7 @@ export default function ReminderSettingsScreen() {
       })
       .catch(e => {
         if (active) {
-          setMessage(e instanceof Error ? e.message : '读取提醒设置失败');
-          setIsError(true);
+          setError(e instanceof Error ? e.message : '读取提醒设置失败');
         }
       })
       .finally(() => {
@@ -76,116 +86,101 @@ export default function ReminderSettingsScreen() {
       });
     return () => {
       active = false;
+      aliveRef.current = false;
     };
   }, [attempt]);
 
   const parsedStart = parseMinutes(startText);
   const parsedEnd = parseMinutes(endText);
-  const effectiveTimezone =
-    settings?.receiver && !receive
-      ? settings.timezone
-      : Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const effectiveTimezone = settings?.receiver
+    ? settings.timezone
+    : Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  const commitChange = (
+    patch: Partial<Pick<ReminderSettings, 'enabled' | 'start' | 'end' | 'minimum' | 'maximum'>>,
+    receiveHere = false,
+  ) => {
+    if (!settings) return;
+    const nextStart = patch.start ?? (Number.isFinite(parsedStart) ? parsedStart : settings.start);
+    const nextEnd = patch.end ?? (Number.isFinite(parsedEnd) ? parsedEnd : settings.end);
+    const nextMin = patch.minimum ?? minimum;
+    const nextMax = patch.maximum ?? maximum;
+    const nextEnabled = patch.enabled ?? settings.enabled;
+
+    if (!isValidSchedule(nextStart, nextEnd, nextMin, nextMax)) {
+      setError('请填写有效的 HH:mm 时段和 1–8 次范围，每次至少留出 30 分钟。');
+      return;
+    }
+
+    setError('');
+    setSettings(prev =>
+      prev
+        ? { ...prev, enabled: nextEnabled, start: nextStart, end: nextEnd, minimum: nextMin, maximum: nextMax }
+        : prev,
+    );
+    setStartText(timeLabel(nextStart));
+    setEndText(timeLabel(nextEnd));
+    setMinimum(nextMin);
+    setMaximum(nextMax);
+
+    const task = saveQueueRef.current.then(async () => {
+      const base = serverRef.current;
+      if (!base || !aliveRef.current) return;
+      const shouldReceive = receiveHere || (nextEnabled && !base.receiver);
+      try {
+        const saved = await applySettings(
+          {
+            ...base,
+            enabled: nextEnabled,
+            start: nextStart,
+            end: nextEnd,
+            minimum: nextMin,
+            maximum: nextMax,
+          },
+          shouldReceive,
+        );
+        if (!aliveRef.current) return;
+        serverRef.current = saved;
+        setSettings(saved);
+        setStartText(timeLabel(saved.start));
+        setEndText(timeLabel(saved.end));
+        setMinimum(saved.minimum);
+        setMaximum(saved.maximum);
+        setError('');
+      } catch (err) {
+        if (!aliveRef.current) return;
+        const prev = serverRef.current;
+        if (prev) {
+          setSettings(prev);
+          setStartText(timeLabel(prev.start));
+          setEndText(timeLabel(prev.end));
+          setMinimum(prev.minimum);
+          setMaximum(prev.maximum);
+        }
+        setError(err instanceof Error ? err.message : '保存失败，请重试');
+      }
+    });
+    saveQueueRef.current = task.catch(() => {});
+  };
 
   const shiftTime = (which: 'start' | 'end', delta: number) => {
-    if (busy) return;
     const base = which === 'start' ? parsedStart : parsedEnd;
     const current = Number.isFinite(base) ? base : which === 'start' ? 9 * 60 : 21 * 60;
     const next = Math.max(0, Math.min(24 * 60, current + delta));
-    if (which === 'start') setStartText(timeLabel(next));
-    else setEndText(timeLabel(next));
-    setMessage('');
-    setIsError(false);
+    commitChange(which === 'start' ? { start: next } : { end: next });
   };
 
   const adjustMinimum = (delta: number) => {
-    if (busy) return;
     const nextMin = Math.max(1, Math.min(8, minimum + delta));
-    setMinimum(nextMin);
-    if (nextMin > maximum) setMaximum(nextMin);
-    setMessage('');
-    setIsError(false);
+    const nextMax = nextMin > maximum ? nextMin : maximum;
+    commitChange({ minimum: nextMin, maximum: nextMax });
   };
 
   const adjustMaximum = (delta: number) => {
-    if (busy) return;
     const nextMax = Math.max(1, Math.min(8, maximum + delta));
-    setMaximum(nextMax);
-    if (nextMax < minimum) setMinimum(nextMax);
-    setMessage('');
-    setIsError(false);
+    const nextMin = nextMax < minimum ? nextMax : minimum;
+    commitChange({ minimum: nextMin, maximum: nextMax });
   };
-
-  async function persistSettings(
-    target: ReminderSettings,
-    receiveHere: boolean,
-    successMsg: string,
-    fallbackEnabled: boolean,
-  ) {
-    setBusy(true);
-    setMessage('');
-    setIsError(false);
-    try {
-      const saved = await applySettings(target, receiveHere);
-      setSettings(saved);
-      setSavedEnabled(saved.enabled);
-      setStartText(timeLabel(saved.start));
-      setEndText(timeLabel(saved.end));
-      setMinimum(saved.minimum);
-      setMaximum(saved.maximum);
-      setReceive(false);
-      setMessage(successMsg);
-      setIsError(false);
-    } catch (error) {
-      setSettings(prev => (prev ? { ...prev, enabled: fallbackEnabled } : prev));
-      setReceive(false);
-      setMessage(error instanceof Error ? error.message : '保存失败，请重试');
-      setIsError(true);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function toggleEnabled(enabled: boolean) {
-    if (!settings || busy) return;
-    const prevEnabled = savedEnabled;
-    const start = Number.isFinite(parsedStart) ? parsedStart : settings.start;
-    const end = Number.isFinite(parsedEnd) ? parsedEnd : settings.end;
-    const nextSettings = { ...settings, enabled, start, end, minimum, maximum };
-    const receiveHere = enabled && !settings.receiver;
-    setSettings(nextSettings);
-    setReceive(receiveHere);
-    await persistSettings(
-      nextSettings,
-      receiveHere,
-      enabled ? '已开启每日提醒' : '已关闭每日提醒',
-      prevEnabled,
-    );
-  }
-
-  async function save() {
-    if (!settings || busy) return;
-    const start = parseMinutes(startText);
-    const end = parseMinutes(endText);
-    if (
-      !Number.isFinite(start + end) ||
-      !Number.isInteger(minimum) ||
-      !Number.isInteger(maximum) ||
-      minimum < 1 ||
-      maximum > 8 ||
-      minimum > maximum ||
-      end - start < maximum * 30
-    ) {
-      setMessage('请填写有效的 HH:mm 时段和 1–8 次范围，每次至少留出 30 分钟。');
-      setIsError(true);
-      return;
-    }
-    await persistSettings(
-      { ...settings, start, end, minimum, maximum },
-      receive,
-      '已保存提醒设置',
-      savedEnabled,
-    );
-  }
 
   const controlsDimmed = Boolean(settings && !settings.enabled);
   const deliveryBlocked = settings?.delivery_enabled === false && !settings.enabled;
@@ -210,7 +205,6 @@ export default function ReminderSettingsScreen() {
           </Text>
           {/* 顶部总开关 */}
           <View style={[styles.card, { backgroundColor: c.cardBg }]}>
-
             <View style={styles.switchRow}>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.rowTitle, { color: c.text }]}>开启每日提醒</Text>
@@ -222,9 +216,9 @@ export default function ReminderSettingsScreen() {
                 style={{ flexShrink: 0 }}
                 accessibilityLabel="记录提醒开关"
                 value={settings.enabled}
-                disabled={busy || deliveryBlocked}
+                disabled={deliveryBlocked}
                 onValueChange={enabled => {
-                  void toggleEnabled(enabled);
+                  commitChange({ enabled }, enabled && !settings.receiver);
                 }}
                 trackColor={{ false: c.border, true: c.primary }}
                 thumbColor="#fff"
@@ -241,31 +235,24 @@ export default function ReminderSettingsScreen() {
             )}
           </View>
 
-          {!!message && (
+          {!!error && (
             <View
               style={[
                 styles.feedbackBox,
                 {
                   backgroundColor: c.cardBg,
-                  borderColor: isError ? c.danger : c.primary,
+                  borderColor: c.danger,
                 },
               ]}
             >
-              <Ionicons
-                name={isError ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-                size={18}
-                color={isError ? c.danger : c.primary}
-              />
-              <Text
-                accessibilityLiveRegion="polite"
-                style={[styles.feedbackText, { color: isError ? c.danger : c.text }]}
-              >
-                {message}
+              <Ionicons name="alert-circle-outline" size={18} color={c.danger} />
+              <Text accessibilityLiveRegion="polite" style={[styles.feedbackText, { color: c.danger }]}>
+                {error}
               </Text>
             </View>
           )}
 
-          {message.includes('系统设置') && (
+          {error.includes('系统设置') && (
             <TouchableOpacity
               accessibilityRole="button"
               onPress={() => {
@@ -295,12 +282,8 @@ export default function ReminderSettingsScreen() {
                     key={preset.label}
                     accessibilityRole="button"
                     accessibilityLabel={`预设时段 ${preset.label}`}
-                    disabled={busy}
                     onPress={() => {
-                      setStartText(timeLabel(preset.start));
-                      setEndText(timeLabel(preset.end));
-                      setMessage('');
-                      setIsError(false);
+                      commitChange({ start: preset.start, end: preset.end });
                     }}
                     style={[
                       styles.presetChip,
@@ -332,7 +315,6 @@ export default function ReminderSettingsScreen() {
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel={`${row.label}减少30分钟`}
-                      disabled={busy}
                       onPress={() => shiftTime(row.key, -30)}
                       style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary }]}
                     >
@@ -341,13 +323,25 @@ export default function ReminderSettingsScreen() {
                     <TextInput
                       accessibilityLabel={row.label}
                       value={row.value}
-                      editable={!busy}
                       keyboardType="numbers-and-punctuation"
                       maxLength={5}
                       onChangeText={text => {
                         row.setter(text);
-                        setMessage('');
-                        setIsError(false);
+                        setError('');
+                      }}
+                      onBlur={() => {
+                        const mins = parseMinutes(row.value);
+                        if (Number.isFinite(mins)) {
+                          commitChange(row.key === 'start' ? { start: mins } : { end: mins });
+                        } else {
+                          setError('请填写有效的 HH:mm 时段和 1–8 次范围，每次至少留出 30 分钟。');
+                        }
+                      }}
+                      onSubmitEditing={() => {
+                        const mins = parseMinutes(row.value);
+                        if (Number.isFinite(mins)) {
+                          commitChange(row.key === 'start' ? { start: mins } : { end: mins });
+                        }
                       }}
                       style={[
                         styles.timeInput,
@@ -357,7 +351,6 @@ export default function ReminderSettingsScreen() {
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel={`${row.label}增加30分钟`}
-                      disabled={busy}
                       onPress={() => shiftTime(row.key, 30)}
                       style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary }]}
                     >
@@ -388,7 +381,7 @@ export default function ReminderSettingsScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="减少最少次数"
-                  disabled={busy || minimum <= 1}
+                  disabled={minimum <= 1}
                   onPress={() => adjustMinimum(-1)}
                   style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary, opacity: minimum <= 1 ? 0.35 : 1 }]}
                 >
@@ -400,7 +393,7 @@ export default function ReminderSettingsScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="增加最少次数"
-                  disabled={busy || minimum >= 8}
+                  disabled={minimum >= 8}
                   onPress={() => adjustMinimum(1)}
                   style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary, opacity: minimum >= 8 ? 0.35 : 1 }]}
                 >
@@ -420,7 +413,7 @@ export default function ReminderSettingsScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="减少最多次数"
-                  disabled={busy || maximum <= 1}
+                  disabled={maximum <= 1}
                   onPress={() => adjustMaximum(-1)}
                   style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary, opacity: maximum <= 1 ? 0.35 : 1 }]}
                 >
@@ -432,7 +425,7 @@ export default function ReminderSettingsScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="增加最多次数"
-                  disabled={busy || maximum >= 8}
+                  disabled={maximum >= 8}
                   onPress={() => adjustMaximum(1)}
                   style={[styles.stepBtn, { backgroundColor: c.surfaceSecondary, opacity: maximum >= 8 ? 0.35 : 1 }]}
                 >
@@ -480,18 +473,17 @@ export default function ReminderSettingsScreen() {
                   <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
                     <TouchableOpacity
                       accessibilityRole="button"
-                      disabled={busy}
-                      onPress={() => setReceive(true)}
+                      onPress={() => commitChange({}, true)}
                       style={[
                         styles.secondaryBtn,
                         {
                           borderColor: c.primary,
-                          backgroundColor: receive ? c.primaryLight : 'transparent',
+                          backgroundColor: 'transparent',
                         },
                       ]}
                     >
                       <Text style={[styles.secondaryBtnText, { color: c.primary }]}>
-                        {receive ? '保存后将切换为本机接收' : '改为在本机接收'}
+                        改为在本机接收
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -500,32 +492,13 @@ export default function ReminderSettingsScreen() {
             )}
           </View>
 
-          {/* 保存主按钮 */}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="保存提醒设置"
-            disabled={busy}
-            onPress={() => {
-              void save();
-            }}
-            style={[styles.primaryBtn, { backgroundColor: c.primary, opacity: busy ? 0.65 : 1 }]}
-          >
-            {busy ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <ActivityIndicator size="small" color="#fff" />
-                <Text style={styles.primaryBtnText}>正在保存…</Text>
-              </View>
-            ) : (
-              <Text style={styles.primaryBtnText}>保存设置</Text>
-            )}
-          </TouchableOpacity>
+          <Text style={[styles.autoSaveHint, { color: c.textTertiary }]}>修改后自动保存</Text>
         </>
       )}
 
-      {isError && (
+      {!!error && (
         <TouchableOpacity
           accessibilityRole="button"
-          disabled={busy}
           onPress={() => setAttempt(a => a + 1)}
           style={[styles.secondaryBtn, { borderColor: c.border, backgroundColor: c.cardBg }]}
         >
@@ -634,14 +607,6 @@ const styles = StyleSheet.create({
   infoValue: { fontSize: 13 },
   badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: UI.radius.pill },
   badgeText: { fontSize: 12, fontWeight: '600' },
-  primaryBtn: {
-    minHeight: UI.touch,
-    borderRadius: UI.radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 2,
-  },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   secondaryBtn: {
     minHeight: UI.touch,
     borderRadius: UI.radius.pill,
@@ -660,4 +625,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   feedbackText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  autoSaveHint: { fontSize: 12, marginHorizontal: 4 },
 });

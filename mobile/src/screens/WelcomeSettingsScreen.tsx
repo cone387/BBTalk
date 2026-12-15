@@ -43,25 +43,34 @@ export default function WelcomeSettingsScreen() {
   };
   useEffect(() => { alive.current = true; void load(); return () => { alive.current = false; }; }, []);
 
-  const save = async (next: WelcomeConfig, clearDraft = false) => {
+  const save = async (next: WelcomeConfig, clearDraft = false, optimistic = false) => {
     const operation = createPrivacyOperation();
     if (pending.current || reload || !operation.isCurrent()) return;
-    pending.current = true; setBusy(true); setError('');
+    const prev = config;
+    pending.current = true;
+    if (optimistic) setConfig(next);
+    else setBusy(true);
+    setError('');
     try {
       const result = await welcomeApi.save(next);
       if (alive.current && operation.isCurrent()) {
         setConfig(result);
         if (clearDraft) { setText(''); setSource(''); setEditing(null); }
       }
-      else if (alive.current) { setError('页面已切到后台或重新锁定。请载入最新文案池，确认保存结果；草稿会保留。'); setReload(true); }
+      else if (alive.current) {
+        if (optimistic && prev) setConfig(prev);
+        setError('页面已切到后台或重新锁定。请载入最新文案池，确认保存结果；草稿会保留。');
+        setReload(true);
+      }
     } catch (cause) {
+      if (alive.current && optimistic && prev) setConfig(prev);
       if (alive.current && operation.isCurrent()) {
         const conflict = (cause as { status?: number }).status === 409;
         setError(conflict ? '文案池已在其他设备更新。重新载入后可继续编辑，草稿会保留。' : '保存失败，草稿已保留，请重试。');
         setReload(conflict);
       }
       else if (alive.current) { setError('请求已中断，请载入最新文案池后重试。草稿会保留。'); setReload(true); }
-    } finally { pending.current = false; if (alive.current) setBusy(false); }
+    } finally { pending.current = false; if (alive.current && !optimistic) setBusy(false); }
   };
   const add = () => {
     if (!config) return;
@@ -125,8 +134,8 @@ export default function WelcomeSettingsScreen() {
               <Switch
                 accessibilityLabel="开启文案欢迎页"
                 value={config.enabled}
-                disabled={busy || reload}
-                onValueChange={enabled => void save({ ...config, enabled })}
+                disabled={reload}
+                onValueChange={enabled => void save({ ...config, enabled }, false, true)}
                 trackColor={{ false: c.border, true: c.primary }}
                 thumbColor="#fff"
               />
@@ -140,7 +149,7 @@ export default function WelcomeSettingsScreen() {
             {reload && button('重新载入', () => void load())}
           </View>
         ) : null}
-        {busy && <ActivityIndicator color={c.primary} />}
+        {!config && busy && <ActivityIndicator color={c.primary} />}
 
         {config && (
           <>

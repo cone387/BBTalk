@@ -214,21 +214,25 @@ describe('PrivacySettingsScreen persistence', () => {
     expect(hasText('5 分钟')).toBe(true);
   });
 
-  it('ignores a second change while a save is still in flight', async () => {
+  it('optimistically updates and serializes rapid switch changes without disabling sibling controls', async () => {
     let resolveSave!: (value?: unknown) => void;
-    (AsyncStorage.setItem as jest.Mock).mockImplementationOnce(() => new Promise((resolve) => { resolveSave = resolve; }));
+    (AsyncStorage.setItem as jest.Mock)
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSave = resolve; }))
+      .mockResolvedValueOnce(undefined);
     await mount();
-    await act(async () => { void switchBy('启用自动锁定')!.props.onValueChange(false); });
-    expect(hasText('正在保存…')).toBe(true);
-    expect(switchBy('显示防窥倒计时')!.props.disabled).toBe(true);
+    await act(async () => { void switchBy('隐藏后台预览')!.props.onValueChange(false); });
+    expect(switchBy('隐藏后台预览')!.props.value).toBe(false);
+    expect(switchBy('阻止截图与录屏')!.props.disabled).toBe(false);
 
-    await act(async () => { void switchBy('显示防窥倒计时')!.props.onValueChange(false); });
+    await act(async () => { void switchBy('阻止截图与录屏')!.props.onValueChange(true); });
+    expect(switchBy('阻止截图与录屏')!.props.value).toBe(true);
     expect(AsyncStorage.setItem).toHaveBeenCalledTimes(1);
 
     await act(async () => { resolveSave(); });
     await settle();
-    expect(switchBy('启用自动锁定')!.props.value).toBe(false);
-    expect(switchBy('显示防窥倒计时')!.props.value).toBe(true);
+    expect(AsyncStorage.setItem).toHaveBeenCalledTimes(2);
+    expect(AsyncStorage.setItem).toHaveBeenNthCalledWith(1, 'privacy_hide_app_preview', 'false');
+    expect(AsyncStorage.setItem).toHaveBeenNthCalledWith(2, 'privacy_block_capture', 'true');
     expect(hasText('修改后自动保存')).toBe(true);
   });
 });

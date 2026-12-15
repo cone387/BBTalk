@@ -24,9 +24,8 @@ export default function PrivacySettingsScreen() {
 
   const [loading, setLoading] = useState(true);
   const [ready, setReady] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const busyRef = useRef(false);
+  const writeQueueRef = useRef<Promise<void>>(Promise.resolve());
   const savedTimeout = useRef(5);
   const loadVersion = useRef(0);
   const load = async () => {
@@ -55,19 +54,44 @@ export default function PrivacySettingsScreen() {
   };
   React.useEffect(() => { void load(); return () => { loadVersion.current++; }; }, []);
 
-  const persist = async (key: string, value: boolean | number, commit: () => void) => {
-    if (busyRef.current || loading || !ready) return;
-    busyRef.current = true; setSaving(true); setError('');
-    try { await AsyncStorage.setItem(key, String(value)); commit(); notifyPrivacyPreferencesChanged(); }
-    catch { setTimeout_(savedTimeout.current); setError('保存失败，修改未生效，请重试'); }
-    finally { busyRef.current = false; setSaving(false); }
+  const persist = (key: string, value: boolean | number, commit: () => void, rollback: () => void) => {
+    if (loading || !ready) return Promise.resolve();
+    setError('');
+    commit();
+    const task = writeQueueRef.current.then(async () => {
+      try {
+        await AsyncStorage.setItem(key, String(value));
+        notifyPrivacyPreferencesChanged();
+      } catch {
+        rollback();
+        setError('保存失败，修改未生效，请重试');
+      }
+    });
+    writeQueueRef.current = task.catch(() => {});
+    return task;
   };
-  const onEnabledChange = (val: boolean) => persist('privacy_enabled', val, () => setEnabled(val));
-  const onTimeoutChange = (val: number) => persist('privacy_timeout_minutes', Math.round(val), () => {
-    savedTimeout.current = Math.round(val); setTimeout_(Math.round(val));
-  });
-  const onCountdownChange = (val: boolean) => persist('show_privacy_countdown', val, () => setShowCountdown(val));
-  const onAllowComposeChange = (val: boolean) => persist('privacy_allow_compose', val, () => setAllowCompose(val));
+  const onEnabledChange = (val: boolean) => {
+    const prev = enabled;
+    return persist('privacy_enabled', val, () => setEnabled(val), () => setEnabled(prev));
+  };
+  const onTimeoutChange = (val: number) => {
+    const prev = savedTimeout.current;
+    const rounded = Math.round(val);
+    return persist(
+      'privacy_timeout_minutes',
+      rounded,
+      () => { savedTimeout.current = rounded; setTimeout_(rounded); },
+      () => { savedTimeout.current = prev; setTimeout_(prev); },
+    );
+  };
+  const onCountdownChange = (val: boolean) => {
+    const prev = showCountdown;
+    return persist('show_privacy_countdown', val, () => setShowCountdown(val), () => setShowCountdown(prev));
+  };
+  const onAllowComposeChange = (val: boolean) => {
+    const prev = allowCompose;
+    return persist('privacy_allow_compose', val, () => setAllowCompose(val), () => setAllowCompose(prev));
+  };
 
   const renderSwitchOption = (option: {
     key: string;
@@ -77,7 +101,7 @@ export default function PrivacySettingsScreen() {
     setter: (val: boolean) => void;
     dependsOnEnabled: boolean;
   }, showDivider: boolean) => {
-    const disabled = !ready || loading || saving || (option.dependsOnEnabled && !enabled);
+    const disabled = !ready || loading || (option.dependsOnEnabled && !enabled);
     return (
       <React.Fragment key={option.key}>
         {showDivider && <View style={[styles.divider, { backgroundColor: c.borderLight }]} />}
@@ -93,7 +117,12 @@ export default function PrivacySettingsScreen() {
             accessibilityLabel={option.label}
             accessibilityHint={option.hint}
             value={option.value}
-            onValueChange={value => { if (!disabled) void persist(option.key, value, () => option.setter(value)); }}
+            onValueChange={value => {
+              if (!disabled) {
+                const prev = option.value;
+                void persist(option.key, value, () => option.setter(value), () => option.setter(prev));
+              }
+            }}
             trackColor={{ false: c.border, true: c.primary }}
             thumbColor="#fff"
           />
@@ -122,8 +151,8 @@ export default function PrivacySettingsScreen() {
           </View>
           <Switch
             style={{ flexShrink: 0 }}
-            disabled={!ready || loading || saving}
-            accessibilityState={{ disabled: !ready || loading || saving }}
+            disabled={!ready || loading}
+            accessibilityState={{ disabled: !ready || loading }}
             accessibilityLabel="启用自动锁定"
             value={enabled}
             onValueChange={onEnabledChange}
@@ -138,7 +167,7 @@ export default function PrivacySettingsScreen() {
           <Text style={[styles.sectionLabel, { color: c.text }]}>防窥超时时长</Text>
           <View style={styles.sliderRow}>
             <Slider
-              disabled={!ready || !enabled || loading || saving}
+              disabled={!ready || !enabled || loading}
               accessibilityLabel="防窥超时时长"
               style={{ flex: 1 }}
               minimumValue={1}
@@ -177,8 +206,8 @@ export default function PrivacySettingsScreen() {
           </View>
           <Switch
             style={{ flexShrink: 0 }}
-            disabled={!ready || !enabled || loading || saving}
-            accessibilityState={{ disabled: !ready || !enabled || loading || saving }}
+            disabled={!ready || !enabled || loading}
+            accessibilityState={{ disabled: !ready || !enabled || loading }}
             accessibilityLabel="显示防窥倒计时"
             value={showCountdown}
             onValueChange={onCountdownChange}
@@ -196,8 +225,8 @@ export default function PrivacySettingsScreen() {
           </View>
           <Switch
             style={{ flexShrink: 0 }}
-            disabled={!ready || !enabled || loading || saving}
-            accessibilityState={{ disabled: !ready || !enabled || loading || saving }}
+            disabled={!ready || !enabled || loading}
+            accessibilityState={{ disabled: !ready || !enabled || loading }}
             accessibilityLabel="锁定时允许新建"
             value={allowCompose}
             onValueChange={onAllowComposeChange}
@@ -222,10 +251,10 @@ export default function PrivacySettingsScreen() {
       {/* 保存状态提示 */}
       <View style={styles.savedRow}>
         <Text accessibilityRole={error ? 'alert' : undefined} style={[styles.savedText, { color: error ? c.danger : c.textSecondary, flex: 1 }]}>
-          {loading ? '正在读取设置…' : saving ? '正在保存…' : error || '修改后自动保存'}
+          {loading ? '正在读取设置…' : error || '修改后自动保存'}
         </Text>
         {!!error && (
-          <TouchableOpacity accessibilityRole="button" disabled={loading || saving} onPress={load} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <TouchableOpacity accessibilityRole="button" disabled={loading} onPress={load} style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ color: c.primary }}>重新加载</Text>
           </TouchableOpacity>
         )}

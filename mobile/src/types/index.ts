@@ -4,6 +4,16 @@ export interface Tag {
   color: string;
   sortOrder?: number;
   bbtalkCount?: number;
+  privacyVisible?: boolean;
+}
+
+export interface LocationData {
+  latitude: number;
+  longitude: number;
+  name?: string;
+  address?: string;
+  city?: string;
+  district?: string;
 }
 
 export interface Attachment {

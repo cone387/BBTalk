@@ -155,6 +155,7 @@ class Tag(Owned, Base):
     sort_order: Mapped[float] = mapped_column(
         Float().with_variant(DOUBLE(asdecimal=False), 'mysql'), default=0
     )
+    privacy_visible: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class RecordTag(Base):

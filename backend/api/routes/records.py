@@ -289,6 +289,7 @@ def create_tag(data: TagInput, response: Response, db: DB, user: CurrentUser):
         tag = Tag(user_id=user.id, name=name)
         db.add(tag)
     tag.color, tag.sort_order = data.color or tag_color(), data.sort_order
+    tag.privacy_visible = data.privacy_visible
     db.commit()
     return tag_data(tag)
 

@@ -542,7 +542,7 @@ describe('HomeScreen comments and media', () => {
   it('opens the map after confirming location info', async () => {
     await mountHome();
     await press('定位 a');
-    expect(mockXConfirm).toHaveBeenCalledWith('定位信息', '在地图应用中查看这条记录的位置？', expect.any(Function), undefined, {
+    expect(mockXConfirm).toHaveBeenCalledWith('已添加位置', '在地图应用中查看这条记录的位置？', expect.any(Function), undefined, {
       confirmText: '在地图中打开', cancelText: '关闭',
     });
     await act(async () => { mockXConfirm.mock.calls[0][2](); });

@@ -360,7 +360,7 @@ describe('ComposeScreen drafts', () => {
     expect(hasText('公开可见')).toBe(true);
     expect(imageCount()).toBe(2);
     expect(mockBuildImageSource).toHaveBeenCalledWith('file:///d1');
-    expect(hasText('31.2304, 121.4737')).toBe(true);
+    expect(hasText('已添加位置')).toBe(true);
     expect(hasText('附件已保留在本机，保存记录后后台上传')).toBe(true);
     expect(hasText('p1.jpg')).toBe(true);
     expect(tappable('发布').props.disabled).toBe(false);
@@ -939,13 +939,13 @@ describe('ComposeScreen toolbar', () => {
     await mountCompose();
     await press('添加位置');
     expect(mockLocationSvc.getCurrentPositionAsync).toHaveBeenCalledWith({ accuracy: 4 });
-    expect(hasText('39.9042, 116.4074')).toBe(true);
+    expect(hasText('已添加位置')).toBe(true);
     await press('移除位置');
-    expect(hasText('39.9042, 116.4074')).toBe(false);
+    expect(hasText('已添加位置')).toBe(false);
     await press('添加位置');
     await press('添加位置');
     expect(mockLocationSvc.getCurrentPositionAsync).toHaveBeenCalledTimes(2);
-    expect(hasText('39.9042, 116.4074')).toBe(false);
+    expect(hasText('已添加位置')).toBe(false);
   });
 
   it('explains denied location permission and transient failures', async () => {

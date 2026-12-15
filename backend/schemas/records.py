@@ -46,6 +46,7 @@ class TagInput(Input):
     name: str = Field(min_length=1, max_length=50)
     color: str = Field(default='', pattern=r'^$|^#[0-9a-fA-F]{6}$')
     sort_order: float = Field(default=0, allow_inf_nan=False)
+    privacy_visible: bool = False
 
     @field_validator('name')
     @classmethod

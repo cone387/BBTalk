@@ -45,6 +45,7 @@ def tag_data(tag, count=None):
         key: getattr(tag, key)
         for key in ('uid', 'name', 'color', 'sort_order', 'create_time', 'update_time')
     }
+    result['privacy_visible'] = bool(getattr(tag, 'privacy_visible', False))
     if count is not None:
         result['bbtalk_count'] = count
     return result

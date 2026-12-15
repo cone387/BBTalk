@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BBTalkCard from './BBTalkCard';
-import type { BBTalk, Comment } from '../types';
+import type { BBTalk, Comment, LocationData } from '../types';
 import type { Theme } from '../theme/ThemeContext';
 
 export interface SwipeableBBTalkCardProps {
@@ -17,7 +17,7 @@ export interface SwipeableBBTalkCardProps {
   onEdit: (item: BBTalk) => void;
   onToggleVisibility: (item: BBTalk) => void;
   onImagePreview: (images: string[], index: number) => void;
-  onLocationPress: (loc: { latitude: number; longitude: number }) => void;
+  onLocationPress: (loc: LocationData) => void;
   onComment: (item: BBTalk) => void;
   newComment?: Comment | null;
   onLongPress?: (item: BBTalk) => void;

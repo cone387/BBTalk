@@ -16,7 +16,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAppDispatch, useAppSelector } from '../store/hooks';
 import { loadBBTalks, loadMoreBBTalks, togglePinAsync, setBBTalksFromCache, incrementCommentCount } from '../store/slices/bbtalkSlice';
 import { loadTags } from '../store/slices/tagSlice';
-import type { BBTalk, Comment } from '../types';
+import type { BBTalk, Comment, LocationData } from '../types';
+import { buildMapUrl, formatLocationDetail } from '../utils/location';
 import { useTheme } from '../theme/ThemeContext';
 import { THEMES } from '../theme/themes';
 import { useMediaStatusBar } from '../hooks/useMediaStatusBar';
@@ -336,13 +337,14 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
     if (!loadMoreError && !error) loadNextPage();
   }, [loadMoreError, error, loadNextPage]);
 
-  const showLocation = useCallback((loc: { latitude: number; longitude: number }) => {
+  const showLocation = useCallback((loc: LocationData) => {
     const operation = createPrivacyOperation();
     if (!operation.isCurrent()) return;
-    xConfirm('定位信息', '在地图应用中查看这条记录的位置？', () => {
+    const { title, message } = formatLocationDetail(loc);
+    xConfirm(title, message, () => {
       if (!operation.isCurrent()) return;
-      const url = Platform.select({ ios: `maps:?q=${loc.latitude},${loc.longitude}`, default: `geo:${loc.latitude},${loc.longitude}` });
-      Linking.openURL(url!).catch((e) => { logError(e, 'open map URL'); });
+      const url = buildMapUrl(loc, Platform.OS);
+      Linking.openURL(url).catch((e) => { logError(e, 'open map URL'); });
     }, undefined, { confirmText: '在地图中打开', cancelText: '关闭' });
   }, []);
 

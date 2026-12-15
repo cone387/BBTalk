@@ -64,7 +64,10 @@ class DataExporter:
             },
             'tags': [
                 {
-                    **{key: getattr(tag, key) for key in ('uid', 'name', 'color', 'sort_order')},
+                    **{
+                        key: getattr(tag, key)
+                        for key in ('uid', 'name', 'color', 'sort_order', 'privacy_visible')
+                    },
                     **timestamps(tag),
                 }
                 for tag in tags
@@ -245,6 +248,8 @@ def import_data(db, settings, user, data, archive=None, complete=False, **option
                                 row.get('color', tag.color),
                                 row.get('sort_order', tag.sort_order),
                             )
+                            if 'privacy_visible' in row:
+                                tag.privacy_visible = bool(row['privacy_visible'])
                     else:
                         if db.scalar(select(Tag.id).where(Tag.uid == tag_uid)):
                             tag_uid = uid()
@@ -254,6 +259,7 @@ def import_data(db, settings, user, data, archive=None, complete=False, **option
                             name=name,
                             color=row.get('color', '#3B82F6'),
                             sort_order=row.get('sort_order', 0),
+                            privacy_visible=bool(row.get('privacy_visible', False)),
                         )
                         db.add(tag)
                         db.flush()

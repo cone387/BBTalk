@@ -117,6 +117,22 @@ def test_public_records_legacy_references_and_json_null(app,client):
     assert client.delete(BASE + 'tags/' + tag['uid']).json()['deleted_bbtalks']==0
 
 
+def test_tag_privacy_visible_flag(client):
+    created = client.post(BASE + 'tags', json={'name': '随手记'}).json()
+    assert created['privacy_visible'] is False
+    patched = client.patch(
+        BASE + 'tags/' + created['uid'], json={'privacy_visible': True}
+    ).json()
+    assert patched['privacy_visible'] is True
+    # Renaming without sending privacy_visible must preserve the flag
+    renamed = client.patch(
+        BASE + 'tags/' + created['uid'], json={'name': '随手记2'}
+    ).json()
+    assert renamed['privacy_visible'] is True
+    listed = client.get(BASE + 'tags').json()
+    assert any(t['uid'] == created['uid'] and t['privacy_visible'] is True for t in listed)
+
+
 def test_database_outage_has_retryable_response(client):
     from unittest.mock import patch
 

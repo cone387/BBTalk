@@ -41,6 +41,25 @@ export async function setTagPrivacyVisible(
   return next;
 }
 
+export async function syncPrivacyVisibleTags(
+  session: Session,
+  tags: { id: string; name: string; privacyVisible?: boolean }[],
+): Promise<PrivacyVisibleTag[]> {
+  const hasServerField = tags.some(t => typeof t.privacyVisible === 'boolean');
+  if (!hasServerField) {
+    return syncPrivacyVisibleTagNames(session, tags);
+  }
+  const next: PrivacyVisibleTag[] = tags
+    .filter(t => t.privacyVisible && t.name.trim().length > 0)
+    .map(t => ({ id: t.id, name: t.name.trim() }));
+  try {
+    await AsyncStorage.setItem(storageKey(session), JSON.stringify(next));
+  } catch {
+    /* ignore local storage errors so tag API operations stay reliable */
+  }
+  return next;
+}
+
 export async function syncPrivacyVisibleTagNames(
   session: Session,
   tags: { id: string; name: string }[],

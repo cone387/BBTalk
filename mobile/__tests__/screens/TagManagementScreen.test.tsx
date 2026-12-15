@@ -153,7 +153,7 @@ describe('TagManagementScreen editing', () => {
     expect(tappable('标签颜色 #8B5CF6')!.props.accessibilityState.selected).toBe(true);
     await press('保存');
     await settle();
-    expect(mockTagApi.updateTag).toHaveBeenCalledWith('a', { name: '新名字', color: '#8B5CF6' });
+    expect(mockTagApi.updateTag).toHaveBeenCalledWith('a', { name: '新名字', color: '#8B5CF6', privacyVisible: false });
     expect(mockLoadTagsThunk).not.toHaveBeenCalled();
     expect(mockTagApi.getTags).toHaveBeenCalledTimes(2);
     expect(mockDispatch).toHaveBeenLastCalledWith({ type: 'tag/setTags', payload: await mockTagApi.getTags.mock.results[1].value });

@@ -1,5 +1,7 @@
 import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
 import { tagApi } from '../../services/api';
+import { getSession, isCurrentSession } from '../../services/session';
+import { syncPrivacyVisibleTags } from '../../services/privacyTags';
 import type { Tag } from '../../types';
 
 interface TagState {
@@ -16,8 +18,13 @@ const initialState: TagState = {
 };
 
 export const loadTags = createAsyncThunk('tag/loadTags', async (_, { rejectWithValue }) => {
+  const session = getSession();
   try {
-    return await tagApi.getTags();
+    const tags = await tagApi.getTags();
+    if (isCurrentSession(session)) {
+      void syncPrivacyVisibleTags(session, tags);
+    }
+    return tags;
   } catch (error: any) {
     return rejectWithValue(error.message || '加载标签失败');
   }

@@ -8,6 +8,7 @@ function transformTag(data: any): Tag {
     color: data.color,
     sortOrder: data.sort_order,
     bbtalkCount: data.bbtalk_count,
+    ...(typeof data.privacy_visible === 'boolean' ? { privacyVisible: data.privacy_visible } : {}),
   };
 }
 
@@ -18,11 +19,13 @@ export const tagApi = {
   },
 
   async createTag(tag: Partial<Tag>): Promise<Tag> {
-    const data = await apiClient.post<any>('/api/v1/bbtalk/tags', {
+    const payload: any = {
       name: tag.name,
       color: tag.color,
       sort_order: tag.sortOrder,
-    });
+    };
+    if (tag.privacyVisible !== undefined) payload.privacy_visible = tag.privacyVisible;
+    const data = await apiClient.post<any>('/api/v1/bbtalk/tags', payload);
     return transformTag(data);
   },
 
@@ -31,6 +34,7 @@ export const tagApi = {
     if (tag.name !== undefined) payload.name = tag.name;
     if (tag.color !== undefined) payload.color = tag.color;
     if (tag.sortOrder !== undefined) payload.sort_order = tag.sortOrder;
+    if (tag.privacyVisible !== undefined) payload.privacy_visible = tag.privacyVisible;
     const data = await apiClient.patch<any>(`/api/v1/bbtalk/tags/${uid}`, payload);
     return transformTag(data);
   },

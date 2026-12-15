@@ -17,7 +17,7 @@ import LoadingPlaceholder from '../components/LoadingPlaceholder';
 import type { Tag } from '../types';
 import { getSession, isCurrentSession } from '../services/session';
 import { historyIsLocked, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
-import { loadPrivacyVisibleTags, setTagPrivacyVisible, syncPrivacyVisibleTagNames } from '../services/privacyTags';
+import { loadPrivacyVisibleTags, setTagPrivacyVisible, syncPrivacyVisibleTags } from '../services/privacyTags';
 
 const PRESET_COLORS = [
   '#3B82F6', '#8B5CF6', '#EC4899', '#EF4444', '#F59E0B',
@@ -55,7 +55,9 @@ export default function TagManagementScreen() {
       if (!isCurrentSession(session)) return;
       setTags(result);
       dispatch(setStoreTags(result));
-      const synced = visibleRows.length > 0 ? await syncPrivacyVisibleTagNames(session, result) : visibleRows;
+      const synced = result.some(t => typeof t.privacyVisible === 'boolean') || visibleRows.length > 0
+        ? await syncPrivacyVisibleTags(session, result)
+        : visibleRows;
       if (isCurrentSession(session)) setPrivacyVisibleIds(new Set(synced.map(item => item.id)));
     }
     catch (e: any) { if (isCurrentSession(session)) setError(e.message || '标签加载失败，请重试'); }
@@ -78,11 +80,33 @@ export default function TagManagementScreen() {
     finally { busyRef.current = false; setBusy(false); }
   };
 
+  const togglePrivacyVisible = async (value: boolean) => {
+    if (!editingId || busyRef.current || historyIsLocked() || !isCurrentSession(session)) return;
+    recordHistoryActivity();
+    const targetId = editingId;
+    const targetName = editName.trim() || tags.find(t => t.id === targetId)?.name || '';
+    setEditPrivacyVisible(value);
+    setEditError('');
+    const updatedVisible = await setTagPrivacyVisible(session, { id: targetId, name: targetName }, value);
+    if (!isCurrentSession(session)) return;
+    setPrivacyVisibleIds(new Set(updatedVisible.map(item => item.id)));
+    const nextTags = tags.map(t => (t.id === targetId ? { ...t, privacyVisible: value } : t));
+    setTags(nextTags);
+    dispatch(setStoreTags(nextTags));
+    try {
+      await tagApi.updateTag(targetId, { privacyVisible: value });
+    } catch {
+      if (isCurrentSession(session) && !historyIsLocked()) {
+        setEditError('已在本机生效，同步到云端失败，请稍后重试');
+      }
+    }
+  };
+
   const saveEdit = () => mutate(async () => {
     if (!editingId || !editName.trim()) return;
     try {
       const trimmed = editName.trim();
-      await tagApi.updateTag(editingId, { name: trimmed, color: editColor });
+      await tagApi.updateTag(editingId, { name: trimmed, color: editColor, privacyVisible: editPrivacyVisible });
       if (!isCurrentSession(session)) return;
       const updatedVisible = await setTagPrivacyVisible(session, { id: editingId, name: trimmed }, editPrivacyVisible);
       if (!isCurrentSession(session)) return;
@@ -239,7 +263,7 @@ export default function TagManagementScreen() {
                   accessibilityLabel="防窥下可见"
                   value={editPrivacyVisible}
                   disabled={busy}
-                  onValueChange={value => { recordHistoryActivity(); setEditPrivacyVisible(value); }}
+                  onValueChange={value => { void togglePrivacyVisible(value); }}
                   trackColor={{ false: c.border, true: c.primary }}
                   thumbColor="#fff"
                 />

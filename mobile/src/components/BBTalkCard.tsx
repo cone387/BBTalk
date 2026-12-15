@@ -7,7 +7,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import Markdown from 'react-native-markdown-display';
-import type { BBTalk, Attachment, Comment } from '../types';
+import type { BBTalk, Attachment, Comment, LocationData } from '../types';
+import { normalizeLocation } from '../utils/location';
 import type { Theme } from '../theme/ThemeContext';
 import { getMarkdownStyles } from '../utils/markdownStyles';
 import AudioPlayerButton from './AudioPlayerButton';
@@ -24,7 +25,7 @@ export interface BBTalkCardProps {
   onLongPress?: (item: BBTalk) => void;
   onToggleVisibility: (item: BBTalk) => void;
   onImagePreview: (images: string[], index: number) => void;
-  onLocationPress: (loc: { latitude: number; longitude: number }) => void;
+  onLocationPress: (loc: LocationData) => void;
   onComment: (item: BBTalk) => void;
   /** Newly added comment to append to inline list */
   newComment?: Comment | null;
@@ -120,7 +121,7 @@ const BBTalkCard = React.memo(function BBTalkCard({
   theme,
 }: BBTalkCardProps) {
   const c = theme.colors;
-  const loc = item.context?.location as { latitude: number; longitude: number } | undefined;
+  const loc = normalizeLocation(item.context?.location);
   const images = item.attachments.filter(a => a.type === 'image');
   const files = item.attachments.filter(a => a.type !== 'image');
   const isLong = item.content.length > 280 || item.content.split('\n').length > 6;
@@ -197,8 +198,19 @@ const BBTalkCard = React.memo(function BBTalkCard({
         </View>
         <View style={styles.footerRight}>
           {loc && (
-            <TouchableOpacity onPress={() => onLocationPress(loc)} style={styles.footerIcon} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="查看位置">
-              <Ionicons name="location-outline" size={16} color={c.textTertiary} />
+            <TouchableOpacity
+              onPress={() => onLocationPress(loc)}
+              style={styles.locationChip}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              accessibilityRole="button"
+              accessibilityLabel={loc.name ? `查看位置 ${loc.name}` : '查看位置'}
+            >
+              <Ionicons name="location-outline" size={14} color={c.textTertiary} />
+              {!!loc.name && (
+                <Text style={[styles.locationChipText, { color: c.textTertiary }]} numberOfLines={1}>
+                  {loc.name}
+                </Text>
+              )}
             </TouchableOpacity>
           )}
           <TouchableOpacity onPress={() => onComment(item)} style={styles.commentBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityRole="button" accessibilityLabel="评论">
@@ -261,6 +273,8 @@ const styles = StyleSheet.create({
   footerLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footerRight: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   footerIcon: { padding: 8 },
+  locationChip: { flexDirection: 'row', alignItems: 'center', gap: 2, padding: 8, maxWidth: 160 },
+  locationChipText: { fontSize: 12, flexShrink: 1 },
   time: { fontSize: 12 },
   commentBtn: { flexDirection: 'row', alignItems: 'center', gap: 3, padding: 8 },
   commentBtnCount: { fontSize: 12 },

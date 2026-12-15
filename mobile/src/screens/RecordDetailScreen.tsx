@@ -1,6 +1,6 @@
 import { historyIsLocked, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
 import React, { useState, useSyncExternalStore } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, Modal } from 'react-native';
+import { ScrollView, View, Text, TouchableOpacity, Modal, Linking, Platform } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Markdown from 'react-native-markdown-display';
@@ -21,6 +21,8 @@ import { THEMES } from '../theme/themes';
 import { useGlassPreferences } from '../theme/GlassPreferences';
 import { useMediaStatusBar } from '../hooks/useMediaStatusBar';
 import type { BBTalk } from '../types';
+import { buildMapUrl, formatLocationDetail, formatLocationLabel, normalizeLocation } from '../utils/location';
+import { xConfirm } from '../utils/crossAlert';
 
 export default function RecordDetailScreen() {
   const locked = useSyncExternalStore(subscribeHistoryPrivacy, historyIsLocked, historyIsLocked);
@@ -37,6 +39,14 @@ export default function RecordDetailScreen() {
   if (locked) return <View style={{ flex: 1, padding: 24, backgroundColor: c.background, justifyContent: 'center', alignItems: 'center' }}><Ionicons name="lock-closed-outline" size={36} color={c.primary} /><Text style={{ color: c.text, marginVertical: 16 }}>记录已锁定</Text><TouchableOpacity accessibilityRole="button" onPress={() => navigation.popToTop()} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: c.primary }}>返回首页解锁</Text></TouchableOpacity></View>;
   if (!item) return <View style={{ flex: 1, padding: 24, backgroundColor: c.background, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: c.text }}>请从记录列表选择一条记录。</Text><TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('Home', { screen: 'Records' })} style={{ minHeight: 48, justifyContent: 'center' }}><Text style={{ color: c.primary }}>查看记录</Text></TouchableOpacity></View>;
   const images = item.attachments.filter(a => a.type === 'image');
+  const loc = normalizeLocation(item.context?.location);
+  const openLocation = () => {
+    if (!loc) return;
+    const { title, message } = formatLocationDetail(loc);
+    xConfirm(title, message, () => {
+      Linking.openURL(buildMapUrl(loc, Platform.OS)).catch(() => {});
+    }, undefined, { confirmText: '在地图中打开', cancelText: '关闭' });
+  };
   return <View style={{ flex: 1, backgroundColor: c.background }}>
     <ScrollView onTouchStart={recordHistoryActivity} onScrollBeginDrag={recordHistoryActivity} contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 32, maxWidth: 760, width: '100%', alignSelf: 'center' }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -49,6 +59,22 @@ export default function RecordDetailScreen() {
       </View>
       <Markdown style={getMarkdownStyles(c)}>{item.content}</Markdown>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 16 }}>{item.tags.map(tag => <Text key={tag.id} style={{ color: c.primary }}>#{tag.name}</Text>)}</View>
+      {loc && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={`查看位置 ${formatLocationLabel(loc)}`}
+          onPress={openLocation}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 10, backgroundColor: c.surface, alignSelf: 'flex-start' }}
+        >
+          <Ionicons name="location-outline" size={16} color={c.primary} />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={{ fontSize: 13, fontWeight: '500', color: c.text }} numberOfLines={1}>{formatLocationLabel(loc)}</Text>
+            {!!loc.address && loc.address !== formatLocationLabel(loc) && (
+              <Text style={{ fontSize: 11, color: c.textSecondary, marginTop: 1 }} numberOfLines={1}>{loc.address}</Text>
+            )}
+          </View>
+        </TouchableOpacity>
+      )}
       <View style={{ gap: 12 }}>{item.attachments.map(att => att.type === 'image' ? <TouchableOpacity key={att.uid} accessibilityRole="button" accessibilityLabel="查看照片" onPress={() => setImageIndex(images.findIndex(a => a.uid === att.uid))}>
         <Image source={buildImageSource(att.url)} style={{ width: '100%', height: 260, borderRadius: 12 }} contentFit="contain" />
       </TouchableOpacity> : att.type === 'audio' ? <AudioPlayerButton key={att.uid} attachment={att} /> : att.type === 'video' ? <VideoPlayerButton key={att.uid} attachment={att} /> : <AttachmentOpenButton key={att.uid} attachment={att} style={{ padding: 16, borderRadius: 12, backgroundColor: c.surface }}><Text style={{ color: c.primary }}>{att.originalFilename || att.filename || '打开附件'}</Text></AttachmentOpenButton>)}</View>

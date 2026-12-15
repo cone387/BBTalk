@@ -33,7 +33,8 @@ import { createBBTalkAsync } from '../store/slices/bbtalkSlice';
 import { loadTags } from '../store/slices/tagSlice';
 import { getMarkdownStyles } from '../utils/markdownStyles';
 import { useTheme } from '../theme/ThemeContext';
-import type { Attachment, BBTalk } from '../types';
+import type { Attachment, BBTalk, LocationData } from '../types';
+import { formatGeocodedLocation, formatLocationLabel, normalizeLocation } from '../utils/location';
 import { buildImageSource } from '../utils/imageSource';
 import VoiceRecordingOverlay from '../components/VoiceRecordingOverlay';
 import { useHoldToRecord } from '../hooks/useHoldToRecord';
@@ -254,7 +255,10 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
   const [attachments, setAttachments] = useState<Attachment[]>(editItem?.attachments || []);
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>((editItem?.context?.location as { latitude: number; longitude: number }) || null);
+  const [location, setLocation] = useState<LocationData | null>(() => normalizeLocation(editItem?.context?.location));
+  const [locating, setLocating] = useState(false);
+  const [editingLocationName, setEditingLocationName] = useState(false);
+  const [locationNameDraft, setLocationNameDraft] = useState('');
   const [keyboardH, setKeyboardH] = useState(0);
   const [voiceRecording, setVoiceRecording] = useState(false);
   const holdRecording = useHoldToRecord(() => { Keyboard.dismiss(); setVoiceRecording(true); }, voiceRecording || uploading || submitting, () => { Keyboard.dismiss(); setVoiceRecording(true); });
@@ -353,7 +357,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
             } else setTagNames([]);
             setVisibility(saved.visibility === 'public' ? 'public' : 'private');
             setAttachments(saved.attachments);
-            setLocation(saved.location || null);
+            setLocation(normalizeLocation(saved.location));
             setPendingMedia(Array.isArray(saved.pendingMedia) ? saved.pendingMedia.filter((item: any) => typeof item?.id === 'string' && typeof item?.uri === 'string' && typeof item?.name === 'string' && typeof item?.mime === 'string') : []);
             if (saved.baseUpdatedAt) setBaseUpdatedAt(saved.baseUpdatedAt);
           } else setContent(draft);
@@ -513,10 +517,45 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
     } catch { xAlert('无法打开文件', '请重新选择文件'); }
   };
   const getLocation = async () => {
-    if (location) { setLocation(null); return; }
-    try { const { status } = await Location.requestForegroundPermissionsAsync(); if (status !== 'granted') { xAlert('提示', '需要定位权限'); return; }
-      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }); setLocation({ latitude: l.coords.latitude, longitude: l.coords.longitude });
+    if (locating) return;
+    if (location) {
+      setLocation(null);
+      setEditingLocationName(false);
+      setLocationNameDraft('');
+      return;
+    }
+    setLocating(true);
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') { xAlert('提示', '需要定位权限'); return; }
+      const l = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      const coords = { latitude: l.coords.latitude, longitude: l.coords.longitude };
+      let place: Location.LocationGeocodedAddress | null = null;
+      try {
+        const results = await Location.reverseGeocodeAsync(coords);
+        if (Array.isArray(results) && results.length > 0) place = results[0];
+      } catch {
+        /* fallback to coordinates when offline or system geocoder unavailable */
+      }
+      setLocation(formatGeocodedLocation(coords, place));
     } catch { xAlert('定位失败', '请稍后重试'); }
+    finally { setLocating(false); }
+  };
+
+  const startEditLocationName = () => {
+    if (!location) return;
+    setLocationNameDraft(location.name || '');
+    setEditingLocationName(true);
+  };
+
+  const commitLocationName = () => {
+    if (!location) { setEditingLocationName(false); return; }
+    const trimmed = locationNameDraft.trim();
+    const next: LocationData = { ...location };
+    if (trimmed) next.name = trimmed;
+    else delete next.name;
+    setLocation(next);
+    setEditingLocationName(false);
   };
 
   const insertText = (s: string) => {
@@ -809,8 +848,43 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
       {/* 工具栏 */}
       <GlassSurface theme={theme} radius={0} testID="compose-toolbar" style={[styles.toolbarWrap, { paddingBottom: bottomPad, marginBottom: Platform.OS === 'ios' ? keyboardH : 0 }]}>
         {location && (
-          <View style={styles.locationBar}><Ionicons name="location" size={14} color={c.success} /><Text style={[styles.locationText, { color: c.success }]}>{location.latitude.toFixed(4)}, {location.longitude.toFixed(4)}</Text>
-            <TouchableOpacity onPress={() => setLocation(null)} accessibilityRole="button" accessibilityLabel="移除位置"><Ionicons name="close-circle" size={16} color={c.textTertiary} /></TouchableOpacity></View>
+          <View style={styles.locationBar}>
+            <Ionicons name="location" size={14} color={c.success} />
+            {editingLocationName ? (
+              <>
+                <TextInput
+                  style={[styles.locationInput, { color: c.text, borderColor: c.border, backgroundColor: c.surface }]}
+                  value={locationNameDraft}
+                  onChangeText={setLocationNameDraft}
+                  placeholder="自定义地点名称（如：家里、公司）"
+                  placeholderTextColor={c.textTertiary}
+                  autoFocus
+                  returnKeyType="done"
+                  onSubmitEditing={commitLocationName}
+                  onBlur={commitLocationName}
+                  accessibilityLabel="自定义地点名称"
+                />
+                <TouchableOpacity onPress={commitLocationName} accessibilityRole="button" accessibilityLabel="保存地点名称">
+                  <Ionicons name="checkmark-circle" size={18} color={c.primary} />
+                </TouchableOpacity>
+              </>
+            ) : (
+              <TouchableOpacity
+                style={styles.locationLabelBtn}
+                onPress={startEditLocationName}
+                accessibilityRole="button"
+                accessibilityLabel={`编辑位置名称 ${formatLocationLabel(location)}`}
+              >
+                <Text style={[styles.locationText, { color: c.success }]} numberOfLines={1}>
+                  {formatLocationLabel(location)}
+                </Text>
+                <Ionicons name="create-outline" size={13} color={c.textTertiary} />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={() => { setLocation(null); setEditingLocationName(false); setLocationNameDraft(''); }} accessibilityRole="button" accessibilityLabel="移除位置">
+              <Ionicons name="close-circle" size={16} color={c.textTertiary} />
+            </TouchableOpacity>
+          </View>
         )}
         <View style={styles.toolbarInner}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always"
@@ -820,7 +894,9 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
             <TouchableOpacity style={styles.toolBtn} onPress={takePhoto} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.takePhoto}><Ionicons name="camera-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
             <TouchableOpacity style={styles.toolBtn} onPress={() => pickMedia('videos')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addVideo}><Ionicons name="videocam-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
             <TouchableOpacity style={styles.toolBtn} onPress={pickFile} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addFile}><Ionicons name="attach-outline" size={21} color={c.textSecondary} /></TouchableOpacity>
-            <TouchableOpacity style={styles.toolBtn} onPress={getLocation} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addLocation}><Ionicons name="location-outline" size={19} color={location ? c.success : c.textSecondary} /></TouchableOpacity>
+            <TouchableOpacity style={styles.toolBtn} onPress={getLocation} disabled={locating} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.addLocation}>
+              {locating ? <ActivityIndicator size="small" color={c.primary} /> : <Ionicons name={location ? 'location' : 'location-outline'} size={19} color={location ? c.success : c.textSecondary} />}
+            </TouchableOpacity>
             <View style={[styles.toolDivider, { backgroundColor: c.border }]} />
             <TouchableOpacity style={styles.mdBtn} onPress={() => mdInsert('bold')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.bold}><Text style={[styles.mdBold, { color: c.text }]}>B</Text></TouchableOpacity>
             <TouchableOpacity style={styles.mdBtn} onPress={() => mdInsert('italic')} accessibilityRole="button" accessibilityLabel={COMPOSE_TOOLBAR_LABELS.italic}><Text style={[styles.mdItalic, { color: c.text }]}>I</Text></TouchableOpacity>
@@ -904,8 +980,10 @@ const styles = StyleSheet.create({
   toolbarWrap: { marginTop: 0 },
   toolbarInner: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6 },
   previewActions: { alignItems: 'flex-end', paddingHorizontal: 16 },
-  locationBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 4 },
-  locationText: { flex: 1, fontSize: 12 },
+  locationBar: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 6 },
+  locationLabelBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 24 },
+  locationText: { flexShrink: 1, fontSize: 12 },
+  locationInput: { flex: 1, fontSize: 12, paddingHorizontal: 8, paddingVertical: 3, borderWidth: 1, borderRadius: 6 },
   toolbarRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 2 },
   toolDivider: { width: 1, height: 18, marginHorizontal: 6 },
   toolBtn: { borderRadius: 22, width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },

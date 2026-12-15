@@ -19,6 +19,7 @@ class TagOutput(BaseModel):
     name: str
     color: str
     sort_order: float
+    privacy_visible: bool = False
     create_time: datetime
     update_time: datetime
 

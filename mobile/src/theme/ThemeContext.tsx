@@ -31,10 +31,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Use the preference here: forcing the resolved system color would prevent
   // useColorScheme from following later device changes.
   useEffect(() => {
-    if (Platform.OS === 'ios') Appearance.setColorScheme(themePreference === 'system' ? null : themePreference === 'dark' ? 'dark' : 'light');
+    if (Platform.OS === 'ios' || Platform.OS === 'android') {
+      Appearance.setColorScheme?.(themePreference === 'system' ? null : themePreference === 'dark' ? 'dark' : 'light');
+    }
   }, [themePreference]);
   useEffect(() => {
-    if (Platform.OS === 'ios') return () => Appearance.setColorScheme(null);
+    if (Platform.OS === 'ios' || Platform.OS === 'android') return () => Appearance.setColorScheme?.(null);
   }, []);
   useEffect(() => { setDialogColorScheme(theme.key === 'dark' ? 'dark' : 'light'); }, [theme.key]);
   useEffect(() => {

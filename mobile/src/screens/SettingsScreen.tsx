@@ -181,7 +181,7 @@ export default function SettingsScreen({ onLogout }: Props) {
 
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
-      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + UI.tabBarClearance + 24 }]}>
+      <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + UI.tabBarClearance + 48 }]}>
         {/* 用户信息卡 */}
         {currentUser && (
           <TouchableOpacity

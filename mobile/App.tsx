@@ -110,7 +110,7 @@ function ThemedNavigator({ isAuthenticated, onLoginSuccess, onLogout }: {
   const screenOptions = {
     headerTintColor: c.text,
     headerShadowVisible: false,
-    headerTitleStyle: { fontSize: 17, fontWeight: '600' as const },
+    headerTitleStyle: { fontSize: 17, fontWeight: (Platform.OS === 'android' ? '700' : '600') as '700' | '600' },
     // Keep UIKit's native back button/material and interactive pop gesture.
     animation: reduceMotion ? 'none' as const : 'default' as const,
     statusBarStyle: theme.key === 'dark' ? 'light' as const : 'dark' as const,

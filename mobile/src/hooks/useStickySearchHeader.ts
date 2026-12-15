@@ -20,6 +20,12 @@ export function useStickySearchHeader() {
     extrapolate: 'clamp',
   }), [scrollY, searchHeight]);
 
+  const headerBorderOpacity = useMemo(() => scrollY.interpolate({
+    inputRange: [0, 12],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  }), [scrollY]);
+
   const onScroll = useMemo(() => Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
     { useNativeDriver: Platform.OS !== 'web' },
@@ -29,6 +35,7 @@ export function useStickySearchHeader() {
     scrollY,
     onScroll,
     translateY,
+    headerBorderOpacity,
     searchHeight,
     navigationHeight,
     onSearchLayout,

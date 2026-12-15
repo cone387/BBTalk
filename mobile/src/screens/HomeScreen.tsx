@@ -48,6 +48,7 @@ import { useOfflineCache } from '../hooks/useOfflineCache';
 import { logError } from '../utils/errorHandler';
 import { xAlert, xConfirm } from '../utils/crossAlert';
 import { getSession, isCurrentSession } from '../services/session';
+import { hapticLight } from '../utils/haptics';
 
 const mediaTheme = THEMES.find(item => item.key === 'dark')!;
 
@@ -174,6 +175,7 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
 
   const handleLongPress = useCallback((item: BBTalk) => {
     if (!batch.batchMode) {
+      hapticLight();
       batch.enterBatchMode(item.id);
     }
   }, [batch.batchMode, batch.enterBatchMode]);
@@ -471,7 +473,7 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
               <EmptyState
                 icon="chatbubble-ellipses-outline"
                 title="写下你的第一条碎碎念"
-                hint={'一句心情、一张照片，都值得留下。\n记录默认仅自己可见。'}
+                hint={'一句心情、一张照片，都值得留下。\n轻点 + 写一条，长按 + 快速语音记录。'}
                 actionLabel="写下第一条" onAction={() => navigation.navigate('Compose')}
                 secondaryActionLabel="录一段语音" onSecondaryAction={() => setVoiceRecording(true)}
               />
@@ -543,6 +545,10 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
               onManage={onManageTags}
               scrollRef={tagSwipe.tagScrollRef as any} theme={theme} />
           </View>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.headerDivider, { backgroundColor: c.border, opacity: sticky.headerBorderOpacity ?? 0 }]}
+          />
           {searchVisible && !searchText && <View>
             <SearchBar visible searchText={searchText} searchHistory={searchHistory}
               onSearchTextChange={changeSearchText} onSubmit={saveSearchHistory} onClearHistory={clearSearchHistory}
@@ -567,9 +573,27 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
             </TouchableOpacity>
           </GlassSurface>
         )}
-        <GlassSurface theme={theme} radius={28} elevated style={[styles.fab, { bottom: insets.bottom + UI.tabBarClearance + 16 }]}
+        <GlassSurface theme={theme} radius={28} elevated
+          style={[
+            styles.fab,
+            {
+              bottom: insets.bottom + UI.tabBarClearance + 16,
+              transform: [{ scale: reduceMotion ? 1 : holdRecording.pressed ? 0.92 : 1 }],
+            },
+          ]}
           {...holdRecording.handlers} accessibilityRole="button" accessibilityLabel="新建碎碎念">
-          <Ionicons name="add" size={28} color={holdRecording.pressed ? c.text : c.primary} />
+          <View
+            pointerEvents="none"
+            style={[
+              styles.fabInner,
+              {
+                backgroundColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.primary,
+                shadowColor: c.fabShadow,
+              },
+            ]}
+          >
+            <Ionicons name={holdRecording.holdMode ? 'mic' : 'add'} size={holdRecording.holdMode ? 24 : 28} color="#fff" />
+          </View>
         </GlassSurface>
         </>
       )}
@@ -579,7 +603,7 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
 
           <GlassIconButton theme={mediaTheme} icon="close" style={[styles.previewClose, { top: insets.top + 12 }]} onPress={() => setPreviewImage(null)} accessibilityLabel="关闭图片预览" />
           {previewImages.length > 1 && (
-            <View style={styles.previewCounter}>
+            <View style={[styles.previewCounter, { top: insets.top + 24 }]}>
               <Text style={styles.previewCounterText}>{previewIndex + 1} / {previewImages.length}</Text>
             </View>
           )}
@@ -618,11 +642,20 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   listViewport: { flex: 1, width: '100%', maxWidth: 960, alignSelf: 'center' },
   headerClip: { position: 'absolute', left: 0, right: 0, zIndex: 20, overflow: 'hidden' },
+  headerDivider: { height: StyleSheet.hairlineWidth ?? 0.5, width: '100%' },
   searchRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8, minHeight: 60 },
   noMore: { textAlign: 'center', fontSize: 13, paddingVertical: 16 },
   fab: {
     position: 'absolute', right: 20, width: 56, height: 56, borderRadius: 28,
     justifyContent: 'center', alignItems: 'center',
+  },
+  fabInner: {
+    width: 48, height: 48, borderRadius: 24,
+    justifyContent: 'center', alignItems: 'center',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 6,
+    elevation: 3,
   },
   countdownBadge: {
     position: 'absolute', right: 20, borderRadius: 22,

@@ -11,6 +11,7 @@ import { useTheme } from '../theme/ThemeContext';
 export default function SkeletonCard() {
   const { theme } = useTheme();
   const c = theme.colors;
+  const dark = theme.key === 'dark';
   const { reduceMotion } = useGlassPreferences();
   const pulseAnim = useRef(new Animated.Value(0)).current;
 
@@ -50,7 +51,12 @@ export default function SkeletonCard() {
   );
 
   return (
-    <View style={[styles.card, { backgroundColor: c.cardBg }]} accessible={false} accessibilityElementsHidden={true}>
+    <View style={[styles.card, {
+      backgroundColor: c.cardBg,
+      borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(17,24,39,0.05)',
+      shadowOpacity: dark ? 0 : 0.04,
+      elevation: dark ? 0 : 1,
+    }]} accessible={false} accessibilityElementsHidden={true}>
       {/* 文字行占位 — 模拟 3-4 行 Markdown 内容 */}
       <Shimmer width="90%" height={14} />
       <Shimmer width="100%" height={14} style={{ marginTop: 10 }} />
@@ -81,13 +87,12 @@ export default function SkeletonCard() {
 const styles = StyleSheet.create({
   card: {
     borderRadius: UI.radius.card,
-    padding: 18,
-    marginTop: 12,
+    padding: 14,
+    marginTop: 10,
+    borderWidth: StyleSheet.hairlineWidth ?? 0.5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
     shadowRadius: 6,
-    elevation: 2,
   },
   bar: {},
   tagRow: {

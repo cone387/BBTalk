@@ -93,13 +93,25 @@ describe('BBTalkCard rendering', () => {
     expect(mockMarkdown.mock.calls.length).toBeGreaterThan(editedRenders);
     expect(mockMarkdown.mock.calls.at(-1)?.[0].style.body.color).toBe(THEMES[1].colors.text);
   });
-  it('summarizes long content and opens the complete original record', async () => {
+  it('summarizes long content and expands/collapses in place', async () => {
     const item = talk({ content: '这是一段长记录。'.repeat(100) });
     await mountCard(item);
     expect(mockMarkdown).not.toHaveBeenCalled();
     expect(hasText('展开全文')).toBe(true);
     await press('展开全文');
-    expect(cb.onEdit).toHaveBeenCalledWith(item);
+    expect(cb.onEdit).not.toHaveBeenCalled();
+    expect(mockMarkdown).toHaveBeenCalled();
+    expect(hasText('收起')).toBe(true);
+    await press('收起');
+    expect(hasText('展开全文')).toBe(true);
+  });
+  it('uses a 3-column square grid for 3 images', async () => {
+    const attachments = Array.from({ length: 3 }, (_, i) => ({ uid: `${i}`, url: `https://image/${i}`, type: 'image' }));
+    await mountCard(talk({ attachments }));
+    const tiles = tree.root.findAllByType('TouchableOpacity').filter((n: any) =>
+      String(n.props.accessibilityLabel ?? '').startsWith('查看图片 '));
+    expect(tiles).toHaveLength(3);
+    expect(tiles.every((n: any) => n.props.style?.width === '31.8%')).toBe(true);
   });
   it('limits image tiles while preview keeps every image', async () => {
     const attachments = Array.from({ length: 8 }, (_, i) => ({ uid: `${i}`, url: `https://image/${i}`, type: 'image' }));

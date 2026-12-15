@@ -5,6 +5,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import type { Tag } from '../types';
 import type { Theme } from '../theme/ThemeContext';
+import { hapticSelection } from '../utils/haptics';
 
 export interface TagTabsProps {
   tags: Tag[];
@@ -43,7 +44,7 @@ function TagTabs({
             styles.tagTab,
             !selectedTag && !selectedDate && { borderBottomColor: c.primary },
           ]}
-          onPress={() => { onSelectTag(null); onResetAnim(); }}
+          onPress={() => { hapticSelection(); onSelectTag(null); onResetAnim(); }}
           accessibilityRole="tab"
           accessibilityLabel="全部"
           accessibilityState={{ selected: !selectedTag && !selectedDate }}
@@ -67,7 +68,7 @@ function TagTabs({
                 styles.tagTab,
                 active && { borderBottomColor: c.primary },
               ]}
-              onPress={() => { onSelectTag(tag.id); onResetAnim(); }}
+              onPress={() => { hapticSelection(); onSelectTag(tag.id); onResetAnim(); }}
               accessibilityRole="tab"
               accessibilityLabel={tag.name}
               accessibilityState={{ selected: active }}
@@ -99,7 +100,7 @@ export default React.memo(TagTabs);
 const styles = StyleSheet.create({
   tagTabsWrap: { flexDirection: 'row', alignItems: 'stretch', marginHorizontal: 16, marginBottom: 2 },
   scroller: { flex: 1, minWidth: 0 },
-  manage: { width: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
+  manage: { width: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', borderLeftWidth: StyleSheet.hairlineWidth ?? 0.5 },
   tagTabsContent: { alignItems: 'stretch', gap: 24, paddingRight: 16 },
   tagTab: {
     alignItems: 'center', justifyContent: 'center',

@@ -13,6 +13,25 @@ import { getSession, isCurrentSession } from '../services/session';
 import { readCalendarCache, writeCalendarCache } from '../services/calendarCache';
 import CalendarDayRecords from '../components/CalendarDayRecords';
 import { onRecordsChanged } from '../services/recordChanges';
+import { hapticSelection } from '../utils/haptics';
+
+function pickDefaultDate(counts: Record<string, number>, year: number, monthIndex: number): string | null {
+  const recorded = Object.keys(counts).filter(k => (counts[k] ?? 0) > 0).sort();
+  if (recorded.length === 0) return null;
+  const now = new Date();
+  if (now.getFullYear() === year && now.getMonth() === monthIndex) {
+    const todayKey = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    if ((counts[todayKey] ?? 0) > 0) return todayKey;
+  }
+  return recorded[recorded.length - 1] ?? null;
+}
+
+function heatLevel(count: number): 0 | 1 | 2 | 3 {
+  if (count <= 0) return 0;
+  if (count === 1) return 1;
+  if (count <= 4) return 2;
+  return 3;
+}
 
 export default function CalendarScreen({ selectedDate: initialDate = null, onSelectDate }: {
   selectedDate?: string | null; onSelectDate?: (date: string) => void;
@@ -47,12 +66,18 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
     const valid = () => active && isCurrentSession(session) && !historyIsLocked();
     void (async () => {
       const cached = await readCalendarCache<Record<string, number>>(name, session);
-      if (valid() && cached) { setCounts(cached); setCachedMonth(true); }
+      if (valid() && cached) {
+        setCounts(cached); setCachedMonth(true);
+        const fallback = pickDefaultDate(cached, year, monthIndex);
+        if (fallback) setSelectedDate(prev => prev ?? fallback);
+      }
       try {
         const data = await bbtalkApi.getDateCounts({ year, month: monthIndex + 1 });
         if (valid()) {
           const next = Object.fromEntries(data.map(day => [day.date, day.count]));
           setCounts(next); setCachedMonth(false);
+          const fallback = pickDefaultDate(next, year, monthIndex);
+          if (fallback) setSelectedDate(prev => (prev && (next[prev] ?? 0) > 0) ? prev : prev ?? fallback);
           await writeCalendarCache(name, next, session).catch(() => {});
         }
       } catch { if (active) setError(true); }
@@ -70,7 +95,8 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const today = new Date();
   const isCurrentMonth = year === today.getFullYear() && monthIndex === today.getMonth();
-  const chooseMonth = (value: Date) => { setMonth(value); setSelectedDate(null); };
+  const dark = theme.key === 'dark';
+  const chooseMonth = (value: Date) => { hapticSelection(); setMonth(value); setSelectedDate(null); };
   const moveMonth = (offset: number) => chooseMonth(new Date(year, monthIndex + offset, 1));
 
   return (
@@ -97,8 +123,16 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
             if (day === null) return <View key={`empty-${index}`} style={styles.cell} />;
             const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const count = counts[key] || 0;
+            const level = heatLevel(count);
             const selected = selectedDate === key;
             const isToday = today.getFullYear() === year && today.getMonth() === monthIndex && today.getDate() === day;
+            const heatBg = level === 1
+              ? c.primary + (dark ? '22' : '14')
+              : level === 2
+                ? c.primary + (dark ? '38' : '26')
+                : level === 3
+                  ? c.primary + (dark ? '52' : '3D')
+                  : undefined;
             return (
               <View key={key} style={styles.cell}>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${key}，${count}条记录`}
@@ -106,12 +140,28 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
                   disabled={count === 0 || (!cachedMonth && (loading || error))}
                   onPress={() => {
                     if (historyIsLocked()) return;
+                    hapticSelection();
                     setSelectedDate(key);
                     onSelectDate?.(key);
                   }}
-                  style={[styles.day, isToday && { backgroundColor: c.primaryLight }, selected && { backgroundColor: c.primary }]}>
-                  <Text style={{ color: selected ? '#fff' : count > 0 ? c.text : c.textTertiary, fontWeight: count > 0 ? '700' : '400' }}>{day}</Text>
-                  <Text style={[styles.count, { color: selected ? '#fff' : c.primary }]}>{count > 0 ? `${count}条` : ' '}</Text>
+                  style={[
+                    styles.day,
+                    !isToday && !selected && heatBg ? { backgroundColor: heatBg } : null,
+                    isToday && { backgroundColor: c.primaryLight, borderWidth: 1, borderColor: c.primary + '44' },
+                    selected && { backgroundColor: c.primary, borderWidth: 0 },
+                  ]}>
+                  <Text style={[styles.dayText, { color: selected ? '#fff' : count > 0 ? c.text : c.textTertiary, fontWeight: count > 0 || isToday ? '700' : '400' }]}>{day}</Text>
+                  <View style={styles.dotsRow}>
+                    {level > 0 && Array.from({ length: level }, (_, dotIdx) => (
+                      <View
+                        key={dotIdx}
+                        style={[
+                          styles.heatDot,
+                          { backgroundColor: selected ? 'rgba(255,255,255,0.92)' : c.primary },
+                        ]}
+                      />
+                    ))}
+                  </View>
                 </TouchableOpacity>
               </View>
             );
@@ -164,9 +214,11 @@ const styles = StyleSheet.create({
   monthButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row' },
   weekday: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  cell: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  cell: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: 2 },
   day: { width: '100%', minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  count: { fontSize: 10, marginTop: 4 },
+  dayText: { fontSize: 15 },
+  dotsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 6, marginTop: 4 },
+  heatDot: { width: 4, height: 4, borderRadius: 2 },
   status: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   statusText: { textAlign: 'center', fontSize: 12, lineHeight: 20, paddingVertical: 14 },
   todayButton: { minHeight: 48, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 24, marginTop: 12 },

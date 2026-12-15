@@ -13,6 +13,7 @@ import { UI } from '../theme/materials';
 import { useGlassPreferences } from '../theme/GlassPreferences';
 import { historyIsLocked, historyPrivacyIsReady, subscribeHistoryPrivacy, recordHistoryActivity } from '../services/historyPrivacy';
 import { setWidgetAuthState, clearWidget, syncWidget } from '../services/widget';
+import { hapticSelection } from '../utils/haptics';
 
 const Tabs = createBottomTabNavigator();
 
@@ -54,7 +55,7 @@ export default function MainTabs({ onLogout }: { onLogout: () => void }) {
     <Tabs.Navigator initialRouteName="Records" tabBar={props => <PrivacyTabBar {...props} recording={recording} />}
       screenListeners={{ tabPress: event => {
         if (!historyPrivacyIsReady() || historyIsLocked() || recording) event.preventDefault();
-        else recordHistoryActivity();
+        else { hapticSelection(); recordHistoryActivity(); }
       } }}
       screenOptions={({ route }) => ({
         // Privacy is owned above the navigator; eagerly mount Records for its feed state.

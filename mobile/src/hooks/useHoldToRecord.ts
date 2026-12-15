@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, type GestureResponderEvent, type ViewProps } from 'react-native';
+import { hapticLight, hapticWarning } from '../utils/haptics';
 
 /** Bind handlers to a View: touchables replace/drop the native responder handlers. */
 export function useHoldToRecord(onStart: () => boolean | void, busy: boolean, onTap?: () => void) {
@@ -58,6 +59,7 @@ export function useHoldToRecord(onStart: () => boolean | void, busy: boolean, on
           // A rejected long press must not fall through to the tap action.
           moved.current = true;
           if (latest.current.onStart() === false) return;
+          hapticLight();
           held.current = true; setHoldMode(true);
         }, 300);
       },
@@ -70,8 +72,10 @@ export function useHoldToRecord(onStart: () => boolean | void, busy: boolean, on
           }
           return;
         }
-        cancel.current = startY.current - event.nativeEvent.pageY > 64;
-        setCancelHint(cancel.current);
+        const nextCancel = startY.current - event.nativeEvent.pageY > 64;
+        if (nextCancel && !cancel.current) hapticWarning();
+        cancel.current = nextCancel;
+        setCancelHint(nextCancel);
       },
       onResponderRelease: () => release(),
       onResponderTerminate: () => release(true),

@@ -61,7 +61,7 @@ function MiniAppThumbnail({ theme: t }: { theme: Theme }) {
 }
 
 function SystemSplitThumbnail() {
-  const light = THEMES.find(t => t.key === 'default') ?? THEMES[0];
+  const light = THEMES.find(t => t.key === 'light') ?? THEMES[0];
   const dark = THEMES.find(t => t.key === 'dark') ?? THEMES[THEMES.length - 1];
   return (
     <View style={[styles.splitThumb, { borderColor: light.colors.border }]}>

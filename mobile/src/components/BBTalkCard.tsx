@@ -121,24 +121,35 @@ const BBTalkCard = React.memo(function BBTalkCard({
   theme,
 }: BBTalkCardProps) {
   const c = theme.colors;
+  const dark = theme.key === 'dark';
+  const [expanded, setExpanded] = React.useState(false);
+  React.useEffect(() => { setExpanded(false); }, [item.id]);
   const loc = normalizeLocation(item.context?.location);
   const images = item.attachments.filter(a => a.type === 'image');
   const files = item.attachments.filter(a => a.type !== 'image');
   const isLong = item.content.length > 280 || item.content.split('\n').length > 6;
   // Comment and footer updates must not reparse the unchanged Markdown body.
   const contentBody = React.useMemo(() => {
-    if (isLong) {
+    if (isLong && !expanded) {
       const preview = item.content.slice(0, 400).replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(^|\n)[#>]+\s*/g, '$1').replace(/[*_`]/g, '');
       return <Text numberOfLines={6} style={{ color: c.text, fontSize: 16, lineHeight: 25, paddingRight: 28 }}>{preview}</Text>;
     }
     const markdownStyles = getMarkdownStyles(c);
     return <Markdown style={{ ...markdownStyles, body: { ...markdownStyles.body, paddingRight: 28 } }}>{item.content}</Markdown>;
-  }, [item.content, isLong, c]);
+  }, [item.content, isLong, expanded, c]);
+
+  const imageTileWidth = images.length === 1 ? '100%' : images.length === 3 ? '31.8%' : '48.5%';
+  const imageAspectRatio = images.length === 1 ? 1.45 : 1;
 
   return (
     <Pressable accessible={false} testID={`record-card-${item.id}`} onPress={() => onEdit(item)}
       onLongPress={onLongPress ? () => onLongPress(item) : undefined} delayLongPress={500}
-      style={[styles.card, { backgroundColor: c.cardBg }]}>
+      style={[styles.card, {
+        backgroundColor: c.cardBg,
+        borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(17,24,39,0.05)',
+        shadowOpacity: dark ? 0 : 0.04,
+        elevation: dark ? 0 : 1,
+      }]}>
       <TouchableOpacity
         style={styles.moreBtn}
         hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -155,9 +166,18 @@ const BBTalkCard = React.memo(function BBTalkCard({
 
         {contentBody}
       </TouchableOpacity>
-      {isLong && <TouchableOpacity accessibilityRole="button" accessibilityLabel="展开全文" onPress={() => onEdit(item)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={{ color: c.primary, fontSize: 14 }}>展开全文</Text>
-      </TouchableOpacity>}
+      {isLong && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={expanded ? '收起' : '展开全文'}
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded(prev => !prev)}
+          style={styles.expandBtn}
+        >
+          <Text style={[styles.expandText, { color: c.primary }]}>{expanded ? '收起' : '展开全文'}</Text>
+          <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={14} color={c.primary} />
+        </TouchableOpacity>
+      )}
 
       {/* Tags row */}
       {item.tags.length > 0 && (
@@ -175,8 +195,8 @@ const BBTalkCard = React.memo(function BBTalkCard({
       {images.length > 0 && (
         <View style={styles.imageRow}>
           {images.slice(0, 4).map((att, idx) => (
-            <TouchableOpacity key={att.uid} style={{ width: images.length === 1 ? '100%' : '48.5%' }} onPress={() => onImagePreview(images.map(i => i.url), idx)} accessibilityRole="button" accessibilityLabel={`查看图片 ${idx + 1}`}>
-              <Image source={buildImageSource(att.url)} style={[styles.thumbnail, { backgroundColor: c.borderLight }]} contentFit="cover" cachePolicy="disk" />
+            <TouchableOpacity key={att.uid} style={{ width: imageTileWidth }} onPress={() => onImagePreview(images.map(i => i.url), idx)} accessibilityRole="button" accessibilityLabel={`查看图片 ${idx + 1}`}>
+              <Image source={buildImageSource(att.url)} style={[styles.thumbnail, { aspectRatio: imageAspectRatio, backgroundColor: c.borderLight }]} contentFit="cover" cachePolicy="disk" />
               {idx === 3 && images.length > 4 && <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#fff', fontSize: 24, fontWeight: '600' }}>+{images.length - 4}</Text>
               </View>}
@@ -245,7 +265,15 @@ export default BBTalkCard;
 const styles = StyleSheet.create({
   card: {
     borderRadius: UI.radius.card, padding: 14, marginTop: 10,
+    borderWidth: StyleSheet.hairlineWidth ?? 0.5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 6,
   },
+  expandBtn: {
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start',
+  },
+  expandText: { fontSize: 14, fontWeight: '500' },
   moreBtn: { position: 'absolute', top: 14, right: 14, zIndex: 10, padding: 6 },
   pinBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 3,

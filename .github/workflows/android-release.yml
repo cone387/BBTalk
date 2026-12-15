@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: android-stable-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   android-apk:
@@ -90,9 +90,10 @@ jobs:
         env:
           API_BASE_URL: https://bbtalk.space
           NODE_ENV: production
-          GRADLE_OPTS: -Dorg.gradle.jvmargs="-Xmx4096m -XX:MaxMetaspaceSize=1024m"
         run: |
           cd android
+          sed -i 's/^org\.gradle\.jvmargs=.*/org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m/' gradle.properties
+          grep '^org\.gradle\.jvmargs=' gradle.properties || echo 'org.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m' >> gradle.properties
           chmod +x gradlew
           ./gradlew assembleRelease \
             -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \

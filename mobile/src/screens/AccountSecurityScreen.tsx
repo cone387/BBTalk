@@ -4,7 +4,7 @@ import { getSession, isCurrentSession, onSessionChange } from '../services/sessi
 import { removeAccountDrafts } from '../services/pendingMedia';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getCurrentUser, logout, updateCachedUser } from '../services/auth';
@@ -53,6 +53,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [activeSheet, setActiveSheet] = useState<'email' | 'password' | null>(null);
 
   useFocusEffect(useCallback(() => {
     setUser(getSession().scope ? getCurrentUser() : null);
@@ -83,6 +84,7 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
       setEmailError(''); setEmailMessage(''); setEmailCooldown(0);
       setEmailBusy(false); setSendingEmailCode(false);
       setShowDeleteConfirm(false); setDeletePassword(''); setChanging(false); setDeleting(false);
+      setActiveSheet(null);
     });
     return () => { aliveRef.current = false; unsubscribe(); };
   }, []);
@@ -251,140 +253,55 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
   };
 
   const globalLocked = changing || deleting || emailBusy;
+  const closeSheet = () => {
+    if (globalLocked || sendingEmailCode) return;
+    setActiveSheet(null);
+  };
 
   return (
     <KeyboardAvoidingView keyboardVerticalOffset={headerHeight} style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}>
-        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>账号信息</Text>
-        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ProfileEdit')} style={[styles.profileRowCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
-          <View style={[styles.profileIcon, { backgroundColor: c.primaryLight }]}>
-            <Ionicons name="person-outline" size={20} color={c.primary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{user?.display_name || user?.email || '我的账号'}</Text>
-            {!!user?.display_name && !!user?.email && (
-              <Text style={{ color: c.textSecondary, fontSize: 13, marginTop: 3 }}>{user.email}</Text>
-            )}
-          </View>
-          <Text style={{ color: c.primary, fontSize: 13, fontWeight: '500', marginRight: 4 }}>编辑账号信息</Text>
-          <Ionicons name="chevron-forward" size={16} color={c.textTertiary} />
-        </TouchableOpacity>
-
-        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>更换邮箱</Text>
-        <View style={[styles.dangerCard, { backgroundColor: c.cardBg, borderColor: c.borderLight, marginBottom: 20 }]}>
-          <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 14 }}>
-            验证当前密码后可将登录邮箱变更为新的邮箱地址。
-          </Text>
-          {strictUnconfigured && (
-            <View style={{ backgroundColor: c.surfaceSecondary, borderColor: c.border, borderWidth: 1, borderRadius: UI.radius.field, padding: 12, marginBottom: 14 }}>
-              <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20 }}>
-                当前服务要求邮箱验证，但尚未配置邮件发送（SMTP），暂无法更换邮箱，请联系管理员。
-              </Text>
-            </View>
-          )}
-          {policyError && (
-            <View style={{ marginBottom: 14 }}>
-              <Text style={{ color: c.textSecondary, fontSize: 13 }}>无法读取邮箱验证设置。</Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                onPress={() => { setPolicyError(false); setPolicyAttempt(v => v + 1); }}
-                style={{ minHeight: 36, justifyContent: 'center' }}
-              >
-                <Text style={{ color: c.primary, fontSize: 13, fontWeight: '600' }}>重试读取设置</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>验证当前密码</Text>
-          <TextInput
-            accessibilityLabel="验证当前密码"
-            placeholder="请输入当前密码"
-            placeholderTextColor={c.textTertiary}
-            value={emailPassword}
-            onChangeText={setEmailPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-            editable={!globalLocked}
-            style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
-          />
-          <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>新邮箱</Text>
-          <TextInput
-            accessibilityLabel="新邮箱"
-            placeholder="请输入新邮箱"
-            placeholderTextColor={c.textTertiary}
-            value={newEmail}
-            onChangeText={setNewEmail}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="emailAddress"
-            editable={!globalLocked}
-            style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
-          />
-          {emailCodeEnabled && emailVerificationRequired && (
-            <>
-              <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>邮箱验证码</Text>
-              <View style={styles.emailCodeRow}>
-                <TextInput
-                  accessibilityLabel="邮箱验证码"
-                  placeholder="请输入 6 位验证码"
-                  placeholderTextColor={c.textTertiary}
-                  value={emailCode}
-                  onChangeText={setEmailCode}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  textContentType="oneTimeCode"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  editable={!globalLocked}
-                  style={[styles.passwordInput, { flex: 1, marginBottom: 0, minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
-                />
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  disabled={globalLocked || sendingEmailCode || emailCooldown > 0}
-                  onPress={handleSendEmailCode}
-                  style={[styles.sendCodeBtn, { borderColor: c.border, backgroundColor: c.surfaceSecondary }, (globalLocked || sendingEmailCode || emailCooldown > 0) && { opacity: 0.5 }]}
-                >
-                  <Text style={{ color: c.primary, fontSize: 13, fontWeight: '600' }}>
-                    {sendingEmailCode ? '发送中...' : emailCooldown > 0 ? `${emailCooldown}s 后重试` : '获取验证码'}
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            </>
-          )}
-          {!!emailError && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginBottom: 12 }}>{emailError}</Text>}
-          {!!emailMessage && <Text accessibilityLiveRegion="polite" style={{ color: c.primary, marginBottom: 12 }}>{emailMessage}</Text>}
+        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>登录与安全</Text>
+        <View style={[styles.groupCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
           <TouchableOpacity
             accessibilityRole="button"
-            disabled={globalLocked || sendingEmailCode || !policy || strictUnconfigured}
-            onPress={handleConfirmChangeEmail}
-            style={[styles.deleteBtn, { backgroundColor: c.primary, opacity: (globalLocked || sendingEmailCode || !policy || strictUnconfigured) ? 0.5 : 1 }]}
+            accessibilityLabel="更换邮箱"
+            activeOpacity={0.7}
+            onPress={() => { setEmailError(''); setEmailMessage(''); setActiveSheet('email'); }}
+            style={styles.menuRow}
           >
-            {emailBusy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>确认更换</Text>}
+            <View style={[styles.profileIcon, { backgroundColor: c.primaryLight }]}>
+              <Ionicons name="mail-outline" size={20} color={c.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>更换邮箱</Text>
+              <Text style={{ color: c.textSecondary, fontSize: 12, marginTop: 2 }}>
+                {user?.email || '修改登录邮箱地址'}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.textTertiary} />
           </TouchableOpacity>
-        </View>
 
-        <Text style={[styles.sectionTitle, { color: c.textSecondary }]}>修改密码</Text>
-        <View style={[styles.dangerCard, { backgroundColor: c.cardBg, borderColor: c.borderLight, marginBottom: 20 }]}>
-          <View style={styles.cardTitleRow}>
-            <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20, flex: 1 }}>修改后，需要在所有设备上重新登录。</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={showPasswords ? '隐藏密码' : '显示密码'}
-              onPress={() => setShowPasswords(v => !v)}
-              style={styles.eyeToggle}
-            >
-              <Ionicons name={showPasswords ? 'eye-off-outline' : 'eye-outline'} size={18} color={c.textSecondary} />
-              <Text style={{ color: c.textSecondary, fontSize: 12 }}>{showPasswords ? '隐藏' : '显示'}</Text>
-            </TouchableOpacity>
-          </View>
-          {[{ label: '当前密码', value: oldPassword, change: setOldPassword }, { label: '新密码（至少 8 位）', value: newPassword, change: setNewPassword }, { label: '再次输入新密码', value: repeatPassword, change: setRepeatPassword }].map((field, index) => <View key={field.label}>
-            <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>{field.label}</Text>
-            <TextInput testID={`account-password-${index}`} accessibilityLabel={field.label} value={field.value} onChangeText={field.change} secureTextEntry={!showPasswords} autoCapitalize="none" autoCorrect={false} textContentType={index === 0 ? 'password' : 'newPassword'} editable={!globalLocked} style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]} />
-          </View>)}
-          {!!passwordMessage && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginBottom: 12 }}>{passwordMessage}</Text>}
-          <TouchableOpacity accessibilityRole="button" disabled={globalLocked} onPress={changePassword} style={[styles.deleteBtn, { backgroundColor: c.primary }]}>{changing ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>更新密码</Text>}</TouchableOpacity>
+          <View style={[styles.rowDivider, { backgroundColor: c.borderLight }]} />
+
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="修改密码"
+            activeOpacity={0.7}
+            onPress={() => { setPasswordMessage(''); setActiveSheet('password'); }}
+            style={styles.menuRow}
+          >
+            <View style={[styles.profileIcon, { backgroundColor: c.primaryLight }]}>
+              <Ionicons name="key-outline" size={20} color={c.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>修改密码</Text>
+              <Text style={{ color: c.textSecondary, fontSize: 12, marginTop: 2 }}>
+                修改后需在所有设备重新登录
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.textTertiary} />
+          </TouchableOpacity>
         </View>
 
         {/* 删除账号区域 */}
@@ -460,6 +377,154 @@ export default function AccountSecurityScreen({ onLogout }: Props) {
           )}
         </View>
       </ScrollView>
+
+      {/* 独立子层：更换邮箱 / 修改密码 */}
+      <Modal
+        visible={activeSheet !== null}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={closeSheet}
+      >
+        <KeyboardAvoidingView
+          style={[styles.container, { backgroundColor: c.background }]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={[styles.sheetHeader, { backgroundColor: c.surface, borderBottomColor: c.borderLight }]}>
+            <Text style={[styles.sheetTitle, { color: c.text }]}>
+              {activeSheet === 'email' ? '更换邮箱' : '修改密码'}
+            </Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="关闭"
+              onPress={closeSheet}
+              style={[styles.sheetCloseBtn, { backgroundColor: c.surfaceSecondary }]}
+            >
+              <Ionicons name="close" size={18} color={c.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 32 }]}>
+            {activeSheet === 'email' && (
+              <View style={[styles.dangerCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
+                <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 14 }}>
+                  当前登录邮箱：{user?.email || '未设置'}。验证当前密码后可更换为新的邮箱地址。
+                </Text>
+                {strictUnconfigured && (
+                  <View style={{ backgroundColor: c.surfaceSecondary, borderColor: c.border, borderWidth: 1, borderRadius: UI.radius.field, padding: 12, marginBottom: 14 }}>
+                    <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20 }}>
+                      当前服务要求邮箱验证，但尚未配置邮件发送（SMTP），暂无法更换邮箱，请联系管理员。
+                    </Text>
+                  </View>
+                )}
+                {policyError && (
+                  <View style={{ marginBottom: 14 }}>
+                    <Text style={{ color: c.textSecondary, fontSize: 13 }}>无法读取邮箱验证设置。</Text>
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      onPress={() => { setPolicyError(false); setPolicyAttempt(v => v + 1); }}
+                      style={{ minHeight: 36, justifyContent: 'center' }}
+                    >
+                      <Text style={{ color: c.primary, fontSize: 13, fontWeight: '600' }}>重试读取设置</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>验证当前密码</Text>
+                <TextInput
+                  accessibilityLabel="验证当前密码"
+                  placeholder="请输入当前密码"
+                  placeholderTextColor={c.textTertiary}
+                  value={emailPassword}
+                  onChangeText={setEmailPassword}
+                  secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="password"
+                  editable={!globalLocked}
+                  style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+                />
+                <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>新邮箱</Text>
+                <TextInput
+                  accessibilityLabel="新邮箱"
+                  placeholder="请输入新邮箱"
+                  placeholderTextColor={c.textTertiary}
+                  value={newEmail}
+                  onChangeText={setNewEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="emailAddress"
+                  editable={!globalLocked}
+                  style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+                />
+                {emailCodeEnabled && emailVerificationRequired && (
+                  <>
+                    <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>邮箱验证码</Text>
+                    <View style={styles.emailCodeRow}>
+                      <TextInput
+                        accessibilityLabel="邮箱验证码"
+                        placeholder="请输入 6 位验证码"
+                        placeholderTextColor={c.textTertiary}
+                        value={emailCode}
+                        onChangeText={setEmailCode}
+                        keyboardType="number-pad"
+                        maxLength={6}
+                        textContentType="oneTimeCode"
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        editable={!globalLocked}
+                        style={[styles.passwordInput, { flex: 1, marginBottom: 0, minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]}
+                      />
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        disabled={globalLocked || sendingEmailCode || emailCooldown > 0}
+                        onPress={handleSendEmailCode}
+                        style={[styles.sendCodeBtn, { borderColor: c.border, backgroundColor: c.surfaceSecondary }, (globalLocked || sendingEmailCode || emailCooldown > 0) && { opacity: 0.5 }]}
+                      >
+                        <Text style={{ color: c.primary, fontSize: 13, fontWeight: '600' }}>
+                          {sendingEmailCode ? '发送中...' : emailCooldown > 0 ? `${emailCooldown}s 后重试` : '获取验证码'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  </>
+                )}
+                {!!emailError && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginBottom: 12 }}>{emailError}</Text>}
+                {!!emailMessage && <Text accessibilityLiveRegion="polite" style={{ color: c.primary, marginBottom: 12 }}>{emailMessage}</Text>}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={globalLocked || sendingEmailCode || !policy || strictUnconfigured}
+                  onPress={handleConfirmChangeEmail}
+                  style={[styles.deleteBtn, { backgroundColor: c.primary, opacity: (globalLocked || sendingEmailCode || !policy || strictUnconfigured) ? 0.5 : 1 }]}
+                >
+                  {emailBusy ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>确认更换</Text>}
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {activeSheet === 'password' && (
+              <View style={[styles.dangerCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
+                <View style={styles.cardTitleRow}>
+                  <Text style={{ color: c.textSecondary, fontSize: 13, lineHeight: 20, flex: 1 }}>修改后，需要在所有设备上重新登录。</Text>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={showPasswords ? '隐藏密码' : '显示密码'}
+                    onPress={() => setShowPasswords(v => !v)}
+                    style={styles.eyeToggle}
+                  >
+                    <Ionicons name={showPasswords ? 'eye-off-outline' : 'eye-outline'} size={18} color={c.textSecondary} />
+                    <Text style={{ color: c.textSecondary, fontSize: 12 }}>{showPasswords ? '隐藏' : '显示'}</Text>
+                  </TouchableOpacity>
+                </View>
+                {[{ label: '当前密码', value: oldPassword, change: setOldPassword }, { label: '新密码（至少 8 位）', value: newPassword, change: setNewPassword }, { label: '再次输入新密码', value: repeatPassword, change: setRepeatPassword }].map((field, index) => <View key={field.label}>
+                  <Text style={{ color: c.text, fontSize: 14, fontWeight: '500', marginBottom: 6 }}>{field.label}</Text>
+                  <TextInput testID={`account-password-${index}`} accessibilityLabel={field.label} value={field.value} onChangeText={field.change} secureTextEntry={!showPasswords} autoCapitalize="none" autoCorrect={false} textContentType={index === 0 ? 'password' : 'newPassword'} editable={!globalLocked} style={[styles.passwordInput, { minHeight: UI.touch, color: c.text, borderColor: c.border, backgroundColor: c.surfaceSecondary }]} />
+                </View>)}
+                {!!passwordMessage && <Text accessibilityLiveRegion="polite" style={{ color: c.danger, marginBottom: 12 }}>{passwordMessage}</Text>}
+                <TouchableOpacity accessibilityRole="button" disabled={globalLocked} onPress={changePassword} style={[styles.deleteBtn, { backgroundColor: c.primary }]}>{changing ? <ActivityIndicator color="#fff" /> : <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>更新密码</Text>}</TouchableOpacity>
+              </View>
+            )}
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -471,6 +536,23 @@ const styles = StyleSheet.create({
   profileRowCard: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     borderRadius: UI.radius.card, borderWidth: 1, padding: 16, marginBottom: 16,
+  },
+  groupCard: {
+    borderRadius: UI.radius.card, borderWidth: 1, overflow: 'hidden', marginBottom: 20,
+  },
+  menuRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 12,
+    paddingHorizontal: 16, paddingVertical: 14, minHeight: UI.touch,
+  },
+  rowDivider: { height: 0.5, marginHorizontal: 16 },
+  sheetHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 18, paddingVertical: 14, borderBottomWidth: 0.5,
+  },
+  sheetTitle: { fontSize: 17, fontWeight: '600' },
+  sheetCloseBtn: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: 'center', justifyContent: 'center',
   },
   profileIcon: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },

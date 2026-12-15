@@ -14,6 +14,39 @@ export default function ThemeSettingsScreen() {
   return (
     <View style={[styles.container, { backgroundColor: c.background }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 24 }]}>
+        {/* 实时主题效果预览 */}
+        <View style={[styles.livePreviewWrap, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
+          <View style={[styles.livePreviewHeader, { backgroundColor: c.headerBg, borderBottomColor: c.borderLight }]}>
+            <Text style={[styles.livePreviewBrand, { color: c.text }]}>BBTalk · 效果预览</Text>
+            <View style={[styles.livePreviewBadge, { backgroundColor: c.primaryLight }]}>
+              <Text style={[styles.livePreviewBadgeText, { color: c.primary }]}>{theme.name}</Text>
+            </View>
+          </View>
+          <View style={[styles.livePreviewBody, { backgroundColor: c.background }]}>
+            <View style={[styles.livePreviewCard, { backgroundColor: c.cardBg, borderColor: c.borderLight }]}>
+              <Text style={[styles.livePreviewText, { color: c.text }]}>
+                今天傍晚的风很温柔，随手记下这一刻的想法。
+              </Text>
+              <View style={styles.livePreviewTags}>
+                <View style={[styles.livePreviewTag, { backgroundColor: c.primaryLight }]}>
+                  <View style={[styles.livePreviewDot, { backgroundColor: c.primary }]} />
+                  <Text style={[styles.livePreviewTagText, { color: c.primary }]}>日常碎片</Text>
+                </View>
+                <View style={[styles.livePreviewTag, { backgroundColor: c.surfaceSecondary }]}>
+                  <View style={[styles.livePreviewDot, { backgroundColor: c.accent }]} />
+                  <Text style={[styles.livePreviewTagText, { color: c.textSecondary }]}>灵感</Text>
+                </View>
+              </View>
+              <View style={styles.livePreviewFooter}>
+                <Text style={[styles.livePreviewTime, { color: c.textTertiary }]}>刚刚 · 仅自己可见</Text>
+                <View style={[styles.livePreviewFab, { backgroundColor: c.primary }]}>
+                  <Ionicons name="add" size={16} color="#fff" />
+                </View>
+              </View>
+            </View>
+          </View>
+        </View>
+
         <Text style={[styles.hint, { color: c.textSecondary }]}>选择你喜欢的主题风格</Text>
         <TouchableOpacity
           accessibilityRole="radio"
@@ -96,4 +129,22 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: '600', marginBottom: 6 },
   colorRow: { flexDirection: 'row', gap: 6 },
   colorDot: { width: 18, height: 18, borderRadius: 9, borderWidth: 1 },
+  livePreviewWrap: { borderRadius: UI.radius.card, borderWidth: 1, overflow: 'hidden', marginBottom: 16 },
+  livePreviewHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 0.5,
+  },
+  livePreviewBrand: { fontSize: 13, fontWeight: '600' },
+  livePreviewBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: UI.radius.pill },
+  livePreviewBadgeText: { fontSize: 11, fontWeight: '600' },
+  livePreviewBody: { padding: 12 },
+  livePreviewCard: { borderRadius: 14, borderWidth: 1, padding: 14, gap: 10 },
+  livePreviewText: { fontSize: 14, lineHeight: 21 },
+  livePreviewTags: { flexDirection: 'row', gap: 8 },
+  livePreviewTag: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9, paddingVertical: 4, borderRadius: UI.radius.pill },
+  livePreviewDot: { width: 6, height: 6, borderRadius: 3 },
+  livePreviewTagText: { fontSize: 11, fontWeight: '500' },
+  livePreviewFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 2 },
+  livePreviewTime: { fontSize: 11 },
+  livePreviewFab: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
 });

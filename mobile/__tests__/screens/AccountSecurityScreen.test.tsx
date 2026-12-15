@@ -2,6 +2,7 @@ jest.mock('@react-navigation/elements', () => ({ useHeaderHeight: () => 88 }));
 jest.mock('react-native', () => ({
   View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', ScrollView: 'ScrollView',
   TextInput: 'TextInput', ActivityIndicator: 'ActivityIndicator', KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Modal: 'Modal',
   StyleSheet: { create: (value: unknown) => value }, Platform: { OS: 'ios' },
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
@@ -84,8 +85,10 @@ const button = (label: string) => tree.root.findAllByType('TouchableOpacity').fi
   node.props.accessibilityLabel === label || node.findAllByType('Text').some((text: any) => childText(text.props.children) === label));
 async function press(label: string) { await act(async () => button(label).props.onPress()); }
 function passwords(old = 'old password', next = 'new password', repeat = next) {
+  if (!input('当前密码')) act(() => button('修改密码').props.onPress());
   type('当前密码', old); type('新密码（至少 8 位）', next); type('再次输入新密码', repeat);
 }
+async function openEmail() { await press('更换邮箱'); }
 async function openDelete() { await press('删除账号'); act(() => (xConfirm as jest.Mock).mock.calls.at(-1)[2]()); }
 function pending(api: jest.Mock) {
   let resolve!: (value?: any) => void; let reject!: (error: unknown) => void;
@@ -113,24 +116,23 @@ afterEach(() => {
   act(() => tree?.unmount()); tree = undefined;
 });
 
-it('shows account email details and opens profile editing', async () => {
+it('shows account email in change-email row without duplicate profile edit link', async () => {
   await mount();
   expect(JSON.stringify(tree.toJSON())).toContain('alice@example.com');
   expect(JSON.stringify(tree.toJSON())).not.toContain('u_alice');
-  await press('编辑账号信息');
-  expect(mockNavigate).toHaveBeenCalledWith('ProfileEdit');
+  expect(button('编辑账号信息')).toBeUndefined();
 });
 
-it('refreshes display_name and email on screen focus after returning from ProfileEdit', async () => {
+it('refreshes email on screen focus after returning', async () => {
   await mount();
-  expect(JSON.stringify(tree.toJSON())).toContain('Alice');
-  (getCurrentUser as jest.Mock).mockReturnValue({ id: 1, username: 'u_alice', display_name: 'Alice Renamed', email: 'alice@example.com' });
+  expect(JSON.stringify(tree.toJSON())).toContain('alice@example.com');
+  (getCurrentUser as jest.Mock).mockReturnValue({ id: 1, username: 'u_alice', display_name: 'Alice Renamed', email: 'alice.updated@example.com' });
   const focusState = require('@react-navigation/native').__focusState;
   await act(async () => { focusState.lastCb(); });
-  expect(JSON.stringify(tree.toJSON())).toContain('Alice Renamed');
+  expect(JSON.stringify(tree.toJSON())).toContain('alice.updated@example.com');
 });
 
-it('shows email directly without duplicate subtitle when display_name is missing', async () => {
+it('shows email cleanly even when display_name is missing', async () => {
   (getCurrentUser as jest.Mock).mockReturnValue({ id: 1, username: 'u_alice', email: 'alice@example.com' });
   await mount();
   const rendered = JSON.stringify(tree.toJSON());
@@ -143,6 +145,7 @@ describe('change email flows', () => {
   it('changes email in verified SMTP mode with send-code countdown, retry_after, and updates cached user', async () => {
     jest.useFakeTimers();
     await mount();
+    await openEmail();
 
     // Missing password or email blocks send code
     await press('获取验证码');
@@ -187,6 +190,7 @@ describe('change email flows', () => {
   it('changes email directly with current password in no-SMTP self-hosted mode', async () => {
     policyReq.mockResolvedValueOnce(noSmtpPolicy);
     await mount();
+    await openEmail();
     expect(input('邮箱验证码')).toBeUndefined();
     expect(button('获取验证码')).toBeUndefined();
 
@@ -208,6 +212,7 @@ describe('change email flows', () => {
   it('displays SMTP notice and disables email change in strict-unconfigured mode', async () => {
     policyReq.mockResolvedValueOnce(strictUnconfiguredPolicy);
     await mount();
+    await openEmail();
     expect(JSON.stringify(tree.toJSON())).toContain('尚未配置邮件发送（SMTP）');
     expect(button('确认更换').props.disabled).toBe(true);
     await press('确认更换');
@@ -217,6 +222,7 @@ describe('change email flows', () => {
   it('allows retrying when loading email policy fails', async () => {
     policyReq.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(verifiedPolicy);
     await mount();
+    await openEmail();
     expect(JSON.stringify(tree.toJSON())).toContain('无法读取邮箱验证设置');
     await press('重试读取设置');
     expect(policyReq).toHaveBeenCalledTimes(2);
@@ -225,6 +231,7 @@ describe('change email flows', () => {
 
   it('does not update cached user if the session changes while confirmChangeEmail is in flight', async () => {
     await mount();
+    await openEmail();
     const request = pending(confirmChangeEmail);
     type('验证当前密码', 'pw');
     type('新邮箱', 'new@example.com');
@@ -284,7 +291,7 @@ it('deletes once, logs out and cleans drafts belonging to the captured account',
   const scope = getSession().scope; const request = pending(deletion); await mount(); await openDelete(); type('输入密码', ' password ');
   const handler = button('确认删除').props.onPress; act(() => { void handler(); void handler(); });
   expect(deletion).toHaveBeenCalledTimes(1); expect(deletion).toHaveBeenCalledWith(' password ');
-  expect(button('更新密码').props.disabled).toBe(true); expect(button('取消').props.disabled).toBe(true);
+  expect(button('取消').props.disabled).toBe(true); expect(input('输入密码').props.editable).toBe(false);
   await act(async () => request.resolve()); expect(logout).toHaveBeenCalledTimes(1); expect(onLogout).toHaveBeenCalledTimes(1);
   expect(removeAccountDrafts).toHaveBeenCalledWith(scope); expect(input('输入密码')).toBeUndefined();
 });
@@ -312,7 +319,7 @@ it('does not sign out the new account when an old password change completes', as
   const request = pending(change); await mount(); passwords(); act(() => { void button('更新密码').props.onPress(); });
   act(() => setSession('https://server.example', 'bob')); await act(async () => request.resolve());
   expect(logout).not.toHaveBeenCalled(); expect(onLogout).not.toHaveBeenCalled(); expect(xAlert).not.toHaveBeenCalled();
-  expect(getSession().scope).toContain('bob'); expect(input('当前密码').props.value).toBe('');
+  expect(getSession().scope).toContain('bob'); expect(input('当前密码')).toBeUndefined();
 });
 
 it('cleans only old-account drafts when server deletion succeeds after an account switch', async () => {
@@ -344,7 +351,7 @@ it('does not show a late delete error to the new account', async () => {
   act(() => { void button('确认删除').props.onPress(); }); act(() => setSession('https://server.example', 'bob'));
   await act(async () => request.reject(new Error('old deletion error')));
   expect(xAlert).not.toHaveBeenCalled(); expect(removeAccountDrafts).not.toHaveBeenCalled();
-  expect(input('输入密码')).toBeUndefined(); expect(button('更新密码').props.disabled).toBe(false);
+  expect(input('输入密码')).toBeUndefined(); expect(button('删除账号').props.disabled).toBe(false);
 });
 
 it('does not show stale cleanup warnings to the new account', async () => {

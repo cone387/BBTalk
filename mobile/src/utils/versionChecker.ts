@@ -46,6 +46,7 @@ async function checkOTAUpdate(): Promise<UpdateStatus> {
   try {
     const Updates = await import('expo-updates');
     if (!Updates.isEnabled) return 'unavailable';
+    if ('channel' in Updates && !Updates.channel) return 'unavailable';
     const update = await Updates.checkForUpdateAsync();
     if (update.isAvailable) {
       await Updates.fetchUpdateAsync();
@@ -58,7 +59,11 @@ async function checkOTAUpdate(): Promise<UpdateStatus> {
       );
       return 'updated';
     }
-  } catch (e) {
+  } catch (e: any) {
+    const msg = String(e?.message || '').toLowerCase();
+    if (msg.includes('channel') || msg.includes('not configured') || msg.includes('no update') || msg.includes('embedded')) {
+      return 'unavailable';
+    }
     console.warn('[VersionChecker] OTA 检查失败:', e);
     return 'error';
   }
@@ -72,10 +77,19 @@ async function checkStoreUpdate(): Promise<{ status: UpdateStatus; version?: str
 
   if (Platform.OS === 'ios') {
     try {
-      const response = await fetch(`https://itunes.apple.com/lookup?bundleId=${bundleId}`);
-      if (!response.ok) return { status: 'error' };
-      const data = await response.json();
-      if (data.resultCount > 0) {
+      const lookup = async (url: string) => {
+        const response = await fetch(url);
+        if (!response.ok) return { ok: false as const, data: null };
+        return { ok: true as const, data: await response.json() };
+      };
+      let res = await lookup(`https://itunes.apple.com/lookup?bundleId=${bundleId}`);
+      if (!res.ok) return { status: 'error' };
+      if (!res.data?.resultCount) {
+        const cnRes = await lookup(`https://itunes.apple.com/cn/lookup?bundleId=${bundleId}`).catch(() => ({ ok: false as const, data: null }));
+        if (cnRes.ok && cnRes.data?.resultCount) res = cnRes;
+      }
+      const data = res.data;
+      if (data?.resultCount > 0) {
         const storeVersion = data.results[0].version;
         const storeUrl = data.results[0].trackViewUrl;
         if (compareVersions(storeVersion, currentVersion) > 0) {

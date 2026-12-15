@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, Image,
   StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
-  ScrollView, Modal, Linking,
+  ScrollView, Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,9 +18,11 @@ import { login, loginWithCode, sendEmailCode, register } from '../services/auth'
 import { getApiBaseUrl, setApiBaseUrl, DEFAULT_URL } from '../config';
 import { useTheme } from '../theme/ThemeContext';
 import { xAlert } from '../utils/crossAlert';
+import PrivacyPolicyModal from '../components/PrivacyPolicyModal';
 
 const SERVERS_KEY = 'bbtalk_servers';
 const LAST_EMAIL_KEY = 'bbtalk_last_login_email';
+const PRIVACY_AGREED_KEY = 'bbtalk_privacy_agreed';
 
 interface ServerItem { label: string; url: string; }
 
@@ -48,6 +50,8 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [displayName, setDisplayName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [agreedPrivacy, setAgreedPrivacy] = useState(false);
+  const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useCountdown();
   const [codeNotice, setCodeNotice] = useState('');
@@ -73,9 +77,10 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
 
   useEffect(() => {
     (async () => {
-      const [saved, savedEmail] = await Promise.all([
+      const [saved, savedEmail, savedPrivacy] = await Promise.all([
         AsyncStorage.getItem(SERVERS_KEY),
         AsyncStorage.getItem(LAST_EMAIL_KEY),
+        AsyncStorage.getItem(PRIVACY_AGREED_KEY),
       ]);
       if (!aliveRef.current) return;
       if (saved) {
@@ -85,6 +90,9 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
       }
       if (savedEmail) {
         setEmail(prev => prev || savedEmail);
+      }
+      if (savedPrivacy === 'true') {
+        setAgreedPrivacy(true);
       }
       const current = getApiBaseUrl();
       selectedServerRef.current = current;
@@ -212,6 +220,10 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
 
   const handleSubmit = async () => {
     if (loadingRef.current || sendingCodeRef.current) return;
+    if (!agreedPrivacy) {
+      xAlert('请先同意隐私政策', '请勾选并阅读《隐私政策》后再继续');
+      return;
+    }
     const normalizedEmail = email.trim().toLowerCase();
     const trimmedCode = code.trim();
 
@@ -248,6 +260,7 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
       if (!aliveRef.current || selectedServerRef.current !== requestServer || submitTokenRef.current !== requestToken) return;
       if (result.success) {
         void AsyncStorage.setItem(LAST_EMAIL_KEY, normalizedEmail).catch(() => {});
+        void AsyncStorage.setItem(PRIVACY_AGREED_KEY, 'true').catch(() => {});
         onLoginSuccess();
       }
       else xAlert(isLogin ? '登录失败' : '注册失败', result.error || '请重试');
@@ -482,12 +495,34 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
               <Text style={{ color: c.primary }}>忘记密码？</Text>
             </TouchableOpacity>
           )}
-          <Text style={[styles.privacyText, { color: c.textTertiary }]}>
-            {isLogin ? '登录即表示同意 ' : '注册即表示同意 '}
-            <Text style={[styles.privacyLink, { color: c.primary }]} onPress={() => Linking.openURL(`${getApiBaseUrl()}/privacy-policy/`)}>
-              隐私政策
+          <View style={styles.privacyRow}>
+            <TouchableOpacity
+              accessibilityRole="checkbox"
+              accessibilityLabel="同意隐私政策"
+              accessibilityState={{ checked: agreedPrivacy }}
+              onPress={() => setAgreedPrivacy(prev => !prev)}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              style={[
+                styles.checkbox,
+                {
+                  borderColor: agreedPrivacy ? c.primary : c.border,
+                  backgroundColor: agreedPrivacy ? c.primary : 'transparent',
+                },
+              ]}
+            >
+              {agreedPrivacy && <Ionicons name="checkmark" size={13} color="#fff" />}
+            </TouchableOpacity>
+            <Text style={[styles.privacyText, { color: c.textTertiary }]}>
+              <Text onPress={() => setAgreedPrivacy(prev => !prev)}>我已阅读并同意 </Text>
+              <Text
+                accessibilityRole="link"
+                style={[styles.privacyLink, { color: c.primary }]}
+                onPress={() => setShowPrivacyPolicy(true)}
+              >
+                《隐私政策》
+              </Text>
             </Text>
-          </Text>
+          </View>
 
           <View style={styles.divider}><View style={[styles.dividerLine, { backgroundColor: c.border }]} /><Text style={[styles.dividerText, { color: c.textTertiary }]}>{isLogin ? '新用户？' : '已有账户？'}</Text><View style={[styles.dividerLine, { backgroundColor: c.border }]} /></View>
 
@@ -572,6 +607,14 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
         </TouchableOpacity>
         </KeyboardAvoidingView>
       </Modal>
+      <PrivacyPolicyModal
+        visible={showPrivacyPolicy}
+        onClose={() => setShowPrivacyPolicy(false)}
+        onAgree={() => {
+          setAgreedPrivacy(true);
+          void AsyncStorage.setItem(PRIVACY_AGREED_KEY, 'true').catch(() => {});
+        }}
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -632,8 +675,10 @@ const styles = StyleSheet.create({
   switchBtn: { borderWidth: 1, borderRadius: 12, height: 48, justifyContent: 'center', alignItems: 'center' },
   switchText: { fontSize: 15, fontWeight: '500' },
   footer: { textAlign: 'center', fontSize: 12, marginTop: 20 },
-  privacyText: { textAlign: 'center', fontSize: 12, marginTop: 12 },
-  privacyLink: { textDecorationLine: 'underline' },
+  privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
+  checkbox: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  privacyText: { fontSize: 12.5, lineHeight: 18 },
+  privacyLink: { fontWeight: '500' },
   // 服务器选择弹窗
   modalOverlay: { flex: 1, justifyContent: 'flex-end' },
   modalSheet: { borderTopLeftRadius: UI.radius.sheet, borderTopRightRadius: UI.radius.sheet, padding: 20, maxWidth: 560, width: '100%', alignSelf: 'center' },

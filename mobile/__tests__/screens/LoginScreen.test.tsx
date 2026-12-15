@@ -86,7 +86,13 @@ const serverRowsWithUrl = (url: string) => {
     .filter((node: any) => node.findAllByType('Text').some((text: any) => text.props.children === url));
   return matches.filter((node: any) => !matches.some((other: any) => other !== node && node.findAllByType('TouchableOpacity').includes(other)));
 };
-function savedServers(list: unknown[]) { (AsyncStorage.getItem as jest.Mock).mockResolvedValue(JSON.stringify(list)); }
+function savedServers(list: unknown[]) {
+  (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) => {
+    if (key === 'bbtalk_servers') return JSON.stringify(list);
+    if (key === 'bbtalk_privacy_agreed') return 'true';
+    return null;
+  });
+}
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -96,7 +102,9 @@ beforeEach(() => {
   loginWithCodeMock.mockReset().mockResolvedValue({ success: true });
   sendEmailCodeMock.mockReset().mockResolvedValue({ success: true, message: '验证码已发送，请查收邮件', cooldownSeconds: 60 });
   registerMock.mockReset().mockResolvedValue({ success: true });
-  (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
+  (AsyncStorage.getItem as jest.Mock).mockImplementation(async (key: string) =>
+    key === 'bbtalk_privacy_agreed' ? 'true' : null
+  );
   (AsyncStorage.setItem as jest.Mock).mockResolvedValue(undefined);
   mockConfig.base = DEFAULT;
   mockConfig.setBase.mockReset().mockImplementation(async (url: string) => { mockConfig.base = url; });
@@ -400,11 +408,24 @@ it('reveals and hides the password', async () => {
   expect(input('密码').props.secureTextEntry).toBe(true);
 });
 
-it('opens the privacy policy when registering', async () => {
+it('requires checking privacy policy and opens it natively in-app without Linking', async () => {
+  (AsyncStorage.getItem as jest.Mock).mockResolvedValue(null);
   await mount();
-  await press('创建新账户');
-  await act(async () => tree.root.findAllByType('Text').find((t: any) => t.props.children === '隐私政策').props.onPress());
-  expect(Linking.openURL).toHaveBeenCalledWith(`${DEFAULT}/privacy-policy/`);
+  type('邮箱', 'alice@example.com');
+  type('密码', 'secret');
+  await press('登录  →');
+  expect(loginMock).not.toHaveBeenCalled();
+  expect(xAlert).toHaveBeenCalledWith('请先同意隐私政策', expect.any(String));
+
+  await act(async () => tree.root.findAllByType('Text').find((t: any) => t.props.children === '《隐私政策》').props.onPress());
+  const privacyModal = tree.root.findAllByType('Modal')[1];
+  expect(privacyModal.props.visible).toBe(true);
+  expect(Linking.openURL).not.toHaveBeenCalled();
+
+  await press('已阅读并同意');
+  expect(tree.root.findAllByType('Modal')[1].props.visible).toBe(false);
+  await press('登录  →');
+  expect(loginMock).toHaveBeenCalledWith('alice@example.com', 'secret');
 });
 
 it('toggles the advanced panel and reflects the active server after switching', async () => {

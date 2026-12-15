@@ -8,6 +8,7 @@ import { xAlert } from '../utils/crossAlert';
 import { checkForUpdates } from '../utils/versionChecker';
 import { getApiBaseUrl } from '../config';
 import Constants from 'expo-constants';
+import PrivacyPolicyModal from '../components/PrivacyPolicyModal';
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();
@@ -16,6 +17,7 @@ export default function AboutScreen() {
   const version = Constants.expoConfig?.version || '1.1.0';
   const buildNumber = Constants.platform?.ios?.buildNumber || Constants.expoConfig?.ios?.buildNumber || '1';
   const [checking, setChecking] = useState(false);
+  const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
 
   const handleCheckUpdate = async () => {
     if (checking) return;
@@ -24,7 +26,7 @@ export default function AboutScreen() {
       const result = await checkForUpdates(true);
       if (result === 'current') xAlert('检查完成', '当前已是最新版本');
       else if (result === 'error') xAlert('检查失败', '暂时无法获取版本信息，请检查网络后重试');
-      else if (result === 'unavailable') xAlert('暂时无法检查版本', '此版本无法自动确认商店更新，请前往应用下载渠道查看。');
+      else if (result === 'unavailable') xAlert('当前已是最新', '当前为 TestFlight 测试版或暂未上架商店，请通过 TestFlight 查看更新。');
     } catch {
       xAlert('检查失败', '暂时无法获取版本信息，请稍后重试');
     } finally {
@@ -53,7 +55,7 @@ export default function AboutScreen() {
       icon: 'shield-checkmark',
       title: '隐私政策',
       subtitle: '查看数据收集与使用说明',
-      onPress: () => Linking.openURL(`${getApiBaseUrl()}/privacy-policy/`).catch(() => xAlert('无法打开隐私政策', '请检查网络后重试')),
+      onPress: () => setShowPrivacyPolicy(true),
     },
     {
       key: 'support',
@@ -110,6 +112,7 @@ export default function AboutScreen() {
       <Text style={[styles.copyright, { color: c.textTertiary }]}>
         © 2024-2026 BBTalk{'\n'}Made with ❤️
       </Text>
+      <PrivacyPolicyModal visible={showPrivacyPolicy} onClose={() => setShowPrivacyPolicy(false)} />
     </ScrollView>
   );
 }

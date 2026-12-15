@@ -1,6 +1,7 @@
 jest.mock('react-native', () => ({
   __esModule: true,
   View: 'View', Text: 'Text', ScrollView: 'ScrollView', TouchableOpacity: 'TouchableOpacity', Image: 'Image',
+  Modal: 'Modal',
   Linking: { openURL: jest.fn(async () => undefined) },
   ActivityIndicator: 'ActivityIndicator',
   StyleSheet: { create: (value: unknown) => value },
@@ -65,7 +66,7 @@ describe('AboutScreen update check', () => {
   it.each([
     ['current', '检查完成', '当前已是最新版本'],
     ['error', '检查失败', '暂时无法获取版本信息，请检查网络后重试'],
-    ['unavailable', '暂时无法检查版本', '此版本无法自动确认商店更新，请前往应用下载渠道查看。'],
+    ['unavailable', '当前已是最新', '当前为 TestFlight 测试版或暂未上架商店，请通过 TestFlight 查看更新。'],
   ])('reports %s results', async (result, title, message) => {
     (checkForUpdates as jest.Mock).mockResolvedValueOnce(result);
     await mount();
@@ -102,13 +103,14 @@ describe('AboutScreen update check', () => {
 });
 
 describe('AboutScreen external links', () => {
-  it('opens the privacy policy and support pages', async () => {
+  it('opens the privacy policy modal in-app and opens support externally', async () => {
     await mount();
     await act(async () => { void card('隐私政策').props.onPress(); });
+    expect(tree.root.findByType('Modal').props.visible).toBe(true);
+    expect(Linking.openURL).not.toHaveBeenCalled();
     await act(async () => { void card('联系支持').props.onPress(); });
-    expect(Linking.openURL).toHaveBeenCalledTimes(2);
-    expect(Linking.openURL).toHaveBeenNthCalledWith(1, 'https://api.example/privacy-policy/');
-    expect(Linking.openURL).toHaveBeenNthCalledWith(2, 'https://api.example/support/');
+    expect(Linking.openURL).toHaveBeenCalledTimes(1);
+    expect(Linking.openURL).toHaveBeenCalledWith('https://api.example/support/');
   });
 
   it('opens the github repository', async () => {

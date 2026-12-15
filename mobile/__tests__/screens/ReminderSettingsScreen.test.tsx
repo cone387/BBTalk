@@ -125,4 +125,18 @@ describe('ReminderSettingsScreen', () => {
     expect(byLabel('Text', '最少次数数值')!.props.children.join('')).toBe('4 次');
     expect(byLabel('Text', '最多次数数值')!.props.children.join('')).toBe('4 次');
   });
+
+  it('auto-saves immediately when toggling the master switch on', async () => {
+    (loadSettings as jest.Mock).mockResolvedValue({ ...baseSettings, enabled: false, receiver: null, thisDevice: false });
+    (applySettings as jest.Mock).mockResolvedValue({ ...baseSettings, enabled: true, receiver: 'dev-2', thisDevice: true });
+    await mount();
+    expect(byLabel('Switch', '记录提醒开关')!.props.value).toBe(false);
+    await act(async () => {
+      byLabel('Switch', '记录提醒开关')!.props.onValueChange(true);
+    });
+    await settle();
+    expect(applySettings).toHaveBeenCalledWith(expect.objectContaining({ enabled: true }), true);
+    expect(byLabel('Switch', '记录提醒开关')!.props.value).toBe(true);
+    expect(hasText('已开启每日提醒')).toBe(true);
+  });
 });

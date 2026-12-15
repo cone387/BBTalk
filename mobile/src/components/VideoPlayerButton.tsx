@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Platform, Pressable, View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useVideoPlayer, VideoView, type VideoThumbnail } from 'expo-video';
@@ -8,6 +8,59 @@ import { buildImageSource } from '../utils/imageSource';
 import { getSession, isCurrentSession, onSessionChange } from '../services/session';
 import { capturePrivacyPlaybackGuard, usePauseOnPrivacySuspension } from '../hooks/usePauseOnPrivacySuspension';
 import { getCachedVideoThumbnail, loadVideoThumbnail } from '../services/videoThumbnail';
+import { videoCachePath, videoStagingPath } from '../services/videoCache';
+
+async function enableVideoAudio() {
+  if (Platform.OS === 'web') return;
+  try {
+    const audio = require('expo-audio') as typeof import('expo-audio');
+    await audio.setAudioModeAsync?.({ playsInSilentMode: true, allowsRecording: false });
+  } catch {
+    /* ignore audio mode errors in tests or unsupported platforms */
+  }
+}
+
+async function downloadVideoToCache(attachment: Attachment, scope: string | null): Promise<string | null> {
+  if (Platform.OS === 'web' || !attachment.url) return null;
+  try {
+    const FileSystem = require('expo-file-system/legacy') as typeof import('expo-file-system/legacy');
+    const dest = videoCachePath(attachment, scope);
+    const existing = await FileSystem.getInfoAsync(dest);
+    if (existing.exists) return dest;
+
+    const getHeaders = () => {
+      const src = buildImageSource(attachment.url);
+      return typeof src === 'string' ? undefined : src.headers;
+    };
+
+    const attempt = async () => {
+      const staging = videoStagingPath(dest);
+      try {
+        const res = await FileSystem.downloadAsync(attachment.url, staging, { headers: getHeaders() });
+        if (res.status >= 200 && res.status < 300) {
+          await FileSystem.moveAsync({ from: staging, to: dest });
+          return { ok: true as const, status: res.status, uri: dest };
+        }
+        await FileSystem.deleteAsync(staging, { idempotent: true }).catch(() => {});
+        return { ok: false as const, status: res.status, uri: null };
+      } catch {
+        await FileSystem.deleteAsync(staging, { idempotent: true }).catch(() => {});
+        return { ok: false as const, status: 0, uri: null };
+      }
+    };
+
+    let result = await attempt();
+    if (!result.ok && (result.status === 401 || result.status === 404)) {
+      const { refreshAccessToken } = require('../services/auth') as typeof import('../services/auth');
+      if (await refreshAccessToken()) {
+        result = await attempt();
+      }
+    }
+    return result.ok ? result.uri : null;
+  } catch {
+    return null;
+  }
+}
 
 interface Props {
   attachment: Attachment;
@@ -107,42 +160,79 @@ function VideoCard({ attachment, autoPlay }: Props) {
 }
 
 function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment; onError: () => void; onClose: () => void }) {
-  const startedRef = React.useRef(false);
-  const player = useVideoPlayer(buildImageSource(attachment.url), p => {
-    const canPlay = capturePrivacyPlaybackGuard();
-    if (canPlay()) {
-      startedRef.current = true;
+  const [buffering, setBuffering] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const readyStartedRef = React.useRef(false);
+  const fallbackTriedRef = React.useRef(false);
+  const aliveRef = React.useRef(true);
+  const session = React.useRef(getSession()).current;
+  const playGuard = React.useRef(capturePrivacyPlaybackGuard()).current;
+
+  const source = useMemo(() => buildImageSource(attachment.url), [attachment.url]);
+
+  const player = useVideoPlayer(source, p => {
+    if (playGuard()) {
+      void enableVideoAudio();
       p.play();
     }
   });
   const videoViewRef = React.useRef<any>(null);
   usePauseOnPrivacySuspension(player);
+
   useEffect(() => {
-    const subscription = player.addListener('statusChange', ({ status }) => {
-      if (status === 'error') {
+    aliveRef.current = true;
+    readyStartedRef.current = false;
+
+    const startPlayback = () => {
+      if (!aliveRef.current || !playGuard()) return;
+      void enableVideoAudio();
+      try {
+        player.play();
+      } catch {
         onError();
-      } else if (status === 'readyToPlay' && !startedRef.current) {
-        const canPlay = capturePrivacyPlaybackGuard();
-        if (canPlay()) {
-          startedRef.current = true;
-          try {
-            player.play();
-          } catch {
-            onError();
-          }
+      }
+    };
+
+    const subscription = player.addListener('statusChange', ({ status }) => {
+      if (!aliveRef.current) return;
+      if (status === 'loading') {
+        setBuffering(true);
+      } else if (status === 'readyToPlay') {
+        setBuffering(false);
+        if (!readyStartedRef.current) {
+          readyStartedRef.current = true;
+          startPlayback();
+        }
+      } else if (status === 'error') {
+        setBuffering(false);
+        if (!fallbackTriedRef.current && Platform.OS !== 'web' && typeof (player as any).replaceAsync === 'function') {
+          fallbackTriedRef.current = true;
+          setDownloading(true);
+          void downloadVideoToCache(attachment, session.scope).then(async cached => {
+            if (!aliveRef.current || !isCurrentSession(session)) return;
+            setDownloading(false);
+            if (cached) {
+              readyStartedRef.current = false;
+              try {
+                await (player as any).replaceAsync({ uri: cached });
+                startPlayback();
+              } catch {
+                if (aliveRef.current) onError();
+              }
+            } else {
+              onError();
+            }
+          });
+        } else {
+          onError();
         }
       }
     });
-    const canPlay = capturePrivacyPlaybackGuard();
-    try {
-      if (canPlay()) {
-        startedRef.current = true;
-        player.play();
-      }
-    } catch {
-      onError();
-    }
+
+    startPlayback();
+
     return () => {
+      aliveRef.current = false;
       subscription.remove();
       try {
         player.pause();
@@ -150,7 +240,7 @@ function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment;
         /* useVideoPlayer also releases on unmount. */
       }
     };
-  }, [player, onError]);
+  }, [player, onError, attachment, playGuard, session]);
 
   const enterFullscreen = () => {
     try {
@@ -161,7 +251,7 @@ function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment;
   };
 
   return (
-    <View style={styles.videoWrap}>
+    <Pressable style={styles.videoWrap} onPress={e => e?.stopPropagation?.()}>
       <VideoView
         ref={videoViewRef}
         player={player}
@@ -172,6 +262,12 @@ function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment;
         nativeControls
         accessibilityLabel={`播放视频 ${attachment.originalFilename || attachment.filename || ''}`}
       />
+      {(buffering || downloading) && (
+        <View pointerEvents="none" style={styles.loadingOverlay}>
+          <ActivityIndicator size="small" color="#fff" />
+          <Text style={styles.loadingText}>{downloading ? '正在缓存视频…' : '正在缓冲…'}</Text>
+        </View>
+      )}
       <View style={styles.overlayActions}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -192,7 +288,7 @@ function ActiveVideo({ attachment, onError, onClose }: { attachment: Attachment;
           <Ionicons name="close" size={16} color="#fff" />
         </TouchableOpacity>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -249,5 +345,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.58)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  loadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  loadingText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '500',
   },
 });

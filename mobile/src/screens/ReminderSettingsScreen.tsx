@@ -115,6 +115,53 @@ export default function ReminderSettingsScreen() {
     setIsError(false);
   };
 
+  async function persistSettings(
+    target: ReminderSettings,
+    receiveHere: boolean,
+    successMsg: string,
+    fallbackEnabled: boolean,
+  ) {
+    setBusy(true);
+    setMessage('');
+    setIsError(false);
+    try {
+      const saved = await applySettings(target, receiveHere);
+      setSettings(saved);
+      setSavedEnabled(saved.enabled);
+      setStartText(timeLabel(saved.start));
+      setEndText(timeLabel(saved.end));
+      setMinimum(saved.minimum);
+      setMaximum(saved.maximum);
+      setReceive(false);
+      setMessage(successMsg);
+      setIsError(false);
+    } catch (error) {
+      setSettings(prev => (prev ? { ...prev, enabled: fallbackEnabled } : prev));
+      setReceive(false);
+      setMessage(error instanceof Error ? error.message : '保存失败，请重试');
+      setIsError(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function toggleEnabled(enabled: boolean) {
+    if (!settings || busy) return;
+    const prevEnabled = savedEnabled;
+    const start = Number.isFinite(parsedStart) ? parsedStart : settings.start;
+    const end = Number.isFinite(parsedEnd) ? parsedEnd : settings.end;
+    const nextSettings = { ...settings, enabled, start, end, minimum, maximum };
+    const receiveHere = enabled && !settings.receiver;
+    setSettings(nextSettings);
+    setReceive(receiveHere);
+    await persistSettings(
+      nextSettings,
+      receiveHere,
+      enabled ? '已开启每日提醒' : '已关闭每日提醒',
+      prevEnabled,
+    );
+  }
+
   async function save() {
     if (!settings || busy) return;
     const start = parseMinutes(startText);
@@ -132,28 +179,12 @@ export default function ReminderSettingsScreen() {
       setIsError(true);
       return;
     }
-    setBusy(true);
-    setMessage('');
-    setIsError(false);
-    try {
-      const saved = await applySettings({ ...settings, start, end, minimum, maximum }, receive);
-      setSettings(saved);
-      setSavedEnabled(saved.enabled);
-      setStartText(timeLabel(saved.start));
-      setEndText(timeLabel(saved.end));
-      setMinimum(saved.minimum);
-      setMaximum(saved.maximum);
-      setReceive(false);
-      setMessage('已保存提醒设置');
-      setIsError(false);
-    } catch (error) {
-      setSettings({ ...settings, enabled: savedEnabled });
-      setReceive(false);
-      setMessage(error instanceof Error ? error.message : '保存失败，请重试');
-      setIsError(true);
-    } finally {
-      setBusy(false);
-    }
+    await persistSettings(
+      { ...settings, start, end, minimum, maximum },
+      receive,
+      '已保存提醒设置',
+      savedEnabled,
+    );
   }
 
   const controlsDimmed = Boolean(settings && !settings.enabled);
@@ -193,10 +224,7 @@ export default function ReminderSettingsScreen() {
                 value={settings.enabled}
                 disabled={busy || deliveryBlocked}
                 onValueChange={enabled => {
-                  setSettings({ ...settings, enabled });
-                  setReceive(enabled && !settings.receiver);
-                  setMessage('');
-                  setIsError(false);
+                  void toggleEnabled(enabled);
                 }}
                 trackColor={{ false: c.border, true: c.primary }}
                 thumbColor="#fff"
@@ -212,6 +240,42 @@ export default function ReminderSettingsScreen() {
               </View>
             )}
           </View>
+
+          {!!message && (
+            <View
+              style={[
+                styles.feedbackBox,
+                {
+                  backgroundColor: c.cardBg,
+                  borderColor: isError ? c.danger : c.primary,
+                },
+              ]}
+            >
+              <Ionicons
+                name={isError ? 'alert-circle-outline' : 'checkmark-circle-outline'}
+                size={18}
+                color={isError ? c.danger : c.primary}
+              />
+              <Text
+                accessibilityLiveRegion="polite"
+                style={[styles.feedbackText, { color: isError ? c.danger : c.text }]}
+              >
+                {message}
+              </Text>
+            </View>
+          )}
+
+          {message.includes('系统设置') && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={() => {
+                void Linking.openSettings();
+              }}
+              style={[styles.secondaryBtn, { borderColor: c.primary, backgroundColor: c.cardBg }]}
+            >
+              <Text style={[styles.secondaryBtnText, { color: c.primary }]}>打开系统设置</Text>
+            </TouchableOpacity>
+          )}
 
           {/* 提醒时段卡片 */}
           <View
@@ -456,42 +520,6 @@ export default function ReminderSettingsScreen() {
             )}
           </TouchableOpacity>
         </>
-      )}
-
-      {!!message && (
-        <View
-          style={[
-            styles.feedbackBox,
-            {
-              backgroundColor: c.cardBg,
-              borderColor: isError ? c.danger : c.primary,
-            },
-          ]}
-        >
-          <Ionicons
-            name={isError ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-            size={18}
-            color={isError ? c.danger : c.primary}
-          />
-          <Text
-            accessibilityLiveRegion="polite"
-            style={[styles.feedbackText, { color: isError ? c.danger : c.text }]}
-          >
-            {message}
-          </Text>
-        </View>
-      )}
-
-      {message.includes('系统设置') && (
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => {
-            void Linking.openSettings();
-          }}
-          style={[styles.secondaryBtn, { borderColor: c.primary, backgroundColor: c.cardBg }]}
-        >
-          <Text style={[styles.secondaryBtnText, { color: c.primary }]}>打开系统设置</Text>
-        </TouchableOpacity>
       )}
 
       {isError && (

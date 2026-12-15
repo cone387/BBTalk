@@ -1,9 +1,15 @@
 jest.mock('react-native', () => ({
   __esModule: true,
   Platform: { OS: 'ios' },
+  ActivityIndicator: 'ActivityIndicator',
+  Pressable: 'Pressable',
   View: 'View',
   Text: 'Text', TouchableOpacity: 'TouchableOpacity',
-  StyleSheet: { create: (value: unknown) => value, absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } },
+  StyleSheet: {
+    create: (value: unknown) => value,
+    absoluteFill: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+    absoluteFillObject: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  },
 }));
 jest.mock('expo-image', () => ({ Image: 'Image' }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
@@ -141,5 +147,17 @@ describe('VideoPlayerButton', () => {
     await act(async () => { tree = create(<VideoPlayerButton attachment={att({ uid: 'v-auto' }) as any} autoPlay />); });
     expect(tree.root.findAllByType('VideoView')).toHaveLength(1);
     expect(player.play).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls play again when statusChange reaches readyToPlay after buffering', async () => {
+    await mount(att({ uid: 'v-ready' }));
+    await act(async () => { tree.root.findByType('TouchableOpacity').props.onPress(); });
+    expect(player.play).toHaveBeenCalledTimes(1);
+    const statusListener = player.addListener.mock.calls.at(-1)[1];
+    await act(async () => { statusListener({ status: 'loading' }); });
+    expect(tree.root.findAllByType('ActivityIndicator')).toHaveLength(1);
+    await act(async () => { statusListener({ status: 'readyToPlay' }); });
+    expect(tree.root.findAllByType('ActivityIndicator')).toHaveLength(0);
+    expect(player.play).toHaveBeenCalledTimes(2);
   });
 });

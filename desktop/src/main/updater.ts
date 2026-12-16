@@ -39,7 +39,7 @@ function failure(error: unknown) {
 }
 export function getUpdateState() { return state; }
 export async function checkForUpdate() {
-  if (state.status === 'unsupported' || downloading || ['downloaded', 'installing'].includes(state.status)) return state;
+  if (state.status === 'unsupported' || state.status === 'store' || downloading || ['downloaded', 'installing'].includes(state.status)) return state;
   if (!checking) {
     setState({ status: 'checking' });
     checking = Promise.resolve().then(() => getAutoUpdater().checkForUpdates()).catch(failure).finally(() => { checking = undefined; });
@@ -88,6 +88,10 @@ export function registerUpdater() {
   ipcMain.handle('updates:check', checkForUpdate);
   ipcMain.handle('updates:download', downloadUpdate);
   ipcMain.handle('updates:install', installUpdate);
+  if (process.windowsStore || process.mas) {
+    setState({ status: 'store', message: '当前为应用商店版本，软件更新将由应用商店自动管理。' });
+    return;
+  }
   if (!app.isPackaged || process.platform !== 'win32') {
     setState({ status: 'unsupported', message: !app.isPackaged ? '开发模式不检查更新，请使用安装版。' : '此平台请从发布页下载更新；当前自动更新支持 Windows 安装版。' });
     return;

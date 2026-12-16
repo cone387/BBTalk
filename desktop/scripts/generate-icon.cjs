@@ -28,4 +28,15 @@ const chunks = [[128, 'ic07'], [256, 'ic08'], [512, 'ic09'], [1024, 'ic10']].map
 });
 const icns = Buffer.alloc(8); icns.write('icns'); icns.writeUInt32BE(8 + chunks.reduce((sum, chunk) => sum + chunk.length, 0), 4);
 fs.writeFileSync(path.join(root, 'icon.icns'), Buffer.concat([icns, ...chunks]));
-console.log('Generated PNG, multi-resolution ICO, ICNS and tray assets from icon.svg');
+
+// Microsoft Store AppX / MSIX tile assets
+const appxDir = path.join(root, 'appx');
+fs.mkdirSync(appxDir, { recursive: true });
+fs.writeFileSync(path.join(appxDir, 'StoreLogo.png'), png(50));
+fs.writeFileSync(path.join(appxDir, 'Square44x44Logo.png'), png(44));
+fs.writeFileSync(path.join(appxDir, 'Square150x150Logo.png'), png(150));
+const innerSvg = svg.replace(/^<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
+const wideSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="310" height="150" viewBox="0 0 310 150"><g transform="translate(95 15) scale(0.234375)">${innerSvg}</g></svg>`;
+fs.writeFileSync(path.join(appxDir, 'Wide310x150Logo.png'), new Resvg(wideSvg, { fitTo: { mode: 'width', value: 310 } }).render().asPng());
+
+console.log('Generated PNG, multi-resolution ICO, ICNS, AppX tiles and tray assets from icon.svg');

@@ -711,31 +711,33 @@ export function SettingsWindow() {
                       {updateState.status === 'downloading' && (
                         <progress className="settings-progress" aria-label="更新下载进度" value={updateState.percent || 0} max={100} />
                       )}
-                      <div className="settings-update-actions">
-                        <button
-                          className="settings-update-btn"
-                          onClick={handleCheckUpdate}
-                          disabled={['checking', 'downloading', 'installing', 'unsupported'].includes(updateState.status)}
-                        >
-                          {updateState.status === 'downloaded'
-                            ? '保存草稿并重启安装'
-                            : updateState.status === 'available'
-                              ? '下载更新'
-                              : updateState.status === 'checking'
-                                ? '正在检查…'
-                                : updateState.status === 'downloading'
-                                  ? '正在下载…'
-                                  : updateState.status === 'installing'
-                                    ? '正在保存并安装…'
-                                    : '检查更新'}
-                        </button>
-                        <button
-                          className="settings-clear-btn"
-                          onClick={() => { void window.desktop.shell.openExternal('https://bbtalk.space/about'); }}
-                        >
-                          打开桌面下载页
-                        </button>
-                      </div>
+                      {updateState.status !== 'store' && (
+                        <div className="settings-update-actions">
+                          <button
+                            className="settings-update-btn"
+                            onClick={handleCheckUpdate}
+                            disabled={['checking', 'downloading', 'installing', 'unsupported'].includes(updateState.status)}
+                          >
+                            {updateState.status === 'downloaded'
+                              ? '保存草稿并重启安装'
+                              : updateState.status === 'available'
+                                ? '下载更新'
+                                : updateState.status === 'checking'
+                                  ? '正在检查…'
+                                  : updateState.status === 'downloading'
+                                    ? '正在下载…'
+                                    : updateState.status === 'installing'
+                                      ? '正在保存并安装…'
+                                      : '检查更新'}
+                          </button>
+                          <button
+                            className="settings-clear-btn"
+                            onClick={() => { void window.desktop.shell.openExternal('https://bbtalk.space/about'); }}
+                          >
+                            打开桌面下载页
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>

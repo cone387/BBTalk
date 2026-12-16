@@ -1,0 +1,43 @@
+name: Desktop Microsoft Store Package
+
+on:
+  workflow_dispatch:
+    inputs:
+      allow_placeholder_identity:
+        description: '仅试打包（无 Partner Center 凭据时使用占位 Identity，不可直接提审）'
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  build-appx:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build Microsoft Store .appx package
+        env:
+          MSSTORE_IDENTITY_NAME: ${{ secrets.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ secrets.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          if ("${{ inputs.allow_placeholder_identity }}" -eq "true") {
+            node scripts/package-msstore.cjs
+          } else {
+            node scripts/package-msstore.cjs --strict
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bbtalk-msstore-appx
+          path: desktop/dist-msstore/*.appx

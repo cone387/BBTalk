@@ -102,3 +102,19 @@ it.each(['linux', 'darwin'] as const)('does not start the Windows updater on %s'
   expect(mocks.check).not.toHaveBeenCalled();
   expect(mocks.install).not.toHaveBeenCalled();
 });
+it('disables self-updating in Microsoft Store builds', async () => {
+  const prev = (process as any).windowsStore;
+  Object.defineProperty(process, 'windowsStore', { value: true, configurable: true });
+  try {
+    const update = await setup();
+    await update.checkForUpdate();
+    await update.installUpdate();
+    await vi.advanceTimersByTimeAsync(7 * 60 * 60 * 1000);
+    expect(update.getUpdateState().status).toBe('store');
+    expect(mocks.check).not.toHaveBeenCalled();
+    expect(mocks.install).not.toHaveBeenCalled();
+  } finally {
+    if (prev === undefined) delete (process as any).windowsStore;
+    else Object.defineProperty(process, 'windowsStore', { value: prev, configurable: true });
+  }
+});

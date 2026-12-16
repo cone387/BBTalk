@@ -1,0 +1,39 @@
+appId: com.chewybbtalk.desktop
+productName: BBTalk
+directories:
+  buildResources: resources
+  output: dist-msstore
+files:
+  - out/**/*
+  - "!out/types-*"
+  - "!out/main/integration.js"
+
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+  - from: resources/icon.ico
+    to: icon.ico
+  - from: resources/tray.png
+    to: tray.png
+  - from: resources/trayTemplate.png
+    to: trayTemplate.png
+  - from: resources/trayTemplate@2x.png
+    to: trayTemplate@2x.png
+
+win:
+  icon: resources/icon.ico
+  target:
+    - target: appx
+      arch:
+        - x64
+  signAndEditExecutable: false
+
+appx:
+  applicationId: BBTalk
+  displayName: BBTalk
+  backgroundColor: "#FF685B"
+  showNameOnTiles: true
+  languages:
+    - zh-CN
+    - en-US
+  artifactName: BBTalk-Store-${version}.${ext}

@@ -51,7 +51,7 @@ export interface ReminderSettingsInput {
 }
 
 export interface UpdateState {
-  status: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'current' | 'error' | 'unsupported' | 'unpublished';
+  status: 'idle' | 'checking' | 'available' | 'downloading' | 'downloaded' | 'installing' | 'current' | 'error' | 'unsupported' | 'unpublished' | 'store';
   version?: string;
   percent?: number;
   message?: string;

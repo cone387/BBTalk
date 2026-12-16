@@ -25,6 +25,13 @@ function readFeed(owner: unknown, params: FeedParams): Promise<FeedResult> {
   return promise;
 }
 
+interface CachedFeed {
+  bbtalks: BBTalk[];
+  currentPage: number;
+  hasMore: boolean;
+  totalCount: number;
+}
+
 interface BBTalkState {
   activeRequestId?: string;
   hiddenRecordIds: string[];
@@ -35,6 +42,7 @@ interface BBTalkState {
   error: string | null;
   loadMoreError: string | null;
   queryKey?: string;
+  queryCache: Record<string, CachedFeed>;
   totalCount: number;
   hasLoadedFromNetwork: boolean;
   isFiltered: boolean;
@@ -48,10 +56,30 @@ const initialState: BBTalkState = {
   isLoading: false,
   error: null,
   loadMoreError: null,
+  queryCache: {},
   totalCount: 0,
   hasLoadedFromNetwork: false,
   isFiltered: false,
 };
+
+function saveQueryCache(state: BBTalkState, key: string | undefined) {
+  if (!key) return;
+  const keys = Object.keys(state.queryCache);
+  if (!state.queryCache[key] && keys.length >= 12) {
+    delete state.queryCache[keys[0]];
+  }
+  state.queryCache[key] = {
+    bbtalks: state.bbtalks,
+    currentPage: state.currentPage,
+    hasMore: state.hasMore,
+    totalCount: state.totalCount,
+  };
+}
+
+function invalidateOtherQueryCaches(state: BBTalkState) {
+  state.queryCache = {};
+  saveQueryCache(state, state.queryKey);
+}
 
 export const loadBBTalks = createAsyncThunk(
   'bbtalk/loadBBTalks',
@@ -156,11 +184,13 @@ const bbtalkSlice = createSlice({
       if (!state.hiddenRecordIds.includes(action.payload)) state.hiddenRecordIds.push(action.payload);
       state.bbtalks = state.bbtalks.filter(b => b.id !== action.payload);
       state.totalCount -= 1;
+      invalidateOtherQueryCaches(state);
     },
     undoDelete: (state, action: PayloadAction<{ bbtalk: BBTalk; index: number }>) => {
       state.hiddenRecordIds = state.hiddenRecordIds.filter(id => id !== action.payload.bbtalk.id);
       state.bbtalks.splice(action.payload.index, 0, action.payload.bbtalk);
       state.totalCount += 1;
+      invalidateOtherQueryCaches(state);
     },
     incrementCommentCount: (state, action: PayloadAction<string | { id: string; comment: Comment }>) => {
       const payload = action.payload;
@@ -170,6 +200,7 @@ const bbtalkSlice = createSlice({
         if (typeof payload !== 'string' && item.commentPreview && item.commentPreview.length < 3 && !item.commentPreview.some(c => c.uid === payload.comment.uid)) {
           item.commentPreview.push(payload.comment);
         }
+        invalidateOtherQueryCaches(state);
       }
     },
     decrementCommentCount: (state, action: PayloadAction<string | { id: string; commentId: string }>) => {
@@ -178,6 +209,7 @@ const bbtalkSlice = createSlice({
       if (item) {
         if ((item.commentCount ?? 0) > 0) item.commentCount = (item.commentCount ?? 0) - 1;
         if (typeof payload !== 'string' && item.commentPreview) item.commentPreview = item.commentPreview.filter(c => c.uid !== payload.commentId);
+        invalidateOtherQueryCaches(state);
       }
     },
   },
@@ -187,7 +219,16 @@ const bbtalkSlice = createSlice({
         const { search, tags, date } = action.meta.arg || {};
         const key = JSON.stringify([search || '', [...new Set(tags || [])].sort(), date || '']);
         if (state.queryKey !== undefined && state.queryKey !== key) {
-          state.bbtalks = []; state.currentPage = 1; state.hasMore = true; state.hasLoadedFromNetwork = false;
+          const cached = state.queryCache[key];
+          if (cached) {
+            state.bbtalks = cached.bbtalks.filter(item => !state.hiddenRecordIds.includes(item.id));
+            state.currentPage = cached.currentPage;
+            state.hasMore = cached.hasMore;
+            state.totalCount = cached.totalCount;
+            state.hasLoadedFromNetwork = true;
+          } else {
+            state.bbtalks = []; state.currentPage = 1; state.hasMore = true; state.hasLoadedFromNetwork = false;
+          }
         }
         state.queryKey = key;
         state.isFiltered = !!(search || tags?.length || date);
@@ -203,6 +244,7 @@ const bbtalkSlice = createSlice({
         state.currentPage = action.payload.page;
         state.hasMore = action.payload.hasMore;
         state.totalCount = action.payload.totalCount;
+        saveQueryCache(state, state.queryKey);
       })
       .addCase(loadBBTalks.rejected, (state, action) => {
         if (state.activeRequestId !== action.meta.requestId) return;
@@ -218,6 +260,7 @@ const bbtalkSlice = createSlice({
         state.bbtalks = [...state.bbtalks, ...action.payload.bbtalks.filter(item => !state.hiddenRecordIds.includes(item.id))];
         state.currentPage = action.payload.page;
         state.hasMore = action.payload.hasMore;
+        saveQueryCache(state, state.queryKey);
       })
       .addCase(loadMoreBBTalks.rejected, (state, action) => {
         if (state.activeRequestId !== action.meta.requestId) return;
@@ -231,14 +274,17 @@ const bbtalkSlice = createSlice({
           state.bbtalks.splice(index, 0, action.payload);
           state.totalCount += 1;
         }
+        invalidateOtherQueryCaches(state);
       })
       .addCase(updateBBTalkAsync.fulfilled, (state, action) => {
         const idx = state.bbtalks.findIndex(b => b.id === action.payload.id);
         if (idx !== -1) state.bbtalks[idx] = action.payload;
+        invalidateOtherQueryCaches(state);
       })
       .addCase(deleteBBTalkAsync.fulfilled, (state, action) => {
         state.bbtalks = state.bbtalks.filter(b => b.id !== action.payload);
         state.totalCount -= 1;
+        invalidateOtherQueryCaches(state);
       })
       .addCase(togglePinAsync.fulfilled, (state, action) => {
         const idx = state.bbtalks.findIndex(b => b.id === action.payload.id);
@@ -249,6 +295,7 @@ const bbtalkSlice = createSlice({
           if (!a.isPinned && b.isPinned) return 1;
           return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
         });
+        invalidateOtherQueryCaches(state);
       });
   },
 });

@@ -573,20 +573,21 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
             </TouchableOpacity>
           </GlassSurface>
         )}
-        <View
+        <GlassSurface theme={theme} radius={28} elevated
           style={[
             styles.fab,
             {
               bottom: insets.bottom + UI.tabBarClearance + 16,
-              backgroundColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.primary,
-              shadowColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.fabShadow,
-              shadowOpacity: theme.key === 'dark' ? 0.42 : 0.28,
               transform: [{ scale: reduceMotion ? 1 : holdRecording.pressed ? 0.92 : 1 }],
             },
           ]}
           {...holdRecording.handlers} accessibilityRole="button" accessibilityLabel="新建碎碎念">
-          <Ionicons name={holdRecording.holdMode ? 'mic' : 'add'} size={holdRecording.holdMode ? 24 : 28} color="#fff" />
-        </View>
+          <Ionicons
+            name={holdRecording.holdMode ? 'mic' : 'add'}
+            size={holdRecording.holdMode ? 24 : 28}
+            color={holdRecording.holdMode && holdRecording.cancelHint ? c.danger : holdRecording.pressed ? c.text : c.primary}
+          />
+        </GlassSurface>
         </>
       )}
 
@@ -640,9 +641,6 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute', right: 20, width: 56, height: 56, borderRadius: 28,
     justifyContent: 'center', alignItems: 'center',
-    shadowOffset: { width: 0, height: 6 },
-    shadowRadius: 12,
-    elevation: 6,
   },
   countdownBadge: {
     position: 'absolute', right: 20, borderRadius: 22,

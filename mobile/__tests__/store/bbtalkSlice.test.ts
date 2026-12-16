@@ -193,6 +193,24 @@ describe('bbtalkSlice thunks', () => {
     expect(state().bbtalks.map((item: BBTalk) => item.id)).toEqual(['new']);
     expect(state().error).toBeNull();
   });
+  it('restores cached feed immediately without flashing empty when switching back to a previously loaded filter', async () => {
+    const { store, state } = makeStore();
+    api.getBBTalks.mockReturnValueOnce(listResult([makeTalk('all-1', 'full')], true, 10));
+    await store.dispatch(loadBBTalks({}));
+    api.getBBTalks.mockReturnValueOnce(listResult([makeTalk('tag-1', 'tagged')], false, 1));
+    await store.dispatch(loadBBTalks({ tags: ['work'] }));
+    expect(state().bbtalks.map((item: BBTalk) => item.id)).toEqual(['tag-1']);
+
+    let resolveBack!: (value: any) => void;
+    api.getBBTalks.mockImplementationOnce(() => new Promise(resolve => { resolveBack = resolve; }));
+    const back = store.dispatch(loadBBTalks({}));
+    // Immediately restores the cached full feed while refreshing in the background.
+    expect(state().bbtalks.map((item: BBTalk) => item.id)).toEqual(['all-1']);
+    expect(state().hasLoadedFromNetwork).toBe(true);
+    resolveBack({ items: [makeTalk('all-2', 'fresh')], has_more: false, page: 1, page_size: 20, total: 1, totalCount: 1 });
+    await back;
+    expect(state().bbtalks.map((item: BBTalk) => item.id)).toEqual(['all-2']);
+  });
   it('ignores a stale load-more rejection after a newer load finished', async () => {
     api.getBBTalks.mockReturnValueOnce(listResult([makeTalk('a', '1')], true, 1));
     let rejectSlow!: (reason: unknown) => void;

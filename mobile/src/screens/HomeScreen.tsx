@@ -573,28 +573,20 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
             </TouchableOpacity>
           </GlassSurface>
         )}
-        <GlassSurface theme={theme} radius={28} elevated
+        <View
           style={[
             styles.fab,
             {
               bottom: insets.bottom + UI.tabBarClearance + 16,
+              backgroundColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.primary,
+              shadowColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.fabShadow,
+              shadowOpacity: theme.key === 'dark' ? 0.42 : 0.28,
               transform: [{ scale: reduceMotion ? 1 : holdRecording.pressed ? 0.92 : 1 }],
             },
           ]}
           {...holdRecording.handlers} accessibilityRole="button" accessibilityLabel="新建碎碎念">
-          <View
-            pointerEvents="none"
-            style={[
-              styles.fabInner,
-              {
-                backgroundColor: holdRecording.holdMode && holdRecording.cancelHint ? c.danger : c.primary,
-                shadowColor: c.fabShadow,
-              },
-            ]}
-          >
-            <Ionicons name={holdRecording.holdMode ? 'mic' : 'add'} size={holdRecording.holdMode ? 24 : 28} color="#fff" />
-          </View>
-        </GlassSurface>
+          <Ionicons name={holdRecording.holdMode ? 'mic' : 'add'} size={holdRecording.holdMode ? 24 : 28} color="#fff" />
+        </View>
         </>
       )}
 
@@ -648,14 +640,9 @@ const styles = StyleSheet.create({
   fab: {
     position: 'absolute', right: 20, width: 56, height: 56, borderRadius: 28,
     justifyContent: 'center', alignItems: 'center',
-  },
-  fabInner: {
-    width: 48, height: 48, borderRadius: 24,
-    justifyContent: 'center', alignItems: 'center',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.22,
-    shadowRadius: 6,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 6 },
+    shadowRadius: 12,
+    elevation: 6,
   },
   countdownBadge: {
     position: 'absolute', right: 20, borderRadius: 22,

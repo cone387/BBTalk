@@ -105,6 +105,18 @@ describe('BBTalkCard rendering', () => {
     await press('收起');
     expect(hasText('展开全文')).toBe(true);
   });
+  it('does not collapse short multi-line or markdown-heavy posts', async () => {
+    const shortLines = ['一', '二', '三', '四', '五', '六', '七'].join('\n');
+    await mountCard(talk({ content: shortLines }));
+    expect(hasText('展开全文')).toBe(false);
+    expect(mockMarkdown).toHaveBeenCalled();
+
+    mockMarkdown.mockClear();
+    const longUrl = `看这个 [链接](https://example.com/${'a'.repeat(300)}) 很短`;
+    await mountCard(talk({ content: longUrl }));
+    expect(hasText('展开全文')).toBe(false);
+    expect(mockMarkdown).toHaveBeenCalled();
+  });
   it('uses a 3-column square grid for 3 images', async () => {
     const attachments = Array.from({ length: 3 }, (_, i) => ({ uid: `${i}`, url: `https://image/${i}`, type: 'image' }));
     await mountCard(talk({ attachments }));

@@ -5,6 +5,15 @@ jest.mock('react-native', () => ({
   Modal: 'Modal', TextInput: 'TextInput', ScrollView: 'ScrollView', ActivityIndicator: 'ActivityIndicator',
   KeyboardAvoidingView: 'KeyboardAvoidingView', Platform: { OS: 'ios' }, Keyboard: { dismiss: jest.fn() },
   StyleSheet: { create: (value: unknown) => value },
+  Easing: { out: (fn: any) => fn, cubic: jest.fn(), quad: jest.fn() },
+  Animated: {
+    View: 'AnimatedView',
+    Value: jest.fn(() => ({ setValue: jest.fn() })),
+    timing: jest.fn(() => ({ start: jest.fn((cb?: any) => cb?.()) })),
+    spring: jest.fn(() => ({ start: jest.fn((cb?: any) => cb?.()) })),
+    parallel: jest.fn(() => ({ start: jest.fn((cb?: any) => cb?.()) })),
+  },
+  PanResponder: { create: (handlers: any) => ({ panHandlers: handlers }) },
 }));
 jest.mock('@expo/vector-icons', () => ({ Ionicons: 'Icon' }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 44, bottom: 34, left: 0, right: 0 }) }));
@@ -235,6 +244,21 @@ describe('CalendarScreen month navigation', () => {
     await act(async () => { resolvers[1]!([{ date: `${next.getFullYear()}-${pad2(next.getMonth() + 1)}-05`, count: 1 }]); });
     await settle();
     expect(hasText('本月记录了 1 天，共 1 条碎碎念')).toBe(true);
+  });
+
+  it('switches months via horizontal swipe gesture on the calendar card', async () => {
+    await mount();
+    const card = tree.root.findAllByType('View').find((node: any) => typeof node.props.onPanResponderRelease === 'function');
+    expect(card).toBeDefined();
+
+    const next = new Date(Y, M, 1);
+    await act(async () => { card.props.onPanResponderRelease({}, { dx: -80, dy: 0, vx: -0.6 }); });
+    await settle();
+    expect(hasText(monthTitle(next.getFullYear(), next.getMonth() + 1))).toBe(true);
+
+    await act(async () => { card.props.onPanResponderRelease({}, { dx: 80, dy: 0, vx: 0.6 }); });
+    await settle();
+    expect(hasText(monthTitle(Y, M))).toBe(true);
   });
 });
 

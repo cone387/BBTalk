@@ -1,8 +1,8 @@
 import { useGlassPreferences } from '../theme/GlassPreferences';
 import { UI } from '../theme/materials';
 import GlassSurface from '../components/GlassSurface';
-import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, Modal, TouchableOpacity, View, KeyboardAvoidingView, ScrollView, Platform, Keyboard } from 'react-native';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, PanResponder, StyleSheet, Text, TextInput, Modal, TouchableOpacity, View, KeyboardAvoidingView, ScrollView, Platform, Keyboard } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,8 +28,8 @@ function pickDefaultDate(counts: Record<string, number>, year: number, monthInde
 
 function heatLevel(count: number): 0 | 1 | 2 | 3 {
   if (count <= 0) return 0;
-  if (count === 1) return 1;
-  if (count <= 4) return 2;
+  if (count <= 2) return 1;
+  if (count <= 5) return 2;
   return 3;
 }
 
@@ -96,13 +96,83 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
   const today = new Date();
   const isCurrentMonth = year === today.getFullYear() && monthIndex === today.getMonth();
   const dark = theme.key === 'dark';
-  const chooseMonth = (value: Date) => { hapticSelection(); setMonth(value); setSelectedDate(null); };
-  const moveMonth = (offset: number) => chooseMonth(new Date(year, monthIndex + offset, 1));
+  const slideX = useRef(new Animated.Value(0)).current;
+  const gridOpacity = useRef(new Animated.Value(1)).current;
+  const reduceMotionRef = useRef(reduceMotion);
+  reduceMotionRef.current = reduceMotion;
+
+  const animateSlideIn = useCallback((direction: number) => {
+    if (reduceMotionRef.current || direction === 0) {
+      slideX.setValue(0);
+      gridOpacity.setValue(1);
+      return;
+    }
+    slideX.setValue(direction * 44);
+    gridOpacity.setValue(0.25);
+    Animated.parallel([
+      Animated.timing(slideX, {
+        toValue: 0,
+        duration: 210,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(gridOpacity, {
+        toValue: 1,
+        duration: 190,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [slideX, gridOpacity]);
+
+  const chooseMonth = useCallback((value: Date, direction = 0) => {
+    hapticSelection();
+    setMonth(value);
+    setSelectedDate(null);
+    animateSlideIn(direction);
+  }, [animateSlideIn]);
+
+  const moveMonth = useCallback((offset: number) => {
+    chooseMonth(new Date(year, monthIndex + offset, 1), offset > 0 ? 1 : -1);
+  }, [chooseMonth, year, monthIndex]);
+
+  const moveMonthRef = useRef(moveMonth);
+  moveMonthRef.current = moveMonth;
+
+  const panResponder = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_evt, g) => Math.abs(g.dx) > 12 && Math.abs(g.dx) > Math.abs(g.dy) * 1.4,
+    onPanResponderMove: (_evt, g) => {
+      if (!reduceMotionRef.current) slideX.setValue(Math.max(-64, Math.min(64, g.dx * 0.38)));
+    },
+    onPanResponderRelease: (_evt, g) => {
+      if (g.dx < -45 || g.vx < -0.5) {
+        moveMonthRef.current(1);
+      } else if (g.dx > 45 || g.vx > 0.5) {
+        moveMonthRef.current(-1);
+      } else {
+        Animated.spring(slideX, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: true }).start();
+      }
+    },
+    onPanResponderTerminate: () => {
+      Animated.spring(slideX, { toValue: 0, speed: 20, bounciness: 4, useNativeDriver: true }).start();
+    },
+  })).current;
 
   return (
     <View style={{ flex: 1, paddingTop: insets.top, backgroundColor: c.background }} onTouchStart={recordHistoryActivity}>
     <CalendarDayRecords date={selectedDate} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + UI.tabBarClearance + 24 }]} header={<>
-      <View style={[styles.calendar, { backgroundColor: c.surface }]}>
+      <View
+        style={[
+          styles.calendar,
+          {
+            backgroundColor: c.surface,
+            borderColor: dark ? 'rgba(255,255,255,0.06)' : 'rgba(17,24,39,0.05)',
+            shadowOpacity: dark ? 0 : 0.04,
+            elevation: dark ? 0 : 1,
+          },
+        ]}
+        {...panResponder.panHandlers}
+      >
         <View style={styles.monthRow}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="选择年月" style={styles.monthPicker} onPress={() => { setPickerYear(String(year)); setPickerVisible(true); }}>
             <Text style={[styles.monthTitle, { color: c.text }]}>{year}年{monthIndex + 1}月</Text>
@@ -115,58 +185,72 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
         </View>
         <View style={styles.grid}>
           {['日', '一', '二', '三', '四', '五', '六'].map(day => (
-            <View key={day} style={styles.weekday}><Text style={{ color: c.textSecondary, fontSize: 12 }}>{day}</Text></View>
+            <View key={day} style={styles.weekday}><Text style={[styles.weekdayText, { color: c.textTertiary }]}>{day}</Text></View>
           ))}
         </View>
-        {weeks.map((week, weekIndex) => <View key={weekIndex} style={styles.grid}>
-          {week.map((day, index) => {
-            if (day === null) return <View key={`empty-${index}`} style={styles.cell} />;
-            const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-            const count = counts[key] || 0;
-            const level = heatLevel(count);
-            const selected = selectedDate === key;
-            const isToday = today.getFullYear() === year && today.getMonth() === monthIndex && today.getDate() === day;
-            const heatBg = level === 1
-              ? c.primary + (dark ? '22' : '14')
-              : level === 2
-                ? c.primary + (dark ? '38' : '26')
-                : level === 3
-                  ? c.primary + (dark ? '52' : '3D')
-                  : undefined;
-            return (
-              <View key={key} style={styles.cell}>
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${key}，${count}条记录`}
-                  accessibilityState={{ selected, disabled: count === 0 || (!cachedMonth && (loading || error)) }}
-                  disabled={count === 0 || (!cachedMonth && (loading || error))}
-                  onPress={() => {
-                    if (historyIsLocked()) return;
-                    hapticSelection();
-                    setSelectedDate(key);
-                    onSelectDate?.(key);
-                  }}
-                  style={[
-                    styles.day,
-                    !isToday && !selected && heatBg ? { backgroundColor: heatBg } : null,
-                    isToday && { backgroundColor: c.primaryLight, borderWidth: 1, borderColor: c.primary + '44' },
-                    selected && { backgroundColor: c.primary, borderWidth: 0 },
-                  ]}>
-                  <Text style={[styles.dayText, { color: selected ? '#fff' : count > 0 ? c.text : c.textTertiary, fontWeight: count > 0 || isToday ? '700' : '400' }]}>{day}</Text>
-                  <View style={styles.dotsRow}>
-                    {level > 0 && Array.from({ length: level }, (_, dotIdx) => (
-                      <View
-                        key={dotIdx}
-                        style={[
-                          styles.heatDot,
-                          { backgroundColor: selected ? 'rgba(255,255,255,0.92)' : c.primary },
-                        ]}
-                      />
-                    ))}
+        <View style={styles.gridClip}>
+          <Animated.View style={{ opacity: gridOpacity, transform: [{ translateX: slideX }] }}>
+            {weeks.map((week, weekIndex) => <View key={weekIndex} style={styles.grid}>
+              {week.map((day, index) => {
+                if (day === null) return <View key={`empty-${index}`} style={styles.cell} />;
+                const key = `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const count = counts[key] || 0;
+                const level = heatLevel(count);
+                const selected = selectedDate === key;
+                const isToday = today.getFullYear() === year && today.getMonth() === monthIndex && today.getDate() === day;
+                const heatBg = level === 1
+                  ? c.primary + (dark ? '1E' : '12')
+                  : level === 2
+                    ? c.primary + (dark ? '36' : '22')
+                    : level === 3
+                      ? c.primary + (dark ? '52' : '38')
+                      : undefined;
+                const dotSize = level === 3 ? 5 : 4;
+                return (
+                  <View key={key} style={styles.cell}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${key}，${count}条记录`}
+                      accessibilityState={{ selected, disabled: count === 0 || (!cachedMonth && (loading || error)) }}
+                      disabled={count === 0 || (!cachedMonth && (loading || error))}
+                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                      onPress={() => {
+                        if (historyIsLocked()) return;
+                        hapticSelection();
+                        setSelectedDate(key);
+                        onSelectDate?.(key);
+                      }}
+                      style={[
+                        styles.day,
+                        !isToday && !selected && heatBg ? { backgroundColor: heatBg } : null,
+                        isToday && { backgroundColor: c.primaryLight },
+                        selected && { backgroundColor: c.primary },
+                      ]}>
+                      <Text style={[
+                        styles.dayText,
+                        {
+                          color: selected ? '#fff' : (isToday || level === 3) ? c.primary : count > 0 ? c.text : c.textTertiary,
+                          fontWeight: count > 0 || isToday || selected ? '600' : '400',
+                        },
+                      ]}>{day}</Text>
+                      <View style={styles.dotSlot}>
+                        {level > 0 && (
+                          <View
+                            style={{
+                              width: dotSize,
+                              height: dotSize,
+                              borderRadius: dotSize / 2,
+                              backgroundColor: selected ? 'rgba(255,255,255,0.92)' : c.primary,
+                              opacity: selected ? 1 : level === 1 ? 0.6 : 1,
+                            }}
+                          />
+                        )}
+                      </View>
+                    </TouchableOpacity>
                   </View>
-                </TouchableOpacity>
-              </View>
-            );
-          })}
-        </View>)}
+                );
+              })}
+            </View>)}
+          </Animated.View>
+        </View>
         {loading ? <ActivityIndicator color={c.primary} style={styles.status} /> : error ? (
           <TouchableOpacity accessibilityRole="button" style={styles.status} onPress={() => setRetry(value => value + 1)}>
             <Text style={{ color: c.primary }}>加载失败，点击重试</Text>
@@ -207,18 +291,27 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
 
 const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  calendar: { borderRadius: UI.radius.card, paddingHorizontal: 10, paddingTop: 8 },
+  calendar: {
+    borderRadius: UI.radius.card,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    borderWidth: StyleSheet.hairlineWidth ?? 0.5,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowRadius: 6,
+  },
   monthPicker: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 6, marginBottom: 4 },
   monthTitle: { fontSize: 18, fontWeight: '700' },
   monthButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  gridClip: { overflow: 'hidden' },
   grid: { flexDirection: 'row' },
-  weekday: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
-  cell: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: 2 },
-  day: { width: '100%', minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  dayText: { fontSize: 15 },
-  dotsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 6, marginTop: 4 },
-  heatDot: { width: 4, height: 4, borderRadius: 2 },
+  weekday: { flex: 1, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
+  weekdayText: { fontSize: 12, fontWeight: '500' },
+  cell: { flex: 1, minWidth: 0, height: 46, alignItems: 'center', justifyContent: 'center' },
+  day: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dayText: { fontSize: 15, lineHeight: 18 },
+  dotSlot: { height: 6, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
   status: { minHeight: 48, alignItems: 'center', justifyContent: 'center', marginTop: 12 },
   statusText: { textAlign: 'center', fontSize: 12, lineHeight: 20, paddingVertical: 14 },
   todayButton: { minHeight: 48, alignSelf: 'center', justifyContent: 'center', paddingHorizontal: 24, marginTop: 12 },

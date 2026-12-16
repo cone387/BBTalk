@@ -64,6 +64,33 @@ function renderFileAttachment(att: Attachment, colors: any): React.JSX.Element {
   );
 }
 
+/** Strip markdown syntax to measure readable length and render collapsed preview. */
+function stripMarkdownPreview(raw: string): string {
+  return raw
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(^|\n)[#>]+\s*/g, '$1')
+    .replace(/[*_`~]/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/** Estimate rendered visual line count on mobile (~20 CJK chars per line). */
+function estimateVisualLines(plain: string): number {
+  if (!plain) return 0;
+  let total = 0;
+  for (const line of plain.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) { total += 0.6; continue; }
+    let width = 0;
+    for (let i = 0; i < trimmed.length; i += 1) {
+      width += trimmed.charCodeAt(i) > 255 ? 1 : 0.55;
+    }
+    total += Math.max(1, Math.ceil(width / 20));
+  }
+  return total;
+}
+
 /** Custom comparison function for React.memo — avoids unnecessary re-renders */
 export function arePropsEqual(prev: BBTalkCardProps, next: BBTalkCardProps): boolean {
   // Basic fields
@@ -127,16 +154,19 @@ const BBTalkCard = React.memo(function BBTalkCard({
   const loc = normalizeLocation(item.context?.location);
   const images = item.attachments.filter(a => a.type === 'image');
   const files = item.attachments.filter(a => a.type !== 'image');
-  const isLong = item.content.length > 280 || item.content.split('\n').length > 6;
+  const { plainPreview, isLong } = React.useMemo(() => {
+    const plain = stripMarkdownPreview(item.content);
+    // Require meaningfully more than the 6-line preview so expanding always reveals real content.
+    return { plainPreview: plain, isLong: estimateVisualLines(plain) > 8.5 };
+  }, [item.content]);
   // Comment and footer updates must not reparse the unchanged Markdown body.
   const contentBody = React.useMemo(() => {
     if (isLong && !expanded) {
-      const preview = item.content.slice(0, 400).replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/(^|\n)[#>]+\s*/g, '$1').replace(/[*_`]/g, '');
-      return <Text numberOfLines={6} style={{ color: c.text, fontSize: 16, lineHeight: 25, paddingRight: 28 }}>{preview}</Text>;
+      return <Text numberOfLines={6} style={{ color: c.text, fontSize: 16, lineHeight: 25, paddingRight: 28 }}>{plainPreview.slice(0, 500)}</Text>;
     }
     const markdownStyles = getMarkdownStyles(c);
     return <Markdown style={{ ...markdownStyles, body: { ...markdownStyles.body, paddingRight: 28 } }}>{item.content}</Markdown>;
-  }, [item.content, isLong, expanded, c]);
+  }, [item.content, plainPreview, isLong, expanded, c]);
 
   const imageTileWidth = images.length === 1 ? '100%' : images.length === 3 ? '31.8%' : '48.5%';
   const imageAspectRatio = images.length === 1 ? 1.45 : 1;

@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { store } from '../store';
 import { appIconPath } from '../icons';
 import { composePosition } from './placement';
-import { initialWindowPosition, trackWindowPosition, shouldCenterWindow } from './windowPlacement';
+import { initialWindowBounds, trackWindowPosition, shouldCenterWindow } from './windowPlacement';
 import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -27,13 +27,18 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
     return composeWindow;
   }
 
-  const { x, y } = initialWindowPosition('compose', DEFAULT_WIDTH, DEFAULT_HEIGHT);
+  const { x, y, width, height } = initialWindowBounds('compose', DEFAULT_WIDTH, DEFAULT_HEIGHT, {
+    minWidth: 400,
+    minHeight: 160,
+    maxWidth: 960,
+    maxHeight: 800,
+  });
 
   composeWindow = new BrowserWindow({
     x,
     y,
-    width: DEFAULT_WIDTH,
-    height: DEFAULT_HEIGHT,
+    width,
+    height,
     minWidth: 400,
     minHeight: 160,
     maxWidth: 960,

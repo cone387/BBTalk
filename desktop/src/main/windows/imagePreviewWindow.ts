@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { appIconPath } from '../icons';
 import { suspendBallForWindow } from './ballWindow';
+import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
 import type { ImagePreviewPayload } from '../../shared/ipc-types';
 
 let previewWindow: BrowserWindow | null = null;
@@ -31,10 +32,12 @@ export function showImagePreviewWindow(payload: ImagePreviewPayload): void {
 
   const cursor = screen.getCursorScreenPoint();
   const area = screen.getDisplayNearestPoint(cursor).workArea;
-  const width = Math.max(480, Math.min(1040, Math.round(area.width * 0.78)));
-  const height = Math.max(360, Math.min(760, Math.round(area.height * 0.78)));
-  const x = Math.round(area.x + (area.width - width) / 2);
-  const y = Math.round(area.y + (area.height - height) / 2);
+  const defaultWidth = Math.max(480, Math.min(1040, Math.round(area.width * 0.78)));
+  const defaultHeight = Math.max(360, Math.min(760, Math.round(area.height * 0.78)));
+  const { x, y, width, height } = initialWindowBounds('preview', defaultWidth, defaultHeight, {
+    minWidth: 480,
+    minHeight: 360,
+  });
 
   previewWindow = new BrowserWindow({
     x,
@@ -62,6 +65,7 @@ export function showImagePreviewWindow(payload: ImagePreviewPayload): void {
     },
   });
 
+  trackWindowPosition(previewWindow, 'preview');
   suspendBallForWindow(previewWindow);
   previewWindow.once('ready-to-show', () => {
     previewWindow?.show();

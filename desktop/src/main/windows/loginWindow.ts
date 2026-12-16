@@ -2,7 +2,7 @@
  * Login 窗口：独立的登录弹窗。
  */
 import { BrowserWindow } from 'electron';
-import { initialWindowPosition, trackWindowPosition } from './windowPlacement';
+import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
 import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -22,14 +22,17 @@ export function showLoginWindow(): void {
     return;
   }
 
-  const { x, y } = initialWindowPosition('login', LOGIN_WIDTH, LOGIN_HEIGHT);
+  const { x, y, width, height } = initialWindowBounds('login', LOGIN_WIDTH, LOGIN_HEIGHT, {
+    minWidth: 360,
+    minHeight: 460,
+  });
 
 
   loginWindow = new BrowserWindow({
     x,
     y,
-    width: LOGIN_WIDTH,
-    height: LOGIN_HEIGHT,
+    width,
+    height,
     minWidth: 360,
     minHeight: 460,
     frame: false,

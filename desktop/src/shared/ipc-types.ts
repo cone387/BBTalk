@@ -21,9 +21,33 @@ export interface DesktopPreferences {
   submitShortcut: 'enter' | 'mod+enter';
   autoHideAfterPublish: boolean;
   notifyOnPublish: boolean;
+  reminderNotificationsEnabled: boolean;
   ballVisible: boolean;
   hotkeys: HotkeyConfig;
   hotkeyStatus: HotkeyStatus;
+}
+
+export interface ReminderSettings {
+  delivery_enabled?: boolean;
+  enabled: boolean;
+  timezone: string;
+  start: number;
+  end: number;
+  minimum: number;
+  maximum: number;
+  revision: number;
+  receiver: string | null;
+}
+
+export interface ReminderSettingsInput {
+  enabled: boolean;
+  timezone?: string;
+  start: number;
+  end: number;
+  minimum: number;
+  maximum: number;
+  revision: number;
+  receiver?: string | null;
 }
 
 export interface UpdateState {
@@ -197,6 +221,8 @@ export interface SettingsApi {
   getPreferences(): Promise<DesktopPreferences>;
   updatePreferences(patch: Partial<Omit<DesktopPreferences, 'hotkeyStatus'>>): Promise<DesktopPreferences>;
   onPreferencesChanged(cb: (prefs: DesktopPreferences) => void): () => void;
+  getReminderSettings?(): Promise<ReminderSettings>;
+  saveReminderSettings?(input: ReminderSettingsInput): Promise<ReminderSettings>;
   getLogs(): Promise<LogEntry[]>;
   addLog(level: LogEntry['level'], message: string): Promise<void>;
   clearLogs(): Promise<void>;

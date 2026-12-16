@@ -77,3 +77,91 @@ def test_reinstall_same_token_replaces_stale_device_without_409(client, app):
         pref = db.get(ReminderSettings, app.state.owner_id)
         assert pref.enabled is True
         assert pref.receiver == replacement
+
+
+def test_desktop_enable_without_mobile_and_preserves_existing_mobile_receiver(client, app):
+    from models.reminders import ReminderSettings
+
+    # Desktop can enable reminders even before any mobile device is bound.
+    response = client.put(
+        BASE + '/settings',
+        json=dict(
+            enabled=True,
+            timezone='UTC',
+            start=540,
+            end=1260,
+            minimum=2,
+            maximum=4,
+            revision=0,
+            desktop=True,
+        ),
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()['enabled'] is True
+    assert response.json()['receiver'] is None
+
+    # Bind a mobile device and save from desktop again -> mobile receiver stays intact.
+    assert (
+        client.put(
+            f'{BASE}/devices/{DEVICE}', json={'token': TOKEN, 'revoke_key': 'c' * 40}
+        ).status_code
+        == 200
+    )
+    current = client.get(BASE + '/settings').json()
+    assert current['receiver'] == DEVICE
+
+    updated = client.put(
+        BASE + '/settings',
+        json=dict(
+            enabled=True,
+            timezone='UTC',
+            start=600,
+            end=1200,
+            minimum=1,
+            maximum=3,
+            revision=current['revision'],
+            desktop=True,
+        ),
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()['receiver'] == DEVICE
+    with app.state.sessions() as db:
+        pref = db.get(ReminderSettings, app.state.owner_id)
+        assert pref.receiver == DEVICE
+
+
+def test_desktop_poll_and_snooze_coexist_with_mobile_delivery(client, app, monkeypatch):
+    from datetime import timedelta
+    from models.reminders import ReminderDay, ReminderPoint
+
+    monkeypatch.setenv('RECORD_REMINDERS_ENABLED', 'true')
+    assert enable(client).is_success
+    stamp = datetime.now(UTC)
+    with app.state.sessions.begin() as db:
+        day = db.get(ReminderDay, (app.state.owner_id, stamp.date()))
+        day.revision = 1
+        point = ReminderPoint(
+            user_id=app.state.owner_id,
+            local_date=stamp.date(),
+            revision=1,
+            slot='regular-0',
+            status='accepted',
+            scheduled=stamp - timedelta(minutes=1),
+            expires=stamp + timedelta(minutes=4),
+        )
+        db.add(point)
+        db.flush()
+        point_id = point.id
+
+    poll = client.get(BASE + '/desktop/poll')
+    assert poll.status_code == 200, poll.text
+    body = poll.json()
+    assert body['enabled'] is True
+    assert body['completed'] is False
+    assert len(body['due']) == 1
+    assert body['due'][0]['id'] == point_id
+    assert body['due'][0]['can_snooze'] is True
+
+    snoozed = client.post(f'{BASE}/desktop/occurrences/{point_id}/snooze')
+    assert snoozed.status_code == 200, snoozed.text
+    assert snoozed.json()['result'] in ('merged', 'until-midnight') or 'T' in snoozed.json()['result']

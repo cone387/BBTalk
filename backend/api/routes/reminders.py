@@ -13,11 +13,21 @@ from models import now, uid
 from models.reminders import ReminderDevice, ReminderSettings
 from models.reminders import ReminderPoint
 from schemas.reminders import DeviceInput, RevokeInput, ScheduleInput, SnoozeInput
-from services.reminder_due import snooze
+from services.reminder_due import prepare_due, snooze
 from services.reminder_state import cancel_pending, get_day, lock_owner
 
 router = APIRouter(prefix='/api/v1/bbtalk/reminders', tags=['Reminders'])
 Installation = Annotated[str, Path(min_length=16, max_length=80, pattern=r'^[A-Za-z0-9_-]+$')]
+SETTINGS_FIELDS = (
+    'enabled',
+    'timezone',
+    'start',
+    'end',
+    'minimum',
+    'maximum',
+    'revision',
+    'receiver',
+)
 
 
 def config(row):
@@ -32,7 +42,7 @@ def config(row):
             revision=0,
             receiver=None,
         )
-    return {key: getattr(row, key) for key in ScheduleInput.model_fields}
+    return {key: getattr(row, key) for key in SETTINGS_FIELDS}
 
 
 @router.get('/settings')
@@ -47,12 +57,15 @@ def save_settings(data: ScheduleInput, db: DB, user: WriteUser):
         raise HTTPException(409, '设置已更新，请重新载入')
     receiver = data.receiver or (row.receiver if row else None)
     device = db.get(ReminderDevice, receiver) if receiver else None
-    if data.enabled and (not device or device.user_id != user.id):
+    valid_device = bool(device and device.user_id == user.id)
+    if data.enabled and not data.desktop and not valid_device:
         raise HTTPException(422, '请先在接收设备上开启通知')
+    if not valid_device:
+        receiver = None
     if not row:
         row = ReminderSettings(user_id=user.id)
         db.add(row)
-    for key, value in data.model_dump(exclude={'revision', 'receiver'}).items():
+    for key, value in data.model_dump(exclude={'revision', 'receiver', 'desktop'}).items():
         setattr(row, key, value)
     row.revision = data.revision + 1
     row.changed = now()
@@ -61,6 +74,66 @@ def save_settings(data: ScheduleInput, db: DB, user: WriteUser):
     get_day(db, row, row.changed)
     db.commit()
     return config(row)
+
+
+@router.get('/desktop/poll')
+def desktop_poll(db: DB, user: CurrentUser):
+    if not boolean('RECORD_REMINDERS_ENABLED'):
+        return {'delivery_enabled': False, 'enabled': False, 'completed': False, 'due': []}
+    pref = db.get(ReminderSettings, user.id)
+    if not pref or not pref.enabled:
+        return {'delivery_enabled': True, 'enabled': False, 'completed': False, 'due': []}
+    stamp = now()
+    lock_owner(db, user.id)
+    day = prepare_due(db, pref, stamp)
+    if day.completed:
+        db.commit()
+        return {'delivery_enabled': True, 'enabled': True, 'completed': True, 'due': []}
+    point = db.scalar(
+        select(ReminderPoint)
+        .where(
+            ReminderPoint.user_id == user.id,
+            ReminderPoint.local_date == day.local_date,
+            ReminderPoint.revision == pref.revision,
+            ReminderPoint.status.in_(('pending', 'sending', 'accepted', 'confirmed', 'unknown')),
+            ReminderPoint.scheduled <= stamp,
+            ReminderPoint.expires > stamp,
+        )
+        .order_by(ReminderPoint.scheduled.desc())
+        .limit(1)
+    )
+    db.commit()
+    due = (
+        [
+            {
+                'id': point.id,
+                'title': '要 BB 什么吗？',
+                'body': '小事也行，记一句吧。',
+                'can_snooze': not point.slot.startswith('delay-'),
+                'scheduled': point.scheduled.isoformat(),
+                'expires': point.expires.isoformat(),
+            }
+        ]
+        if point
+        else []
+    )
+    return {'delivery_enabled': True, 'enabled': True, 'completed': False, 'due': due}
+
+
+@router.post('/desktop/occurrences/{point_id}/snooze')
+def desktop_snooze(point_id: str, db: DB, user: WriteUser):
+    pref = db.get(ReminderSettings, user.id)
+    point = db.get(ReminderPoint, point_id)
+    if (
+        not pref
+        or not point
+        or point.user_id != user.id
+        or point.status not in ('pending', 'sending', 'accepted', 'confirmed', 'unknown')
+    ):
+        raise HTTPException(404)
+    result = snooze(db, pref, point, now())
+    db.commit()
+    return {'result': result}
 
 
 def revoke(db, device, keep_enabled: bool = False):

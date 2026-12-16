@@ -141,14 +141,14 @@ it('shows the loading state until the session snapshot resolves', async () => {
   expect(q('textarea')).toHaveLength(0);
 });
 
-it('loads the draft, focuses the textarea, and resizes the window', async () => {
+it('loads the draft and focuses the textarea without auto-resizing the window', async () => {
   state.draft = 'hello draft';
   await mount();
   expect(textarea().value).toBe('hello draft');
   expect(dom.document.activeElement === textarea()).toBe(true);
   dom.window.runAnimationFrames();
   await act(async () => {});
-  expect(desktop.compose.resize).toHaveBeenCalledWith(520, 180);
+  expect(desktop.compose.resize).not.toHaveBeenCalled();
   expect(desktop.compose.getDraft).toHaveBeenCalledWith(state.snapshot!.session);
   expect(text('.publish-btn')).toContain('发布');
 });

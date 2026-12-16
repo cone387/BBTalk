@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   registerUpdater: vi.fn(), registerWatchers: vi.fn(), registerHotkeys: vi.fn(), unregisterHotkeys: vi.fn(),
   createTray: vi.fn(), tryRestore: vi.fn(() => Promise.resolve(true)), cancelBrowser: vi.fn(),
   setupCsp: vi.fn(), compose: null as any, hideCompose: vi.fn(),
+  startReminderPoller: vi.fn(), stopReminderPoller: vi.fn(), pollRemindersNow: vi.fn(),
 }));
 
 vi.mock('electron', () => ({
@@ -48,6 +49,11 @@ vi.mock('../windows/composeWindow', () => ({ getComposeWindow: () => state.compo
 vi.mock('../browserAuth', () => ({ cancelBrowserLogin: state.cancelBrowser }));
 vi.mock('../security', () => ({ setupCsp: state.setupCsp }));
 vi.mock('../updater', () => ({ registerUpdater: state.registerUpdater }));
+vi.mock('../reminders', () => ({
+  startReminderPoller: state.startReminderPoller,
+  stopReminderPoller: state.stopReminderPoller,
+  pollRemindersNow: state.pollRemindersNow,
+}));
 
 const emit = (event: string, ...args: unknown[]) => state.handlers.get(event)?.slice().forEach(handler => handler(...args));
 

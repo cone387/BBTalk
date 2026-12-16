@@ -21,6 +21,7 @@ import { getComposeWindow, hideComposeWindow } from './windows/composeWindow';
 import { cancelBrowserLogin } from './browserAuth';
 import { setupCsp } from './security';
 import { registerUpdater } from './updater';
+import { pollRemindersNow, startReminderPoller, stopReminderPoller } from './reminders';
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
@@ -37,11 +38,12 @@ app.whenReady().then(() => {
   registerHotkeys();
   createTray();
   createBallWindow();
-  powerMonitor.on('resume', () => { void tryRestoreSession(); });
+  powerMonitor.on('resume', () => { void tryRestoreSession().then((ok) => { if (ok) void pollRemindersNow(); }); });
 
   // 启动时尝试恢复登录态
   tryRestoreSession().then((ok) => {
     console.log('[Auth] session restore:', ok ? 'success' : 'no saved session');
+    startReminderPoller();
   });
 
   app.on('activate', () => {
@@ -63,6 +65,7 @@ app.on('before-quit', event => {
 });
 
 app.on('will-quit', () => {
+  stopReminderPoller();
   unregisterHotkeys();
 });
 

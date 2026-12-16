@@ -126,6 +126,8 @@ const api: DesktopApi = {
       ipcRenderer.on('settings:preferences-changed', listener);
       return () => { ipcRenderer.off('settings:preferences-changed', listener); };
     },
+    getReminderSettings: () => ipcRenderer.invoke('reminders:get-settings'),
+    saveReminderSettings: input => ipcRenderer.invoke('reminders:save-settings', input),
     getLogs: () => ipcRenderer.invoke('logs:list'),
     addLog: (level, message) => ipcRenderer.invoke('logs:add', level, message),
     clearLogs: () => ipcRenderer.invoke('logs:clear'),

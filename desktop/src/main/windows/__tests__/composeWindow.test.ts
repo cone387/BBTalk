@@ -57,6 +57,7 @@ beforeEach(() => {
   (native.Window.instances as any).length = 0;
   native.ipcHandlers.clear();
   native.data = {};
+  native.workArea = { x: 0, y: 0, width: 1920, height: 1080 };
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.useRealTimers(); });
@@ -250,4 +251,18 @@ it('resize clamps the height into range and centers fresh windows', async () => 
     win.bounds = { x: 0, y: 0, width: 300, height: 160 };
     resizeComposeWindow(440, 500);
     expect(win.bounds).toEqual({ x: 0, y: 0, width: 300, height: 200 });
+  });
+
+  it('persists and restores user-resized compose window dimensions clamped to constraints', async () => {
+    const { showComposeWindow } = await load();
+    showComposeWindow();
+    const first = current();
+    first.bounds = { x: 100, y: 120, width: 680, height: 420 };
+    first.emit('resized');
+    expect(native.data.windows?.compose).toMatchObject({ width: 680, height: 420 });
+
+    first.emit('closed');
+    showComposeWindow();
+    const second = current();
+    expect(second.options).toMatchObject({ width: 680, height: 420 });
   });

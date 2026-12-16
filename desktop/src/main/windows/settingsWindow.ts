@@ -2,7 +2,7 @@
  * Settings 窗口：独立的设置弹窗。
  */
 import { BrowserWindow } from 'electron';
-import { initialWindowPosition, trackWindowPosition } from './windowPlacement';
+import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
 import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
@@ -24,13 +24,16 @@ export function showSettingsWindow(tab?: SettingsTab): void {
     return;
   }
 
-  const { x, y } = initialWindowPosition('settings', SETTINGS_WIDTH, SETTINGS_HEIGHT);
+  const { x, y, width, height } = initialWindowBounds('settings', SETTINGS_WIDTH, SETTINGS_HEIGHT, {
+    minWidth: 540,
+    minHeight: 420,
+  });
 
   settingsWindow = new BrowserWindow({
     x,
     y,
-    width: SETTINGS_WIDTH,
-    height: SETTINGS_HEIGHT,
+    width,
+    height,
     minWidth: 540,
     minHeight: 420,
     frame: false,

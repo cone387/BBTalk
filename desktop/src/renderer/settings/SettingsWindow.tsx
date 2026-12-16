@@ -2,7 +2,7 @@
  * 独立设置窗口 — 现代桌面分层卡片式 UI（左侧品牌侧栏 + 右侧分组设置画布）
  */
 import { useEffect, useMemo, useState } from 'react';
-import type { AuthState, DesktopPreferences, HotkeyConfig, LogEntry, UpdateState } from '../../shared/ipc-types';
+import type { AuthState, DesktopPreferences, HotkeyConfig, LogEntry, ReminderSettings, UpdateState } from '../../shared/ipc-types';
 import logoUrl from '../../../resources/icon.png';
 
 type NavKey = 'general' | 'account' | 'logs' | 'about';
@@ -14,6 +14,7 @@ const DEFAULT_PREFS: DesktopPreferences = {
   submitShortcut: 'enter',
   autoHideAfterPublish: false,
   notifyOnPublish: false,
+  reminderNotificationsEnabled: true,
   ballVisible: true,
   hotkeys: {
     toggleCompose: 'Alt+B',
@@ -89,6 +90,9 @@ export function SettingsWindow() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [logFilter, setLogFilter] = useState<LogFilter>('all');
   const [copiedLogs, setCopiedLogs] = useState(false);
+  const [reminderSettings, setReminderSettings] = useState<ReminderSettings | null>(null);
+  const [reminderSaving, setReminderSaving] = useState(false);
+  const [reminderError, setReminderError] = useState('');
 
   // Esc closes settings window (unless recording a hotkey)
   useEffect(() => {
@@ -152,6 +156,53 @@ export function SettingsWindow() {
     const off = window.desktop.settings.onLogsChanged?.(mainLogs => mergeLogs(mainLogs));
     return () => { active = false; off?.(); };
   }, [activeNav]);
+
+  useEffect(() => {
+    if (!loggedIn || !window.desktop.settings.getReminderSettings) {
+      setReminderSettings(null);
+      return;
+    }
+    let active = true;
+    void window.desktop.settings.getReminderSettings()
+      .then(data => { if (active && data) { setReminderSettings(data); setReminderError(''); } })
+      .catch(() => { /* ignore when offline */ });
+    return () => { active = false; };
+  }, [loggedIn]);
+
+  const updateReminder = async (patch: Partial<ReminderSettings>) => {
+    if (!reminderSettings || !window.desktop.settings.saveReminderSettings || reminderSaving) return;
+    const next: ReminderSettings = { ...reminderSettings, ...patch };
+    if (next.minimum > next.maximum) {
+      if (patch.minimum !== undefined) next.maximum = next.minimum;
+      else next.minimum = next.maximum;
+    }
+    if (next.end - next.start < next.maximum * 30) {
+      setReminderError('请延长提醒时段或减少每日提醒次数');
+      return;
+    }
+    setReminderSaving(true);
+    setReminderError('');
+    try {
+      const saved = await window.desktop.settings.saveReminderSettings({
+        enabled: next.enabled,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || next.timezone || 'UTC',
+        start: next.start,
+        end: next.end,
+        minimum: next.minimum,
+        maximum: next.maximum,
+        revision: reminderSettings.revision,
+        receiver: reminderSettings.receiver,
+      });
+      setReminderSettings(prev => ({ ...saved, delivery_enabled: prev?.delivery_enabled }));
+    } catch (error) {
+      setReminderError(error instanceof Error ? error.message : '保存提醒设置失败');
+      void window.desktop.settings.getReminderSettings?.()
+        .then(fresh => { if (fresh) setReminderSettings(fresh); })
+        .catch(() => {});
+    } finally {
+      setReminderSaving(false);
+    }
+  };
 
   const updatePref = async (patch: Partial<Omit<DesktopPreferences, 'hotkeyStatus'>>) => {
     try {
@@ -371,6 +422,105 @@ export function SettingsWindow() {
                       label="发布成功系统通知"
                       description="发布完成时在系统通知中心弹出提示"
                     />
+                  </div>
+                </section>
+
+                <section className="settings-section">
+                  <h2 className="settings-section-title">记录提醒</h2>
+                  <div className="settings-card">
+                    <ToggleSwitch
+                      checked={prefs.reminderNotificationsEnabled}
+                      onChange={(v) => { void updatePref({ reminderNotificationsEnabled: v }); }}
+                      label="桌面接收记录提醒"
+                      description="在线时弹出系统通知提醒记录，与手机推送双端协同互不顶掉"
+                    />
+                    {loggedIn && reminderSettings && (
+                      <>
+                        <ToggleSwitch
+                          checked={reminderSettings.enabled}
+                          onChange={(v) => { void updateReminder({ enabled: v }); }}
+                          label="开启每日记录提醒"
+                          description={
+                            reminderSettings.delivery_enabled === false
+                              ? '服务端暂未开启提醒投递'
+                              : reminderSettings.receiver
+                                ? '手机端已绑定，桌面与手机将同步提醒'
+                                : '当前仅桌面端在线提醒，与账号设置同步'
+                          }
+                        />
+                        {reminderSettings.enabled && (
+                          <>
+                            <div className="settings-row">
+                              <div className="settings-row-info">
+                                <span className="settings-row-title">提醒时段</span>
+                                <span className="settings-row-desc">仅在此时间窗口内随机提醒，当天记录后自动暂停</span>
+                              </div>
+                              <div className="settings-reminder-controls">
+                                <select
+                                  aria-label="提醒开始时间"
+                                  className="settings-select"
+                                  disabled={reminderSaving}
+                                  value={reminderSettings.start}
+                                  onChange={(e) => { void updateReminder({ start: Number(e.target.value) }); }}
+                                >
+                                  {Array.from({ length: 24 }, (_, hour) => (
+                                    <option key={hour} value={hour * 60}>{`${String(hour).padStart(2, '0')}:00`}</option>
+                                  ))}
+                                </select>
+                                <span className="settings-reminder-sep">至</span>
+                                <select
+                                  aria-label="提醒结束时间"
+                                  className="settings-select"
+                                  disabled={reminderSaving}
+                                  value={reminderSettings.end}
+                                  onChange={(e) => { void updateReminder({ end: Number(e.target.value) }); }}
+                                >
+                                  {Array.from({ length: 24 }, (_, i) => i + 1).map(hour => (
+                                    <option key={hour} value={hour * 60}>{`${String(hour).padStart(2, '0')}:00`}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                            <div className="settings-row">
+                              <div className="settings-row-info">
+                                <span className="settings-row-title">每日提醒次数</span>
+                                <span className="settings-row-desc">在最少与最多次数之间随机安排</span>
+                              </div>
+                              <div className="settings-reminder-controls">
+                                <select
+                                  aria-label="每日最少提醒次数"
+                                  className="settings-select"
+                                  disabled={reminderSaving}
+                                  value={reminderSettings.minimum}
+                                  onChange={(e) => { void updateReminder({ minimum: Number(e.target.value) }); }}
+                                >
+                                  {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                                    <option key={n} value={n}>{n} 次</option>
+                                  ))}
+                                </select>
+                                <span className="settings-reminder-sep">~</span>
+                                <select
+                                  aria-label="每日最多提醒次数"
+                                  className="settings-select"
+                                  disabled={reminderSaving}
+                                  value={reminderSettings.maximum}
+                                  onChange={(e) => { void updateReminder({ maximum: Number(e.target.value) }); }}
+                                >
+                                  {[1, 2, 3, 4, 5, 6, 7, 8].map(n => (
+                                    <option key={n} value={n}>{n} 次</option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          </>
+                        )}
+                        {reminderError && (
+                          <div className="settings-card-body">
+                            <p className="settings-alert" role="alert">{reminderError}</p>
+                          </div>
+                        )}
+                      </>
+                    )}
                   </div>
                 </section>
 

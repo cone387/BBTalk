@@ -3,7 +3,7 @@
  * Integrates: tag parsing & autocomplete, visibility cycling, file uploads (button/drag/paste),
  * file previews, auto-resize, configurable submit shortcut, and enriched publish payload.
  */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseTags, parseAndClean } from './tagParser';
 import { nextVisibility, visibilityLabel, Visibility } from './visibilityCycle';
 import { AttachmentPreview } from './AttachmentPreview';
@@ -63,7 +63,6 @@ export function ComposeWindow() {
   const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const lastWindowHeight = useRef(0);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -183,38 +182,7 @@ export function ComposeWindow() {
     return () => window.clearTimeout(timer);
   }, [content, snapshot?.session.scope, snapshot?.session.generation, submitting]);
 
-  // Include the recovery panel in the native window's height budget.
-  useLayoutEffect(() => {
-    const textarea = textareaRef.current;
-    const root = textarea?.closest('.compose-root');
-    if (!textarea || !root) return;
-    let frame = 0;
-    const resize = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const fixedHeight = Array.from(root.children)
-          .filter(element => !element.classList.contains('compose-body') && !element.classList.contains('compose-toast'))
-          .filter(element => !['absolute', 'fixed'].includes(getComputedStyle(element).position))
-          .reduce((height, element) => height + element.getBoundingClientRect().height, 0);
-        textarea.style.overflowY = 'hidden';
-        textarea.style.height = '0px';
-        const natural = textarea.scrollHeight;
-        const textHeight = Math.max(42, Math.min(Math.max(72, natural), 420, 640 - fixedHeight - 20));
-        textarea.style.height = `${textHeight}px`;
-        textarea.style.overflowY = natural > textHeight ? 'auto' : 'hidden';
-        const height = Math.max(180, Math.min(640, Math.ceil(fixedHeight + textHeight + 20)));
-        if (height !== lastWindowHeight.current) {
-          lastWindowHeight.current = height;
-          const targetWidth = Math.max(520, window.innerWidth || 520);
-          void window.desktop.compose.resize(targetWidth, height);
-        }
-      });
-    };
-    const observer = new ResizeObserver(resize);
-    root.querySelectorAll('.submission-recovery, .file-preview-area, .tag-pills, .session-notice').forEach(element => observer.observe(element));
-    resize();
-    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
-  }, [content, tags, uploadedFiles, snapshot?.intent?.state, loggedIn, authState?.status]);
+  // Window size is user-controlled and persisted; textarea scrolls internally when content overflows.
 
   const tagSuggestions = useMemo(() => {
     if (!tagQuery || !knownTags.length) return [];

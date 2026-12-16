@@ -17,9 +17,11 @@ import { cancelBrowserLogin } from '../browserAuth';
 import { getComposeWindow } from '../windows/composeWindow';
 import { DEFAULT_HOTKEYS, getHotkeyStatus, reregisterHotkeys } from '../hotkey';
 import { addAppLog, clearAppLogs, getAppLogs } from '../logger';
+import { getReminderSettings, pollRemindersNow, saveReminderSettings } from '../reminders';
+import type { ReminderSettingsInput } from '../../shared/ipc-types';
 
 function readPreferences(): DesktopPreferences {
-  const general = store.get('general') || { autoStart: false, notifyOnPublish: true, webUrl: 'https://bbtalk.space' };
+  const general = store.get('general') || { autoStart: false, notifyOnPublish: true, reminderNotificationsEnabled: true, webUrl: 'https://bbtalk.space' };
   const hotkey = store.get('hotkey') || DEFAULT_HOTKEYS;
   const ball = store.get('ball');
   return {
@@ -27,6 +29,7 @@ function readPreferences(): DesktopPreferences {
     submitShortcut: general.submitShortcut === 'mod+enter' ? 'mod+enter' : 'enter',
     autoHideAfterPublish: Boolean(general.autoHideAfterPublish),
     notifyOnPublish: Boolean(general.notifyOnPublish),
+    reminderNotificationsEnabled: general.reminderNotificationsEnabled !== false,
     ballVisible: ball?.visible !== false && isBallUserVisible(),
     hotkeys: {
       toggleCompose: hotkey.toggleCompose || DEFAULT_HOTKEYS.toggleCompose,
@@ -69,7 +72,13 @@ export function registerComposeIpc() {
     if (typeof patch.notifyOnPublish === 'boolean') {
       general.notifyOnPublish = patch.notifyOnPublish;
     }
+    if (typeof patch.reminderNotificationsEnabled === 'boolean') {
+      general.reminderNotificationsEnabled = patch.reminderNotificationsEnabled;
+    }
     store.set('general', general);
+    if (patch.reminderNotificationsEnabled === true) {
+      void pollRemindersNow();
+    }
 
     if (typeof patch.ballVisible === 'boolean') {
       setBallUserVisible(patch.ballVisible);
@@ -95,6 +104,8 @@ export function registerComposeIpc() {
   ipcMain.handle('logs:list', () => getAppLogs());
   ipcMain.handle('logs:add', (_, level: LogEntry['level'], message: string) => addAppLog(level, message));
   ipcMain.handle('logs:clear', () => clearAppLogs());
+  ipcMain.handle('reminders:get-settings', () => getReminderSettings());
+  ipcMain.handle('reminders:save-settings', (_, input: ReminderSettingsInput) => saveReminderSettings(input));
   ipcMain.handle('compose:list-tags', async () => {
     const session = getSubmissionSession();
     if (!session) return [];

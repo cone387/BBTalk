@@ -13,6 +13,7 @@ class ScheduleInput(BaseModel):
     maximum: int = Field(ge=1, le=8)
     revision: int = Field(ge=0)
     receiver: str | None = Field(default=None, max_length=80)
+    desktop: bool = False
 
     @model_validator(mode='after')
     def valid_schedule(self):

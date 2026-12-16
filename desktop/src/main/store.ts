@@ -19,8 +19,15 @@ export interface BallState {
   visible?: boolean;
 }
 
+export interface WindowBoundsState {
+  x?: number;
+  y?: number;
+  width?: number;
+  height?: number;
+}
+
 export interface SettingsSchema {
-  windows?: Partial<Record<'compose' | 'settings' | 'login', { x: number; y: number }>>;
+  windows?: Partial<Record<'compose' | 'settings' | 'login' | 'preview', WindowBoundsState>>;
   auth: {
     apiUrl: string;
     email: string;
@@ -34,9 +41,13 @@ export interface SettingsSchema {
   general: {
     autoStart: boolean;
     notifyOnPublish: boolean;
+    reminderNotificationsEnabled?: boolean;
     webUrl: string;
     submitShortcut?: 'enter' | 'mod+enter';
     autoHideAfterPublish?: boolean;
+  };
+  reminders?: {
+    seenIds?: string[];
   };
   hotkey: { toggleBall: string; newBBTalk: string; toggleCompose?: string };
   compose: {
@@ -66,6 +77,7 @@ const DEFAULTS: SettingsSchema = {
   general: {
     autoStart: false,
     notifyOnPublish: true,
+    reminderNotificationsEnabled: true,
     webUrl: 'https://bbtalk.space',
   },
   hotkey: {

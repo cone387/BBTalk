@@ -185,6 +185,10 @@ export const bbtalkApi = {
     imageCacheService.invalidateProtected();
   },
 
+  async getDateCounts(params?: { year?: number; month?: number }): Promise<{ date: string; count: number }[]> {
+    return apiClient.get<{ date: string; count: number }[]>('/api/v1/bbtalk/date-counts', params);
+  },
+
   async getPublicBBTalks(params?: {
     page?: number; search?: string; tags?: string[]; has_attachments?: boolean; created_date_from?: string; created_date_to?: string; ordering?: string;
   }): Promise<BBTalkPage> {

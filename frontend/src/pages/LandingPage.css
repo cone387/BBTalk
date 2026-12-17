@@ -1,28 +1,92 @@
 .landing-root {
+  --lp-bg: #ffffff;
+  --lp-bg-alt: #f8f9fb;
+  --lp-surface: #ffffff;
+  --lp-surface-muted: #f2f4f8;
+  --lp-ink: #111827;
+  --lp-muted: #626b7a;
+  --lp-faint: #78818f;
+  --lp-border: rgba(15, 23, 42, 0.08);
+  --lp-glass: rgba(255, 255, 255, 0.78);
+  --lp-primary: var(--color-primary, #2563eb);
+  --lp-primary-hover: var(--color-primary-hover, #1d4ed8);
+  --lp-primary-soft: var(--color-primary-soft, #eff6ff);
+
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
-  color: #1C1C1E;
-  background: #FFFFFF;
+  color: var(--lp-ink);
+  background: var(--lp-bg);
   min-height: 100vh;
 }
+
+.dark .landing-root {
+  --lp-bg: #14161a;
+  --lp-bg-alt: #181b22;
+  --lp-surface: #20242d;
+  --lp-surface-muted: #262b36;
+  --lp-ink: #f1f5f9;
+  --lp-muted: #94a3b8;
+  --lp-faint: #7b8ba2;
+  --lp-border: rgba(255, 255, 255, 0.09);
+  --lp-glass: rgba(20, 22, 26, 0.78);
+}
+
 .landing-root .grid-bg {
   background-image:
-    radial-gradient(60% 50% at 15% 10%, rgba(10,132,255,0.10), transparent 70%),
-    radial-gradient(50% 40% at 85% 25%, rgba(168,85,247,0.10), transparent 70%);
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--lp-primary) 11%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 85% 25%, rgba(124, 58, 237, 0.09), transparent 70%);
 }
+.dark .landing-root .grid-bg {
+  background-image:
+    radial-gradient(60% 50% at 15% 10%, color-mix(in srgb, var(--lp-primary) 16%, transparent), transparent 70%),
+    radial-gradient(50% 40% at 85% 25%, rgba(139, 92, 246, 0.14), transparent 70%);
+}
+
 .landing-root .glass {
-  background: rgba(255,255,255,0.72);
+  background: var(--lp-glass);
+  border-color: var(--lp-border);
   backdrop-filter: saturate(180%) blur(20px);
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
+
+.landing-root .landing-section-alt {
+  background: var(--lp-bg-alt);
+  border-color: var(--lp-border);
+}
+
+.landing-root .landing-surface {
+  background: var(--lp-surface);
+  border-color: var(--lp-border);
+}
+
+.landing-root .landing-cta-primary {
+  background: var(--lp-primary);
+  color: #ffffff;
+}
+.landing-root .landing-cta-primary:hover {
+  background: var(--lp-primary-hover);
+}
+
+.landing-root .landing-cta-secondary {
+  background: var(--lp-surface);
+  color: var(--lp-ink);
+  border: 1px solid var(--lp-border);
+}
+.landing-root .landing-cta-secondary:hover {
+  border-color: var(--lp-primary);
+  color: var(--lp-primary);
+}
+
 .landing-root .text-gradient {
-  background: linear-gradient(135deg, #0A84FF 0%, #5E5CE6 60%, #BF5AF2 100%);
+  background: linear-gradient(135deg, var(--lp-primary) 0%, #6366f1 55%, #a855f7 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.landing-root .shadow-soft { box-shadow: 0 20px 60px -12px rgba(0,0,0,0.18); }
-.landing-root .shadow-glow { box-shadow: 0 12px 40px -6px rgba(10,132,255,0.45); }
+
+.landing-root .shadow-soft { box-shadow: 0 20px 60px -12px rgba(0, 0, 0, 0.16); }
+.dark .landing-root .shadow-soft { box-shadow: 0 20px 60px -12px rgba(0, 0, 0, 0.45); }
+.landing-root .shadow-glow { box-shadow: 0 10px 30px -6px color-mix(in srgb, var(--lp-primary) 42%, transparent); }
 .landing-root .hover-lift { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
 .landing-root .hover-lift:hover { transform: translateY(-4px); }
 .landing-root a { cursor: pointer; }
@@ -32,13 +96,14 @@
 @keyframes lpFloat  { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
 .landing-root .anim-fade-up { animation: lpFadeUp .7s ease-out both; }
 .landing-root .anim-float   { animation: lpFloat 6s ease-in-out infinite; }
-.landing-root .blob { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: .45; pointer-events: none; }
+.landing-root .blob { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: .4; pointer-events: none; }
+.dark .landing-root .blob { opacity: .18; }
 .landing-root .feature-icon-wrap { transition: transform .25s ease, background-color .25s ease, color .25s ease; }
 .landing-root .group:hover .feature-icon-wrap { transform: scale(1.06); }
 
 .landing-root section[id], .landing-root main { scroll-margin-top: 5rem; }
-.landing-root a:focus-visible, .landing-root summary:focus-visible {
-  outline: 3px solid #0052a3; outline-offset: 4px;
+.landing-root a:focus-visible, .landing-root summary:focus-visible, .landing-root button:focus-visible {
+  outline: 2px solid var(--lp-primary); outline-offset: 3px;
 }
 .landing-root nav a, .landing-root footer a { min-height: 44px; display: inline-flex; align-items: center; }
 .landing-root .landing-nav-link {
@@ -46,22 +111,45 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: 9999px;
-  color: rgba(28,28,30,0.72);
+  color: var(--lp-muted);
   font-weight: 500;
   transition: color .2s ease, background-color .2s ease, box-shadow .2s ease;
 }
 .landing-root .landing-nav-link:hover {
-  color: #0A84FF;
-  background: rgba(10,132,255,0.06);
+  color: var(--lp-primary);
+  background: var(--lp-primary-soft);
 }
 .landing-root .landing-nav-link.is-active {
-  color: #0A84FF;
+  color: var(--lp-primary);
   font-weight: 600;
-  background: #EFF6FF;
-  box-shadow: inset 0 0 0 1px #DBEAFE;
+  background: var(--lp-primary-soft);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--lp-primary) 24%, transparent);
 }
-.landing-root .landing-skip { position: absolute; top: -100px; left: 1rem; z-index: 60; padding: 1rem; background: white; }
+.landing-root .landing-skip { position: absolute; top: -100px; left: 1rem; z-index: 60; padding: 1rem; background: var(--lp-surface); color: var(--lp-ink); }
 .landing-root .landing-skip:focus { top: 1rem; }
+
+/* Harmonize cards & muted text inside dark LandingPage */
+.dark .landing-root .bg-white {
+  background-color: var(--lp-surface);
+}
+.dark .landing-root .border-black\/5,
+.dark .landing-root .border-black\/10 {
+  border-color: var(--lp-border);
+}
+.dark .landing-root p,
+.dark .landing-root li span,
+.dark .landing-root footer span,
+.dark .landing-root footer a {
+  color: var(--lp-muted);
+}
+.dark .landing-root h1,
+.dark .landing-root h2,
+.dark .landing-root h3,
+.dark .landing-root summary span,
+.dark .landing-root .landing-ink {
+  color: var(--lp-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .landing-root *, .landing-root *::before, .landing-root *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }

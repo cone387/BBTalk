@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { store } from './store'
 import { initAuth } from './services/auth'
 import WelcomeGate from './components/welcome/WelcomeGate'
+import { ThemeProvider } from './theme/ThemeContext'
 
 const BBTalkPage = lazy(() => import('./pages/BBTalkPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -20,6 +21,9 @@ const StorageSettingsPage = lazy(() => import('./pages/StorageSettingsPage'))
 const S3ConfigListPage = lazy(() => import('./pages/S3ConfigListPage'))
 const DataManagementPage = lazy(() => import('./pages/DataManagementPage'))
 const WelcomeSettingsPage = lazy(() => import('./pages/WelcomeSettingsPage'))
+const AppearanceSettingsPage = lazy(() => import('./pages/AppearanceSettingsPage'))
+const TagManagementPage = lazy(() => import('./pages/TagManagementPage'))
+const CalendarPage = lazy(() => import('./pages/CalendarPage'))
 
 interface AppProps {
   basename?: string;
@@ -70,18 +74,20 @@ function PrivacyModeChecker({ children }: { children: React.ReactNode }) {
 
 export default function App({ basename = '/' }: AppProps) {
   return (
-    <Provider store={store}>
-      <BrowserRouter basename={basename} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <RouteViewport>
-          <Suspense fallback={<RouteLoading />}>
-            <Routes>
-              <Route path="/about" element={<LandingPage />} />
-              <Route path="/*" element={<ApplicationRoutes />} />
-            </Routes>
-          </Suspense>
-        </RouteViewport>
-      </BrowserRouter>
-    </Provider>
+    <ThemeProvider>
+      <Provider store={store}>
+        <BrowserRouter basename={basename} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <RouteViewport>
+            <Suspense fallback={<RouteLoading />}>
+              <Routes>
+                <Route path="/about" element={<LandingPage />} />
+                <Route path="/*" element={<ApplicationRoutes />} />
+              </Routes>
+            </Suspense>
+          </RouteViewport>
+        </BrowserRouter>
+      </Provider>
+    </ThemeProvider>
   )
 }
 
@@ -252,6 +258,9 @@ function ApplicationRoutes() {
             <Route path="/settings/status" element={isAuthenticated ? <StatusPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/account" element={isAuthenticated ? <AccountSettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/welcome" element={isAuthenticated ? <WelcomeSettingsPage /> : <Navigate to="/login" replace />} />
+            <Route path="/settings/appearance" element={isAuthenticated ? <AppearanceSettingsPage /> : <Navigate to="/login" replace />} />
+            <Route path="/settings/tags" element={isAuthenticated ? <TagManagementPage /> : <Navigate to="/login" replace />} />
+            <Route path="/calendar" element={isAuthenticated ? <CalendarPage /> : <Navigate to="/login" replace />} />
           </Routes>
           </Suspense>
   )

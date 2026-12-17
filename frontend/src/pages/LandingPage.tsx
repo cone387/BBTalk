@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
+import Icon from '../components/ui/Icon'
+import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
 import webWorkspace from '../assets/product/workspace.png'
 import desktopCompose from '../assets/product/desktop-compose.png'
@@ -22,6 +24,7 @@ type NavSectionId = (typeof NAV_SECTIONS)[number]['id']
 
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
+  const { isDark, setThemePreference } = useTheme()
   const promoVideoRef = useRef<HTMLVideoElement>(null)
   const [promoStarted, setPromoStarted] = useState(false)
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(() => {
@@ -151,9 +154,24 @@ export default function LandingPage() {
         )
       })}
     </div>
-    <Link to="/app" className="text-sm font-medium text-white px-4 py-2 rounded-full hover:opacity-90 transition" style={{"background": "#0B0B0E"}}>
-      进入 BBTalk
-    </Link>
+    <div className="flex items-center gap-2">
+      <button
+        type="button"
+        onClick={() => setThemePreference(isDark ? 'light' : 'dark')}
+        aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+        title={isDark ? '切换到浅色模式' : '切换到深色模式'}
+        className="app-icon-button !min-h-9 !min-w-9 rounded-full"
+      >
+        <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {isDark
+            ? <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            : <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
+        </Icon>
+      </button>
+      <Link to="/app" className="landing-cta-primary text-sm font-medium px-4 py-2 rounded-full transition">
+        进入 BBTalk
+      </Link>
+    </div>
   </nav>
 </header>
 
@@ -176,15 +194,15 @@ export default function LandingPage() {
         支持 Markdown、图音视频附件、智能标签、防偷窥锁屏。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link to="/app" className="inline-flex items-center gap-2 text-white px-5 py-3 rounded-2xl font-medium shadow-glow hover:opacity-90 transition" style={{"background": "#0B0B0E"}}>
+        <Link to="/app" className="landing-cta-primary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-glow transition">
           立即开始
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"></path></svg>
         </Link>
-        <a href="#download" className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style={{"background": "#fff", "color": "#1C1C1E"}}>
+        <a href="#download" className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition">
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-          下载桌面端
+          下载客户端
         </a>
-        <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style={{"background": "#fff", "color": "#1C1C1E"}}>
+        <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition">
           <svg aria-hidden="true" focusable="false" className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"></path></svg>
           GitHub 开源
         </a>
@@ -213,14 +231,14 @@ export default function LandingPage() {
 </section>
 
 {/* Trust strip */}
-<section className="border-y border-black/5" style={{"background": "#F9FAFB"}}>
-  <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs" style={{"color": "rgba(28,28,30,0.5)"}}>
+<section className="landing-section-alt border-y">
+  <div className="max-w-6xl mx-auto px-6 py-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs" style={{ color: 'var(--lp-muted)' }}>
     <span>iOS</span><span>·</span>
     <span>Android</span><span>·</span>
-    <span>Web / 桌面</span><span>·</span>
-    <span>Docker 自部署</span><span>·</span>
-    <span>S3 兼容存储</span><span>·</span>
-    <span>SQLite / PostgreSQL</span>
+    <span>Windows 桌面端</span><span>·</span>
+    <span>Web 网页版</span><span>·</span>
+    <span>防偷窥锁屏</span><span>·</span>
+    <span>深浅多主题</span>
   </div>
 </section>
 
@@ -418,14 +436,14 @@ export default function LandingPage() {
 </section>
 
 {/* Privacy */}
-<section id="privacy" className="py-20 md:py-28 relative overflow-hidden border-y border-black/5" style={{"background": "#FFFFFF"}}>
+<section id="privacy" className="landing-surface py-20 md:py-28 relative overflow-hidden border-y">
   <div className="absolute inset-0 grid-bg opacity-60"></div>
   <div className="blob" style={{"width": "260px", "height": "260px", "background": "#A5B4FC", "top": "-40px", "left": "-40px", "opacity": ".35"}}></div>
   <div className="blob" style={{"width": "220px", "height": "220px", "background": "#FBCFE8", "top": "60px", "right": "-40px", "opacity": ".25"}}></div>
   <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative">
     <div>
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRIVACY FIRST</span>
-      <h2 className="mt-3 text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight" style={{"color": "#1C1C1E"}}>
+      <h2 className="mt-3 text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight" style={{ color: 'var(--lp-ink)' }}>
         你的数据，<br />
         <span style={{"background": "linear-gradient(135deg,#0A84FF,#BF5AF2)", "WebkitBackgroundClip": "text", "backgroundClip": "text", "color": "transparent"}}>只属于你自己。</span>
       </h2>
@@ -487,7 +505,7 @@ export default function LandingPage() {
 </section>
 
 {/* Self-host */}
-<section id="deploy" className="py-20 md:py-28" style={{"background": "#F9FAFB"}}>
+<section id="deploy" className="landing-section-alt py-20 md:py-28">
   <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
     <div>
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>SELF-HOSTED</span>
@@ -567,7 +585,7 @@ export default function LandingPage() {
 </section>
 
 {/* FAQ */}
-<section id="faq" className="py-20 md:py-28" style={{"background": "#F9FAFB"}}>
+<section id="faq" className="landing-section-alt py-20 md:py-28">
   <div className="max-w-3xl mx-auto px-6">
     <div className="text-center">
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>FAQ</span>

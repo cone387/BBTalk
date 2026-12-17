@@ -31,7 +31,7 @@ export function BrandMark({ className = 'h-9 w-9', gradientId = 'bbtalk-brand-co
 
 export default function AppBrand() {
   return (
-    <div className="flex items-center gap-2.5 text-gray-900">
+    <div className="flex items-center gap-2.5" style={{ color: 'var(--color-ink)' }}>
       <BrandMark className="h-9 w-9 shrink-0 drop-shadow-sm" />
       <span className="text-lg font-semibold tracking-tight">{getPublicSetting('VITE_SITE_NAME')}</span>
     </div>

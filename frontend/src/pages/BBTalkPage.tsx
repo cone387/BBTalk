@@ -37,6 +37,7 @@ import type { Tag, Attachment } from '../types'
 import UndoToast from '../components/UndoToast'
 import SkeletonCard from '../components/SkeletonCard'
 import { bbtalkApi, tagApi } from '../services/api'
+import { useTheme } from '../theme/ThemeContext'
 
 // Props 接口
 interface BBTalkPageProps {
@@ -135,6 +136,25 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
     }),
   })
   const containerRef = useRef<HTMLDivElement>(null)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const { isDark, setThemePreference } = useTheme()
+  const toggleDarkMode = () => setThemePreference(isDark ? 'light' : 'dark')
+  const triggerQuickLock = () => {
+    localStorage.setItem('bbtalk_privacy_mode', 'true')
+    localStorage.setItem('bbtalk_privacy_timestamp', String(Date.now()))
+    navigate('/locked', { replace: true })
+  }
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        searchInputRef.current?.focus()
+        searchInputRef.current?.select()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
   const [privacyTimeoutMinutes] = useState(() => {
     const saved = localStorage.getItem('privacy_timeout_minutes')
     return saved ? parseInt(saved, 10) : parseInt(getPublicSetting('VITE_PRIVACY_TIMEOUT_MINUTES') || '5', 10)
@@ -432,10 +452,36 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
 
   return (
     <div className="feed-layout">
-      <header className="shrink-0 border-b border-gray-200/70 bg-white lg:hidden">
-        <div className="mx-auto flex min-h-16 max-w-3xl items-center justify-between gap-4 px-4 sm:px-8">
-          <div>
-            <p className="text-lg font-semibold tracking-tight text-gray-900">{isPublic ? '公开碎碎念' : '我的碎碎念'}</p>
+      <header className="shrink-0 border-b lg:hidden" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}>
+        <div className="mx-auto flex min-h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:px-8">
+          <p className="text-lg font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>{isPublic ? '公开碎碎念' : '我的碎碎念'}</p>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+              title={isDark ? '切换到浅色模式' : '切换到深色模式'}
+              className="app-icon-button"
+            >
+              <Icon className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {isDark
+                  ? <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                  : <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
+              </Icon>
+            </button>
+            {!isPublic && (
+              <button
+                type="button"
+                onClick={triggerQuickLock}
+                aria-label="立即防窥锁定"
+                title="立即防窥锁定"
+                className="app-icon-button"
+              >
+                <Icon className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </Icon>
+              </button>
+            )}
           </div>
         </div>
       </header>
@@ -448,17 +494,46 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                 <span className="sr-only">搜索</span>
                 <span className="relative block">
                   <Icon aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" d="m21 21-5-5m2-6a7 7 0 11-14 0 7 7 0 0114 0Z" /></Icon>
-                  <input type="search" placeholder="搜索 BBTalk..." value={searchKeyword}
+                  <input ref={searchInputRef} type="search" placeholder="搜索 BBTalk... (Ctrl+K)" value={searchKeyword}
                     onChange={event => setSearchKeyword(event.target.value)}
-                    className="classic-search-input min-h-11 w-full py-2 pl-9 pr-3 text-sm text-gray-800" />
+                    className="classic-search-input min-h-11 w-full py-2 pl-9 pr-3 text-sm" />
                 </span>
               </label>
             </div>
           <section aria-label="标签列表" className="feed-tags-panel">
+                {!isPublic && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/calendar')}
+                    className="tag-all-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="tag-symbol" aria-hidden="true">
+                        <Icon className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </Icon>
+                      </span>
+                      日历回顾
+                    </span>
+                  </button>
+                )}
                 <button type="button" onClick={() => selectTag(null)} aria-pressed={selectedTagId === null}
                   className="tag-all-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600">
                   <span className="flex items-center gap-2"><span className="tag-symbol" aria-hidden="true"><Icon className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="12" y="3" width="5" height="5" rx="1" /><rect x="3" y="12" width="5" height="5" rx="1" /><rect x="12" y="12" width="5" height="5" rx="1" /></Icon></span>全部</span><span className="tag-count">{totalCount}</span>
                 </button>
+                {!isPublic && (
+                  <div className="mb-1 mt-3 flex items-center justify-between px-2">
+                    <span className="text-[11px] font-medium" style={{ color: 'var(--color-faint)' }}>标签</span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/settings/tags')}
+                      className="text-[11px] transition-colors hover:underline"
+                      style={{ color: 'var(--color-muted)' }}
+                    >
+                      管理
+                    </button>
+                  </div>
+                )}
                 {tags.length === 0 ? <p className="px-3 py-2 text-sm text-gray-500">暂无标签</p> :
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                     <SortableContext items={tags.map(tag => tag.id)} strategy={verticalListSortingStrategy}>
@@ -469,14 +544,61 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
           </section>
             </div>
             <div className="classic-feed-account">
-              {!isPublic ? <button type="button" onClick={() => navigate('/settings')} aria-label="账户与设置" title={currentUser?.display_name || currentUser?.email}
-                className="flex min-h-11 w-full items-center gap-3 rounded-lg text-left">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-100 text-blue-700">
-                  {currentUser?.avatar ? <img src={currentUser.avatar} alt="" className="h-full w-full object-cover" /> : (currentUser?.display_name || currentUser?.email || 'B').slice(0, 1)}
-                </span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium text-gray-900">{currentUser?.display_name || currentUser?.email || '账户'}</span>{currentUser?.email && <span className="block truncate text-xs text-gray-500">{currentUser.email}</span>}</span>
-                <span className="text-sm text-gray-500">设置</span>
-              </button> : <button type="button" onClick={handleLogin} className="min-h-11 w-full text-sm text-blue-700">登录</button>}
+              {!isPublic ? (
+                <div className="flex items-center gap-1">
+                  <button type="button" onClick={() => navigate('/settings')} aria-label="账户与设置" title={currentUser?.display_name || currentUser?.email}
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold theme-primary-soft">
+                      {currentUser?.avatar ? <img src={currentUser.avatar} alt="" className="h-full w-full object-cover" /> : (currentUser?.display_name || currentUser?.email || 'B').slice(0, 1)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{currentUser?.display_name || currentUser?.email || '账户'}</span>
+                      {currentUser?.email && <span className="block truncate text-xs" style={{ color: 'var(--color-muted)' }}>{currentUser.email}</span>}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleDarkMode}
+                    aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+                    title={isDark ? '切换到浅色模式' : '切换到深色模式'}
+                    className="app-icon-button !min-h-9 !min-w-9"
+                  >
+                    <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      {isDark
+                        ? <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        : <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
+                    </Icon>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={triggerQuickLock}
+                    aria-label="立即防窥锁定"
+                    title="立即防窥锁定"
+                    className="app-icon-button !min-h-9 !min-w-9"
+                  >
+                    <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </Icon>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button type="button" onClick={handleLogin} className="min-h-11 flex-1 rounded-lg text-sm font-medium theme-primary-text">登录</button>
+                  <button
+                    type="button"
+                    onClick={toggleDarkMode}
+                    aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+                    title={isDark ? '切换到浅色模式' : '切换到深色模式'}
+                    className="app-icon-button !min-h-9 !min-w-9"
+                  >
+                    <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      {isDark
+                        ? <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.364-6.364-1.414 1.414M7.05 16.95l-1.414 1.414m12.728 0-1.414-1.414M7.05 7.05 5.636 5.636M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        : <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
+                    </Icon>
+                  </button>
+                </div>
+              )}
             </div>
           </aside>
           <div className="feed-main">
@@ -613,11 +735,32 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
       {showBackToTop && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-24 right-8 w-12 h-12 bg-blue-600 text-white rounded-full shadow-lg hover:bg-blue-700 transition-all duration-300 hidden lg:flex items-center justify-center z-50"
+          className="fixed bottom-24 right-8 w-12 h-12 theme-primary-bg rounded-full shadow-lg transition-all duration-300 hidden lg:flex items-center justify-center z-50"
           title="回到顶部"
+          aria-label="回到顶部"
         >
           <Icon className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+          </Icon>
+        </button>
+      )}
+
+      {/* 移动端快速记录悬浮按钮（下滑浏览后出现，对齐 App 端 FAB 习惯） */}
+      {showBackToTop && !isPublic && (
+        <button
+          type="button"
+          onClick={() => {
+            scrollToTop()
+            window.setTimeout(() => {
+              document.querySelector<HTMLTextAreaElement>('.bbtalk-composer__input')?.focus()
+            }, 350)
+          }}
+          aria-label="快速记一条"
+          title="快速记一条"
+          className="fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg theme-primary-bg transition-transform active:scale-95 lg:hidden"
+        >
+          <Icon className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m-7-7h14" />
           </Icon>
         </button>
       )}
@@ -671,8 +814,23 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
             <span className="text-xs mt-0.5">记录</span>
           </button>
           
+          {/* 日历 */}
+          {!isPublic && (
+            <button
+              type="button"
+              onClick={() => navigate('/calendar')}
+              className="flex flex-col items-center justify-center flex-1 h-full min-w-0 text-gray-600"
+            >
+              <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+              </Icon>
+              <span className="text-xs mt-0.5">日历</span>
+            </button>
+          )}
+
           {/* 标签 */}
           <button
+            type="button"
             onClick={() => setShowTagSelector(true)}
             className={`flex flex-col items-center justify-center flex-1 h-full min-w-0 ${selectedTagId !== null ? 'text-blue-600' : 'text-gray-600'}`}
           >

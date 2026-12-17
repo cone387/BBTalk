@@ -1,6 +1,6 @@
 export default function SkeletonCard() {
   return (
-    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 animate-pulse">
+    <div className="feed-surface rounded-2xl p-6 animate-pulse">
       {/* Text lines */}
       <div className="space-y-3">
         <div className="h-4 bg-gray-200 rounded w-full" />

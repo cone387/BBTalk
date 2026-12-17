@@ -86,7 +86,7 @@ const Modal: React.FC<ModalProps> = ({
       onClick={onClose}
     >
       {/* 背景遮罩 */}
-      <div className="absolute inset-0 bg-gray-950/40 transition-opacity duration-200" />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-200" />
       
       {/* 模态框内容 */}
       <div
@@ -96,18 +96,18 @@ const Modal: React.FC<ModalProps> = ({
         aria-labelledby={title ? titleId : undefined}
         aria-label={title ? undefined : '对话框'}
         tabIndex={-1}
-        className={`relative flex flex-col border border-gray-200 bg-white rounded-xl shadow-xl max-h-[90dvh] overflow-hidden ${className}`}
-        style={{ width, maxWidth: '90vw' }}
+        className={`relative flex flex-col border rounded-xl shadow-xl max-h-[90dvh] overflow-hidden ${className}`}
+        style={{ width, maxWidth: '90vw', background: 'var(--color-surface)', borderColor: 'var(--color-line)', color: 'var(--color-ink)' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* 头部 */}
         {title && (
-          <div className="shrink-0 px-6 py-4 border-b border-gray-200">
+          <div className="shrink-0 px-6 py-4 border-b" style={{ borderColor: 'var(--color-line)' }}>
             <div className="flex items-center justify-between">
-              <h3 id={titleId} className="min-w-0 break-words text-lg font-semibold text-gray-900">{title}</h3>
+              <h3 id={titleId} className="min-w-0 break-words text-lg font-semibold" style={{ color: 'var(--color-ink)' }}>{title}</h3>
               <button
                 onClick={onClose}
-                className="shrink-0 min-w-11 min-h-11 flex items-center justify-center text-gray-500 hover:text-gray-600 transition-colors"
+                className="app-icon-button shrink-0"
                 aria-label="关闭"
               >
                 <Icon name="close" className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" />
@@ -123,7 +123,7 @@ const Modal: React.FC<ModalProps> = ({
         
         {/* 底部 */}
         {footer && (
-          <div className="shrink-0 px-6 py-4 border-t border-gray-200 bg-gray-50">
+          <div className="shrink-0 px-6 py-4 border-t" style={{ borderColor: 'var(--color-line)', background: 'var(--color-subtle)' }}>
             {footer}
           </div>
         )}

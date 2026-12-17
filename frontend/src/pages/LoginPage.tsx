@@ -112,6 +112,8 @@ export default function LoginPage() {
   const completeAuthentication = (message: string) => {
     localStorage.removeItem(PRIVACY_STATE_KEY);
     localStorage.removeItem(PRIVACY_TIMESTAMP_KEY);
+    localStorage.setItem('bbtalk_last_activity', String(Date.now()));
+    try { sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1'); } catch { /* ignore */ }
     setSuccess(message);
     redirectTimer.current = window.setTimeout(() => {
       window.location.href = loginDestination();

@@ -36,7 +36,9 @@ import { CSS } from '@dnd-kit/utilities'
 import type { Tag, Attachment } from '../types'
 import UndoToast from '../components/UndoToast'
 import SkeletonCard from '../components/SkeletonCard'
+import UserAvatar from '../components/UserAvatar'
 import { bbtalkApi, tagApi } from '../services/api'
+import { preferencesApi } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 
 // Props 接口
@@ -155,16 +157,35 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
-  const [privacyTimeoutMinutes] = useState(() => {
+  const [privacyTimeoutMinutes, setPrivacyTimeoutMinutes] = useState(() => {
     const saved = localStorage.getItem('privacy_timeout_minutes')
     return saved ? parseInt(saved, 10) : parseInt(getPublicSetting('VITE_PRIVACY_TIMEOUT_MINUTES') || '5', 10)
   })
   const [currentUser] = useState(getCurrentUser())
-  const [privacyEnabled] = usePrivacyEnabled()
-  const [showCountdown] = useState(() => {
+  const [privacyEnabled, setPrivacyEnabled] = usePrivacyEnabled()
+  const [showCountdown, setShowCountdown] = useState(() => {
     const saved = localStorage.getItem('show_privacy_countdown')
-    return saved ? saved === 'true' : getPublicSetting('VITE_SHOW_PRIVACY_COUNTDOWN') === 'true'
+    if (saved !== null) return saved === 'true'
+    const configured = getPublicSetting('VITE_SHOW_PRIVACY_COUNTDOWN')
+    return configured === '' ? true : configured !== 'false'
   })
+
+  // Hydrate shared privacy preferences from backend so Web stays aligned with App/Desktop
+  useEffect(() => {
+    if (isPublic) return
+    let active = true
+    void preferencesApi.get().then(prefs => {
+      if (!active) return
+      setPrivacyEnabled(prefs.privacy_enabled)
+      setPrivacyTimeoutMinutes(prefs.privacy_timeout_minutes)
+      setShowCountdown(prefs.show_privacy_countdown)
+      try {
+        localStorage.setItem('privacy_timeout_minutes', String(prefs.privacy_timeout_minutes))
+        localStorage.setItem('show_privacy_countdown', String(prefs.show_privacy_countdown))
+      } catch { /* ignore */ }
+    }).catch(() => {})
+    return () => { active = false }
+  }, [isPublic, setPrivacyEnabled])
   
 // 防窥模式：使用可配置的超时时长（页面顶层关闭 trackCountdown，避免每秒重渲染列表）
   const privacyTimeoutMs = privacyTimeoutMinutes * 60 * 1000
@@ -548,9 +569,12 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => navigate('/settings')} aria-label="账户与设置" title={currentUser?.display_name || currentUser?.email}
                     className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold theme-primary-soft">
-                      {currentUser?.avatar ? <img src={currentUser.avatar} alt="" className="h-full w-full object-cover" /> : (currentUser?.display_name || currentUser?.email || 'B').slice(0, 1)}
-                    </span>
+                    <UserAvatar
+                      src={currentUser?.avatar}
+                      label={currentUser?.display_name || currentUser?.email || 'B'}
+                      className="h-9 w-9"
+                      textClassName="text-sm"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{currentUser?.display_name || currentUser?.email || '账户'}</span>
                       {currentUser?.email && <span className="block truncate text-xs" style={{ color: 'var(--color-muted)' }}>{currentUser.email}</span>}

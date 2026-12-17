@@ -47,6 +47,29 @@ interface RegisterRequest {
 const ACCESS_TOKEN_KEY = 'bbtalk_access_token';
 const REFRESH_TOKEN_KEY = 'bbtalk_refresh_token';
 const USER_INFO_KEY = 'bbtalk_user_info';
+const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode';
+const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp';
+const PRIVACY_UNLOCKED_SESSION_KEY = 'bbtalk_privacy_unlocked_session';
+
+function markPrivacyUnlockedSession(): void {
+  try { sessionStorage.setItem(PRIVACY_UNLOCKED_SESSION_KEY, '1'); } catch { /* ignore */ }
+}
+
+function clearPrivacyUnlockedSession(): void {
+  try { sessionStorage.removeItem(PRIVACY_UNLOCKED_SESSION_KEY); } catch { /* ignore */ }
+}
+
+function enforceLaunchPrivacyLockIfNeeded(): void {
+  if (typeof window === 'undefined' || window.__POWERED_BY_WUJIE__) return;
+  try {
+    if (localStorage.getItem('privacy_enabled') === 'false') return;
+    if (sessionStorage.getItem(PRIVACY_UNLOCKED_SESSION_KEY) === '1') return;
+    localStorage.setItem(PRIVACY_STATE_KEY, 'true');
+    if (!localStorage.getItem(PRIVACY_TIMESTAMP_KEY)) {
+      localStorage.setItem(PRIVACY_TIMESTAMP_KEY, String(Date.now()));
+    }
+  } catch { /* ignore */ }
+}
 
 let currentUser: UserInfo | null = null;
 let refreshTimer: NodeJS.Timeout | null = null;
@@ -112,6 +135,7 @@ function storeAuth(response: LoginResponse): void {
   localStorage.setItem(REFRESH_TOKEN_KEY, response.refresh);
   localStorage.setItem(USER_INFO_KEY, JSON.stringify(response.user));
   currentUser = response.user;
+  markPrivacyUnlockedSession();
   rotateAuthSession();
   
   // 启动自动刷新
@@ -123,6 +147,7 @@ function storeAuth(response: LoginResponse): void {
  */
 function clearAuth(): void {
   rotateAuthSession();
+  clearPrivacyUnlockedSession();
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_INFO_KEY);
@@ -457,11 +482,15 @@ export async function initAuth(): Promise<boolean> {
     if (userInfo) {
       currentUser = userInfo;
       localStorage.setItem(USER_INFO_KEY, JSON.stringify(userInfo));
+      enforceLaunchPrivacyLockIfNeeded();
       return true;
     }
     
     // 有缓存用户时，网络/服务端暂不可用不应被视为登出。
-    if (currentUser) return true;
+    if (currentUser) {
+      enforceLaunchPrivacyLockIfNeeded();
+      return true;
+    }
     clearAuth();
     return false;
   } catch (error) {

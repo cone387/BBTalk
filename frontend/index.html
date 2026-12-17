@@ -14,13 +14,19 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('bbtalk_theme_key') || 'system';
-          var allowed = ['system', 'light', 'dark', 'green', 'rose', 'orange'];
-          if (allowed.indexOf(saved) === -1) saved = 'system';
-          var isDark = saved === 'dark' || (saved === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          var resolved = saved === 'system' ? (isDark ? 'dark' : 'light') : saved;
+          var mode = localStorage.getItem('bbtalk_theme_mode');
+          var accent = localStorage.getItem('bbtalk_theme_accent') || 'blue';
+          if (!mode) {
+            var legacy = localStorage.getItem('bbtalk_theme_key') || 'system';
+            if (legacy === 'green' || legacy === 'rose' || legacy === 'orange') { mode = 'light'; accent = legacy; }
+            else if (legacy === 'light' || legacy === 'dark' || legacy === 'system') { mode = legacy; }
+            else { mode = 'system'; }
+          }
+          if (['blue', 'green', 'rose', 'orange'].indexOf(accent) === -1) accent = 'blue';
+          var isDark = mode === 'dark' || (mode === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
           var root = document.documentElement;
-          root.dataset.theme = resolved;
+          root.dataset.theme = isDark ? 'dark' : (accent === 'blue' ? 'light' : accent);
+          root.dataset.accent = accent;
           if (isDark) root.classList.add('dark');
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]:not([media])');

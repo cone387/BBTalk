@@ -1,27 +1,41 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
-  WEB_THEMES,
+  THEME_ACCENTS,
   THEME_STORAGE_KEY,
-  getThemeByKey,
-  isValidThemePreference,
-  type ThemeKey,
+  THEME_MODE_KEY,
+  THEME_ACCENT_KEY,
+  getAccentByKey,
+  isValidThemeAccent,
+  isValidThemeMode,
+  type AccentOption,
+  type ThemeAccent,
+  type ThemeMode,
   type ThemePreference,
-  type WebTheme,
 } from './themes'
+import { getAccessToken } from '../services/auth'
+import { preferencesApi } from '../services/api/preferencesApi'
 
 interface ThemeContextValue {
-  theme: WebTheme
-  themePreference: ThemePreference
-  resolvedKey: ThemeKey
+  themeMode: ThemeMode
+  themeAccent: ThemeAccent
+  accent: AccentOption
   isDark: boolean
+  /** Display label for current appearance */
+  summaryLabel: string
+  setThemeMode: (mode: ThemeMode) => void
+  setThemeAccent: (accent: ThemeAccent) => void
+  /** Legacy helper for quick toggle / backward compatibility */
   setThemePreference: (pref: ThemePreference) => void
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  theme: WEB_THEMES[0],
-  themePreference: 'system',
-  resolvedKey: 'light',
+  themeMode: 'system',
+  themeAccent: 'blue',
+  accent: THEME_ACCENTS[0],
   isDark: false,
+  summaryLabel: '跟随系统',
+  setThemeMode: () => {},
+  setThemeAccent: () => {},
   setThemePreference: () => {},
 })
 
@@ -30,33 +44,48 @@ function readSystemDark(): boolean {
   return window.matchMedia('(prefers-color-scheme: dark)').matches
 }
 
-function readSavedPreference(): ThemePreference {
+function readInitialModeAndAccent(): { mode: ThemeMode; accent: ThemeAccent } {
   try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY)
-    if (isValidThemePreference(saved)) return saved
+    const savedMode = localStorage.getItem(THEME_MODE_KEY)
+    const savedAccent = localStorage.getItem(THEME_ACCENT_KEY)
+    if (isValidThemeMode(savedMode) || isValidThemeAccent(savedAccent)) {
+      return {
+        mode: isValidThemeMode(savedMode) ? savedMode : 'system',
+        accent: isValidThemeAccent(savedAccent) ? savedAccent : 'blue',
+      }
+    }
+    // Migrate legacy single-key storage
+    const legacy = localStorage.getItem(THEME_STORAGE_KEY)
+    if (legacy === 'dark') return { mode: 'dark', accent: 'blue' }
+    if (legacy === 'light') return { mode: 'light', accent: 'blue' }
+    if (legacy === 'green' || legacy === 'rose' || legacy === 'orange') {
+      return { mode: 'light', accent: legacy }
+    }
   } catch {
-    // ignore storage access errors
+    // ignore storage errors
   }
-  return 'system'
+  return { mode: 'system', accent: 'blue' }
 }
 
-export function applyDocumentTheme(resolvedKey: ThemeKey): void {
+export function applyDocumentTheme(isDark: boolean, accent: ThemeAccent): void {
   if (typeof document === 'undefined' || !document.documentElement) return
-  const theme = getThemeByKey(resolvedKey)
   const root = document.documentElement
-  root.dataset.theme = theme.key
-  root.classList.toggle('dark', theme.isDark)
-  root.style.colorScheme = theme.isDark ? 'dark' : 'light'
+  root.dataset.theme = isDark ? 'dark' : accent === 'blue' ? 'light' : accent
+  root.dataset.accent = accent
+  root.classList.toggle('dark', isDark)
+  root.style.colorScheme = isDark ? 'dark' : 'light'
 
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])')
     ?? document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', theme.themeColor)
+    meta.setAttribute('content', isDark ? '#181B22' : '#F8F9FB')
   }
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [themePreference, setPreferenceState] = useState<ThemePreference>(readSavedPreference)
+  const initial = useMemo(() => readInitialModeAndAccent(), [])
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(initial.mode)
+  const [themeAccent, setThemeAccentState] = useState<ThemeAccent>(initial.accent)
   const [systemDark, setSystemDark] = useState<boolean>(readSystemDark)
 
   useEffect(() => {
@@ -72,43 +101,90 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => media.removeListener?.(handleChange)
   }, [])
 
+  // Hydrate shared preferences from backend when authenticated
+  useEffect(() => {
+    if (!getAccessToken()) return
+    let active = true
+    void preferencesApi.get().then(prefs => {
+      if (!active) return
+      if (isValidThemeMode(prefs.theme_mode)) {
+        setThemeModeState(prefs.theme_mode)
+        try { localStorage.setItem(THEME_MODE_KEY, prefs.theme_mode) } catch { /* ignore */ }
+      }
+      if (isValidThemeAccent(prefs.theme_accent)) {
+        setThemeAccentState(prefs.theme_accent)
+        try { localStorage.setItem(THEME_ACCENT_KEY, prefs.theme_accent) } catch { /* ignore */ }
+      }
+    }).catch(() => { /* offline or legacy server: keep local preference */ })
+    return () => { active = false }
+  }, [])
+
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
-      if (event.key === THEME_STORAGE_KEY && isValidThemePreference(event.newValue)) {
-        setPreferenceState(event.newValue)
+      if (event.key === THEME_MODE_KEY && isValidThemeMode(event.newValue)) {
+        setThemeModeState(event.newValue)
+      }
+      if (event.key === THEME_ACCENT_KEY && isValidThemeAccent(event.newValue)) {
+        setThemeAccentState(event.newValue)
       }
     }
     window.addEventListener('storage', onStorage)
     return () => window.removeEventListener('storage', onStorage)
   }, [])
 
-  const resolvedKey: ThemeKey = themePreference === 'system'
-    ? (systemDark ? 'dark' : 'light')
-    : themePreference
-
-  const theme = useMemo(() => getThemeByKey(resolvedKey), [resolvedKey])
+  const isDark = themeMode === 'dark' || (themeMode === 'system' && systemDark)
+  const accent = useMemo(() => getAccentByKey(themeAccent), [themeAccent])
 
   useEffect(() => {
-    applyDocumentTheme(resolvedKey)
-  }, [resolvedKey])
+    applyDocumentTheme(isDark, themeAccent)
+  }, [isDark, themeAccent])
 
-  const setThemePreference = useCallback((pref: ThemePreference) => {
-    if (!isValidThemePreference(pref)) return
-    setPreferenceState(pref)
-    try {
-      localStorage.setItem(THEME_STORAGE_KEY, pref)
-    } catch {
-      // ignore storage write errors
-    }
+  const persistSync = useCallback((patch: { theme_mode?: ThemeMode; theme_accent?: ThemeAccent }) => {
+    if (!getAccessToken()) return
+    void preferencesApi.update(patch).catch(() => {})
   }, [])
 
+  const setThemeMode = useCallback((mode: ThemeMode) => {
+    if (!isValidThemeMode(mode)) return
+    setThemeModeState(mode)
+    try {
+      localStorage.setItem(THEME_MODE_KEY, mode)
+      localStorage.setItem(THEME_STORAGE_KEY, mode)
+    } catch { /* ignore */ }
+    persistSync({ theme_mode: mode })
+  }, [persistSync])
+
+  const setThemeAccent = useCallback((nextAccent: ThemeAccent) => {
+    if (!isValidThemeAccent(nextAccent)) return
+    setThemeAccentState(nextAccent)
+    try {
+      localStorage.setItem(THEME_ACCENT_KEY, nextAccent)
+    } catch { /* ignore */ }
+    persistSync({ theme_accent: nextAccent })
+  }, [persistSync])
+
+  const setThemePreference = useCallback((pref: ThemePreference) => {
+    if (pref === 'system' || pref === 'light' || pref === 'dark') {
+      setThemeMode(pref)
+    } else if (pref === 'green' || pref === 'rose' || pref === 'orange') {
+      setThemeMode('light')
+      setThemeAccent(pref)
+    }
+  }, [setThemeMode, setThemeAccent])
+
+  const modeLabel = themeMode === 'system' ? (isDark ? '跟随系统 · 深色' : '跟随系统 · 浅色') : (themeMode === 'dark' ? '深色' : '浅色')
+  const summaryLabel = themeAccent === 'blue' ? modeLabel : `${modeLabel} · ${accent.name}`
+
   const value = useMemo<ThemeContextValue>(() => ({
-    theme,
-    themePreference,
-    resolvedKey,
-    isDark: theme.isDark,
+    themeMode,
+    themeAccent,
+    accent,
+    isDark,
+    summaryLabel,
+    setThemeMode,
+    setThemeAccent,
     setThemePreference,
-  }), [theme, themePreference, resolvedKey, setThemePreference])
+  }), [themeMode, themeAccent, accent, isDark, summaryLabel, setThemeMode, setThemeAccent, setThemePreference])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
@@ -117,4 +193,4 @@ export function useTheme(): ThemeContextValue {
   return useContext(ThemeContext)
 }
 
-export { WEB_THEMES, type ThemeKey, type ThemePreference, type WebTheme }
+export { THEME_ACCENTS, type AccentOption, type ThemeAccent, type ThemeMode, type ThemePreference }

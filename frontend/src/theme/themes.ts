@@ -1,121 +1,37 @@
+export type ThemeMode = 'system' | 'light' | 'dark'
+export type ThemeAccent = 'blue' | 'green' | 'rose' | 'orange'
+// Backward-compatible legacy preference keys
 export type ThemeKey = 'light' | 'dark' | 'green' | 'rose' | 'orange'
 export type ThemePreference = 'system' | ThemeKey
 
-export interface ThemePreviewColors {
-  background: string
-  sidebar: string
-  cardBg: string
-  surfaceSecondary: string
-  border: string
-  text: string
-  textSecondary: string
-  textTertiary: string
-  primary: string
-  primaryLight: string
-  accent: string
-}
-
-export interface WebTheme {
-  key: ThemeKey
+export interface AccentOption {
+  key: ThemeAccent
   name: string
   description: string
-  isDark: boolean
-  themeColor: string
-  preview: ThemePreviewColors
+  primary: string
+  primaryDark: string
+  soft: string
 }
 
-const LIGHT_BASE_PREVIEW = {
-  background: '#F8F9FB',
-  sidebar: '#F3F4F7',
-  cardBg: '#FFFFFF',
-  surfaceSecondary: '#F2F4F8',
-  border: '#E5E7EB',
-  text: '#111827',
-  textSecondary: '#626B7A',
-  textTertiary: '#78818F',
-}
-
-export const WEB_THEMES: WebTheme[] = [
-  {
-    key: 'light',
-    name: '默认蓝',
-    description: '清爽通透，与桌面端默认浅色一致',
-    isDark: false,
-    themeColor: '#F8F9FB',
-    preview: {
-      ...LIGHT_BASE_PREVIEW,
-      primary: '#2563EB',
-      primaryLight: '#EFF6FF',
-      accent: '#7C3AED',
-    },
-  },
-  {
-    key: 'dark',
-    name: '深色',
-    description: '柔和夜色护眼，夜间记录更专注',
-    isDark: true,
-    themeColor: '#181B22',
-    preview: {
-      background: '#181B22',
-      sidebar: '#14161A',
-      cardBg: '#20242D',
-      surfaceSecondary: '#262B36',
-      border: '#334155',
-      text: '#F1F5F9',
-      textSecondary: '#94A3B8',
-      textTertiary: '#7B8BA2',
-      primary: '#3B82F6',
-      primaryLight: '#1E3A5F',
-      accent: '#8B5CF6',
-    },
-  },
-  {
-    key: 'green',
-    name: '清新绿',
-    description: '自然舒缓的森系点缀色',
-    isDark: false,
-    themeColor: '#F8F9FB',
-    preview: {
-      ...LIGHT_BASE_PREVIEW,
-      primary: '#059669',
-      primaryLight: '#ECFDF5',
-      accent: '#10B981',
-    },
-  },
-  {
-    key: 'rose',
-    name: '玫瑰红',
-    description: '温暖明快的珊瑚玫瑰色调',
-    isDark: false,
-    themeColor: '#F8F9FB',
-    preview: {
-      ...LIGHT_BASE_PREVIEW,
-      primary: '#E11D48',
-      primaryLight: '#FFF1F2',
-      accent: '#F43F5E',
-    },
-  },
-  {
-    key: 'orange',
-    name: '活力橙',
-    description: '轻盈有温度的日落橙点缀',
-    isDark: false,
-    themeColor: '#F8F9FB',
-    preview: {
-      ...LIGHT_BASE_PREVIEW,
-      primary: '#EA580C',
-      primaryLight: '#FFF7ED',
-      accent: '#F97316',
-    },
-  },
+export const THEME_ACCENTS: AccentOption[] = [
+  { key: 'blue', name: '默认蓝', description: '清爽专注，与桌面端一致', primary: '#2563EB', primaryDark: '#3B82F6', soft: '#EFF6FF' },
+  { key: 'green', name: '清新绿', description: '自然舒缓的森系点缀', primary: '#059669', primaryDark: '#10B981', soft: '#ECFDF5' },
+  { key: 'rose', name: '玫瑰红', description: '温暖明快的珊瑚玫瑰', primary: '#E11D48', primaryDark: '#F43F5E', soft: '#FFF1F2' },
+  { key: 'orange', name: '活力橙', description: '轻盈有温度的日落橙', primary: '#EA580C', primaryDark: '#F97316', soft: '#FFF7ED' },
 ]
 
 export const THEME_STORAGE_KEY = 'bbtalk_theme_key'
+export const THEME_MODE_KEY = 'bbtalk_theme_mode'
+export const THEME_ACCENT_KEY = 'bbtalk_theme_accent'
 
-export function isValidThemePreference(value: string | null | undefined): value is ThemePreference {
-  return value === 'system' || WEB_THEMES.some(t => t.key === value)
+export function isValidThemeMode(value: string | null | undefined): value is ThemeMode {
+  return value === 'system' || value === 'light' || value === 'dark'
 }
 
-export function getThemeByKey(key: ThemeKey): WebTheme {
-  return WEB_THEMES.find(t => t.key === key) ?? WEB_THEMES[0]
+export function isValidThemeAccent(value: string | null | undefined): value is ThemeAccent {
+  return value === 'blue' || value === 'green' || value === 'rose' || value === 'orange'
+}
+
+export function getAccentByKey(key: ThemeAccent): AccentOption {
+  return THEME_ACCENTS.find(a => a.key === key) ?? THEME_ACCENTS[0]
 }

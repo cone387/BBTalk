@@ -116,6 +116,17 @@ class WelcomeSettings(Base):
     last_id: Mapped[str] = mapped_column(String(64), default='')
 
 
+class UserPreferences(Base):
+    __tablename__ = 'cb_user_preferences'
+    user_id: Mapped[int] = mapped_column(ForeignKey('cb_users.id', ondelete='CASCADE'), primary_key=True)
+    privacy_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    privacy_timeout_minutes: Mapped[int] = mapped_column(Integer, default=5)
+    show_privacy_countdown: Mapped[bool] = mapped_column(Boolean, default=True)
+    theme_mode: Mapped[str] = mapped_column(String(16), default='system')
+    theme_accent: Mapped[str] = mapped_column(String(16), default='blue')
+    update_time: Mapped[datetime] = mapped_column(UTCDateTime, default=now, onupdate=now)
+
+
 class Identity(Base):
     __tablename__ = 'cb_identities'
     __table_args__ = (UniqueConstraint('identity_type', 'identifier'),)

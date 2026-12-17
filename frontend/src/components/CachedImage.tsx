@@ -131,11 +131,21 @@ function CachedImageContent({
   // 自定义占位图也保留真正的重试入口。
   if (hasError) {
     return (
-      <div className="max-w-full flex flex-col items-center gap-2">
-        {fallback || <div className={`${className} bg-gray-100 flex items-center justify-center text-sm text-gray-600`}>图片加载失败</div>}
+      <div
+        className="max-w-full flex flex-col items-center justify-center gap-2.5 rounded-xl border p-4"
+        style={{ background: 'var(--color-subtle)', borderColor: 'var(--color-line)' }}
+      >
+        {fallback || (
+          <div className="flex flex-col items-center gap-1.5 text-xs" style={{ color: 'var(--color-muted)' }}>
+            <Icon className="h-6 w-6 opacity-60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            </Icon>
+            <span>图片加载失败</span>
+          </div>
+        )}
         <button
           type="button"
-          className="min-h-11 px-3 rounded-lg border border-gray-300 bg-white text-sm text-gray-700 hover:bg-gray-50"
+          className="app-button app-button--secondary !min-h-9 px-3 py-1.5 text-xs"
           aria-label={`重试加载图片${alt ? ` ${alt}` : ''}`}
           onClick={() => { setHasError(false); setIsLoading(true); setAttempt(value => value + 1) }}
         >重试加载图片</button>

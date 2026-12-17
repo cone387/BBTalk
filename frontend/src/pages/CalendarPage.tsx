@@ -8,6 +8,9 @@ import Button from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
 import { bbtalkApi } from '../services/api'
 import { useActionFeedback } from '../hooks/useActionFeedback'
+import { usePrivacyEnabled } from '../hooks/usePrivacyEnabled'
+import { usePrivacyMode } from '../hooks/usePrivacyMode'
+import { getPublicSetting } from '../config'
 import type { BBTalk } from '../types'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
@@ -74,6 +77,21 @@ function heatStyle(count: number, selected: boolean): React.CSSProperties {
 export default function CalendarPage() {
   const navigate = useNavigate()
   const feedback = useActionFeedback()
+  const [privacyEnabled] = usePrivacyEnabled()
+  const privacyTimeoutMs = (() => {
+    const saved = localStorage.getItem('privacy_timeout_minutes')
+    const mins = saved ? parseInt(saved, 10) : parseInt(getPublicSetting('VITE_PRIVACY_TIMEOUT_MINUTES') || '5', 10)
+    return mins * 60 * 1000
+  })()
+  const { isPrivacyMode } = usePrivacyMode({
+    timeout: privacyTimeoutMs,
+    enabled: privacyEnabled,
+    persistOnRefresh: true,
+    trackCountdown: false,
+  })
+  useEffect(() => {
+    if (isPrivacyMode) navigate('/locked', { replace: true })
+  }, [isPrivacyMode, navigate])
   const today = useMemo(() => new Date(), [])
   const todayKey = formatDateKey(today.getFullYear(), today.getMonth(), today.getDate())
 
@@ -262,11 +280,11 @@ export default function CalendarPage() {
                   <Button variant="ghost" size="small" className="mt-2" onClick={() => void loadMonthCounts()}>重试</Button>
                 </div>
               ) : (
-                <div className="mt-1 space-y-1">
+                <div className="mt-1.5 space-y-1.5">
                   {weeks.map((week, rowIdx) => (
-                    <div key={rowIdx} className="grid grid-cols-7 gap-1">
+                    <div key={rowIdx} className="grid grid-cols-7 gap-1.5">
                       {week.map((day, colIdx) => {
-                        if (!day) return <div key={colIdx} className="h-10" />
+                        if (!day) return <div key={colIdx} className="aspect-square" />
                         const key = formatDateKey(year, monthIndex, day)
                         const count = counts[key] ?? 0
                         const isSelected = selectedDate === key
@@ -278,7 +296,7 @@ export default function CalendarPage() {
                             onClick={() => setSelectedDate(key)}
                             aria-pressed={isSelected}
                             aria-label={`${year}年${monthIndex + 1}月${day}日，${count} 条记录`}
-                            className="relative flex h-10 flex-col items-center justify-center rounded-lg text-sm font-medium transition-colors"
+                            className="relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm font-medium transition-all hover:bg-black/5 dark:hover:bg-white/5"
                             style={{
                               ...heatStyle(count, isSelected),
                               boxShadow: isToday && !isSelected ? 'inset 0 0 0 1.5px var(--color-primary)' : undefined,
@@ -287,7 +305,7 @@ export default function CalendarPage() {
                             <span className="tabular-nums leading-none">{day}</span>
                             {count > 0 && (
                               <span
-                                className="mt-1 h-1 w-1 rounded-full"
+                                className="mt-1 h-1.5 w-1.5 rounded-full"
                                 style={{ background: isSelected ? '#ffffff' : 'var(--color-primary)' }}
                               />
                             )}

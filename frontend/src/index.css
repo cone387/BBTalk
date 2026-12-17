@@ -86,7 +86,7 @@
   --scrollbar-thumb: #3b4456;
 }
 
-:root[data-theme="green"] {
+:root[data-accent="green"] {
   --color-primary: #059669;
   --color-primary-hover: #047857;
   --color-primary-soft: #ecfdf5;
@@ -94,8 +94,15 @@
   --color-primary-text: #047857;
   --color-accent: #10b981;
 }
+:root.dark[data-accent="green"] {
+  --color-primary: #10b981;
+  --color-primary-hover: #34d399;
+  --color-primary-soft: rgba(16, 185, 129, 0.16);
+  --color-primary-soft-hover: rgba(16, 185, 129, 0.25);
+  --color-primary-text: #6ee7b7;
+}
 
-:root[data-theme="rose"] {
+:root[data-accent="rose"] {
   --color-primary: #e11d48;
   --color-primary-hover: #be123c;
   --color-primary-soft: #fff1f2;
@@ -103,14 +110,28 @@
   --color-primary-text: #be123c;
   --color-accent: #f43f5e;
 }
+:root.dark[data-accent="rose"] {
+  --color-primary: #f43f5e;
+  --color-primary-hover: #fb7185;
+  --color-primary-soft: rgba(244, 63, 94, 0.16);
+  --color-primary-soft-hover: rgba(244, 63, 94, 0.25);
+  --color-primary-text: #fda4af;
+}
 
-:root[data-theme="orange"] {
+:root[data-accent="orange"] {
   --color-primary: #ea580c;
   --color-primary-hover: #c2410c;
   --color-primary-soft: #fff7ed;
   --color-primary-soft-hover: #ffedd5;
   --color-primary-text: #c2410c;
   --color-accent: #f97316;
+}
+:root.dark[data-accent="orange"] {
+  --color-primary: #f97316;
+  --color-primary-hover: #fb923c;
+  --color-primary-soft: rgba(249, 115, 22, 0.16);
+  --color-primary-soft-hover: rgba(249, 115, 22, 0.25);
+  --color-primary-text: #fdba74;
 }
 
 /* Shared Web surfaces and controls. Utilities can override layout, not variants. */
@@ -591,30 +612,30 @@ textarea:focus, select:focus, [contenteditable="true"]:focus {
   border-color: rgba(245, 158, 11, 0.35);
 }
 
-/* Harmonize accent-colored Tailwind utilities with the selected light accent theme (green / rose / orange) */
-:root[data-theme="green"] .bg-blue-600,
-:root[data-theme="rose"] .bg-blue-600,
-:root[data-theme="orange"] .bg-blue-600 {
+/* Harmonize accent-colored Tailwind utilities with the selected accent (works in both light & dark) */
+:root[data-accent="green"] .bg-blue-600,
+:root[data-accent="rose"] .bg-blue-600,
+:root[data-accent="orange"] .bg-blue-600 {
   background-color: var(--color-primary);
 }
-:root[data-theme="green"] .hover\:bg-blue-700:hover,
-:root[data-theme="rose"] .hover\:bg-blue-700:hover,
-:root[data-theme="orange"] .hover\:bg-blue-700:hover {
+:root[data-accent="green"] .hover\:bg-blue-700:hover,
+:root[data-accent="rose"] .hover\:bg-blue-700:hover,
+:root[data-accent="orange"] .hover\:bg-blue-700:hover {
   background-color: var(--color-primary-hover);
 }
-:root[data-theme="green"] .bg-blue-50,
-:root[data-theme="green"] .bg-blue-100,
-:root[data-theme="rose"] .bg-blue-50,
-:root[data-theme="rose"] .bg-blue-100,
-:root[data-theme="orange"] .bg-blue-50,
-:root[data-theme="orange"] .bg-blue-100 {
+:root[data-accent="green"] .bg-blue-50,
+:root[data-accent="green"] .bg-blue-100,
+:root[data-accent="rose"] .bg-blue-50,
+:root[data-accent="rose"] .bg-blue-100,
+:root[data-accent="orange"] .bg-blue-50,
+:root[data-accent="orange"] .bg-blue-100 {
   background-color: var(--color-primary-soft);
 }
-:root[data-theme="green"] .text-blue-600,
-:root[data-theme="green"] .text-blue-700,
-:root[data-theme="rose"] .text-blue-600,
-:root[data-theme="rose"] .text-blue-700,
-:root[data-theme="orange"] .text-blue-600,
-:root[data-theme="orange"] .text-blue-700 {
+:root[data-accent="green"] .text-blue-600,
+:root[data-accent="green"] .text-blue-700,
+:root[data-accent="rose"] .text-blue-600,
+:root[data-accent="rose"] .text-blue-700,
+:root[data-accent="orange"] .text-blue-600,
+:root[data-accent="orange"] .text-blue-700 {
   color: var(--color-primary-text);
 }

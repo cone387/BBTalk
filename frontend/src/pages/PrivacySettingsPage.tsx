@@ -1,8 +1,9 @@
 import Icon from '../components/ui/Icon'
 import { getPublicSetting } from '../config';
 import SettingsLayout from '../components/layout/SettingsLayout';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { usePrivacyEnabled } from '../hooks/usePrivacyEnabled';
+import { preferencesApi } from '../services/api/preferencesApi';
 
 export default function PrivacySettingsPage() {
   const [privacyEnabled, setPrivacyEnabled] = usePrivacyEnabled();
@@ -14,8 +15,25 @@ export default function PrivacySettingsPage() {
 
   const [showCountdown, setShowCountdown] = useState(() => {
     const saved = localStorage.getItem('show_privacy_countdown');
-    return saved ? saved === 'true' : getPublicSetting('VITE_SHOW_PRIVACY_COUNTDOWN') === 'true';
+    if (saved !== null) return saved === 'true';
+    const configured = getPublicSetting('VITE_SHOW_PRIVACY_COUNTDOWN');
+    return configured === '' ? true : configured !== 'false';
   });
+
+  useEffect(() => {
+    let active = true;
+    void preferencesApi.get().then(prefs => {
+      if (!active) return;
+      setPrivacyEnabled(prefs.privacy_enabled);
+      setPrivacyTimeoutMinutes(prefs.privacy_timeout_minutes);
+      setShowCountdown(prefs.show_privacy_countdown);
+      try {
+        localStorage.setItem('privacy_timeout_minutes', String(prefs.privacy_timeout_minutes));
+        localStorage.setItem('show_privacy_countdown', String(prefs.show_privacy_countdown));
+      } catch { /* ignore */ }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [setPrivacyEnabled]);
 
   return (
     <SettingsLayout title="防窥设置" description="控制离开后何时锁定，以及锁定提醒。" active="/settings/privacy">
@@ -44,7 +62,11 @@ export default function PrivacySettingsPage() {
               </div>
               <div className="relative shrink-0">
                 <input type="checkbox" aria-label="启用自动防窥" checked={privacyEnabled}
-                  onChange={event => setPrivacyEnabled(event.target.checked)} className="sr-only peer" />
+                  onChange={event => {
+                    const value = event.target.checked;
+                    setPrivacyEnabled(value);
+                    void preferencesApi.update({ privacy_enabled: value }).catch(() => {});
+                  }} className="sr-only peer" />
                 <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
               </div>
             </label>
@@ -65,6 +87,7 @@ export default function PrivacySettingsPage() {
                     const value = parseInt(e.target.value, 10);
                     setPrivacyTimeoutMinutes(value);
                     localStorage.setItem('privacy_timeout_minutes', value.toString());
+                    void preferencesApi.update({ privacy_timeout_minutes: value }).catch(() => {});
                   }}
                   className="app-range flex-1 min-w-0 disabled:opacity-50"
                 />
@@ -98,6 +121,7 @@ export default function PrivacySettingsPage() {
                       const value = e.target.checked;
                       setShowCountdown(value);
                       localStorage.setItem('show_privacy_countdown', value.toString());
+                      void preferencesApi.update({ show_privacy_countdown: value }).catch(() => {});
                     }}
                     className="sr-only peer"
                   />

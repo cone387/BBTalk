@@ -108,10 +108,10 @@ function SortableTagRow({
       </button>
 
       <span
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-semibold"
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm font-bold"
         style={{
-          color: tag.color || '#3B82F6',
-          background: `color-mix(in srgb, ${tag.color || '#3B82F6'} 14%, transparent)`,
+          color: `color-mix(in srgb, ${tag.color || '#3B82F6'} 70%, var(--color-ink))`,
+          background: `color-mix(in srgb, ${tag.color || '#3B82F6'} 16%, transparent)`,
         }}
       >
         #

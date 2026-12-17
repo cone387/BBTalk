@@ -545,38 +545,38 @@ export default function LandingPage() {
     <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>GET STARTED</span>
     <h2 className="mt-3 text-3xl md:text-5xl font-bold tracking-tight">现在就开始记录</h2>
     <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>先从 Web 开始 · 无需安装 · 支持自托管</p>
-    <div className="mt-10 flex flex-wrap justify-center gap-3">
-      <Link to="/app" className="inline-flex items-center gap-3 text-white px-6 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0B0B0E"}}>
-        <svg aria-hidden="true" focusable="false" className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
+      <Link to="/app" className="landing-cta-primary inline-flex items-center justify-center gap-3 px-5 py-4 rounded-2xl shadow-glow transition">
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".7"}}>立即使用</div>
-          <div className="font-semibold text-base">Web 网页版</div>
+          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".78"}}>立即使用</div>
+          <div className="font-semibold text-sm">Web 网页版</div>
         </div>
       </Link>
-      <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center gap-3 text-white px-6 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
-        <svg aria-hidden="true" focusable="false" className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
         <div className="text-left">
           <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".8"}}>直接下载 · 自动更新</div>
-          <div className="font-semibold text-base">Windows 桌面端</div>
+          <div className="font-semibold text-sm">Windows 桌面端</div>
         </div>
       </a>
-      <a href="/downloads/android/BBTalk-latest.apk" download className="inline-flex items-center gap-3 text-white px-6 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#10B981"}}>
-        <svg aria-hidden="true" focusable="false" className="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+      <a href="/downloads/android/BBTalk-latest.apk" download className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#10B981"}}>
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
         <div className="text-left">
           <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>直接下载 · APK</div>
-          <div className="font-semibold text-base">Android 客户端</div>
+          <div className="font-semibold text-sm">Android 客户端</div>
         </div>
       </a>
-      <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-3 px-6 py-4 rounded-2xl border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style={{"background": "#fff", "color": "#1C1C1E"}}>
-        <svg aria-hidden="true" focusable="false" className="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"></path></svg>
+      <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center justify-center gap-3 px-5 py-4 rounded-2xl transition">
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"></path></svg>
         <div className="text-left">
           <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".7"}}>查看</div>
-          <div className="font-semibold text-base">源代码</div>
+          <div className="font-semibold text-sm">源代码</div>
         </div>
       </a>
     </div>
-    <div className="mt-8 space-y-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>
-      <p><a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{"color": "#0A84FF"}}>下载 Windows 安装包</a> · 支持后台静默自动更新（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
+    <div className="mt-8 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
+      <p><a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{ color: 'var(--lp-primary)' }}>下载 Windows 安装包</a> · 支持后台静默自动更新（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
       <p>iOS：TestFlight 内测 · <a href="/support/" className="underline" style={{"color": "#0A84FF"}}>咨询 iOS 内测</a></p>
       <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="underline" style={{"color": "#0A84FF"}}>下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>GitHub Releases</a>）</p>
       <p>原生端支持日历回顾、日期筛选和离线保存待提交记录，联网后可重试同步。</p>
@@ -671,14 +671,14 @@ export default function LandingPage() {
 
 </main>
 {/* Footer */}
-<footer className="py-12 border-t border-black/5">
+<footer className="py-12 border-t" style={{ borderColor: 'var(--lp-border)' }}>
   <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
     <div className="flex items-center gap-2">
       <BrandMark className="w-7 h-7 shrink-0" gradientId="landing-footer-coral" />
-      <span className="text-sm font-medium">BBTalk</span>
-      <span className="text-xs" style={{"color": "rgba(28,28,30,0.4)"}}>· © 2024-2026 cone387</span>
+      <span className="text-sm font-medium landing-ink">BBTalk</span>
+      <span className="text-xs" style={{ color: 'var(--lp-faint)' }}>· © 2024-2026 cone387</span>
     </div>
-    <div className="flex items-center gap-6 text-xs" style={{"color": "rgba(28,28,30,0.6)"}}>
+    <div className="flex items-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
       <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
       <a href="/privacy-policy/" className="hover:text-[#0A84FF]">隐私政策</a>
       <a href="/support/" className="hover:text-[#0A84FF]">支持与反馈</a>

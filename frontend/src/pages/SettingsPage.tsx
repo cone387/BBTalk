@@ -5,6 +5,7 @@ import { getCurrentUser, logout } from '../services/auth'
 import { useActionFeedback } from '../hooks/useActionFeedback'
 import Button from '../components/ui/Button'
 import SettingsLayout from '../components/layout/SettingsLayout'
+import UserAvatar from '../components/UserAvatar'
 import { useTheme } from '../theme/ThemeContext'
 
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode'
@@ -30,9 +31,9 @@ export default function SettingsPage() {
   const navigate = useNavigate()
   const [currentUser] = useState(getCurrentUser())
   const feedback = useActionFeedback()
-  const { theme, themePreference } = useTheme()
+  const { summaryLabel } = useTheme()
 
-  const themeBadge = themePreference === 'system' ? `跟随系统 · ${theme.name}` : theme.name
+  const themeBadge = summaryLabel
 
   const handleLockNow = () => {
     localStorage.setItem(PRIVACY_STATE_KEY, 'true')
@@ -140,11 +141,12 @@ export default function SettingsPage() {
           const accountLabel = currentUser.display_name || currentUser.email || '账户'
           return (
             <section aria-label="当前账户" className="app-surface flex items-center gap-4 p-5 sm:p-6">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full font-semibold theme-primary-soft">
-                {currentUser.avatar
-                  ? <img src={currentUser.avatar} alt={accountLabel} className="h-full w-full object-cover" />
-                  : <span className="text-xl">{accountLabel.charAt(0).toUpperCase()}</span>}
-              </div>
+              <UserAvatar
+                src={currentUser.avatar}
+                label={accountLabel}
+                className="h-12 w-12"
+                textClassName="text-xl"
+              />
               <div className="min-w-0 flex-1">
                 <p className="break-words text-base font-semibold" style={{ color: 'var(--color-ink)' }}>{accountLabel}</p>
                 {currentUser.display_name && currentUser.email && (
@@ -160,7 +162,7 @@ export default function SettingsPage() {
             <h2 id={`settings-section-${section.id}`} className="mb-3 px-1 text-sm font-medium" style={{ color: 'var(--color-muted)' }}>
               {section.title}
             </h2>
-            <div className="grid gap-3 lg:grid-cols-2">
+            <div className={`grid gap-3 ${section.items.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
               {section.items.map(item => (
                 <button
                   key={item.key}

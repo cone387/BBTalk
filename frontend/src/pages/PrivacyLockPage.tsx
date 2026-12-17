@@ -74,9 +74,10 @@ export default function PrivacyLockPage() {
   
   // 解锁成功
   const handleUnlock = () => {
-    // 清除防窥状态
+    // 清除防窥状态，并标记当前标签页会话已主动解锁
     localStorage.removeItem(PRIVACY_STATE_KEY)
     localStorage.removeItem('bbtalk_privacy_timestamp')
+    try { sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1') } catch { /* ignore */ }
     // 跳转回首页
     navigate(unlockDestination(), { replace: true })
   }

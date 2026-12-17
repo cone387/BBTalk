@@ -11,6 +11,8 @@ import {
 } from '../services/auth';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
+import Icon from '../components/ui/Icon';
+import { BrandMark } from '../components/AppBrand';
 import { getPublicSetting } from '../config';
 
 const REMEMBER_EMAIL_KEY = 'bbtalk_remember_email';
@@ -275,11 +277,12 @@ export default function LoginPage() {
       : '通过邮箱验证码重置登录密码。';
 
   return (
-    <div className="app-page auth-layout">
+    <div className="app-page auth-layout !py-6">
       <main className="auth-panel">
         <section aria-labelledby="auth-title">
-          <div className="auth-heading">
-            <h1 id="auth-title">{headingTitle}</h1>
+          <div className="auth-heading !mb-6">
+            <BrandMark className="h-10 w-10 drop-shadow-sm" gradientId="login-brand-coral" />
+            <h1 id="auth-title" className="!mt-4">{headingTitle}</h1>
             <p>{headingSubtitle}</p>
           </div>
           {mode === 'login' && emailCodeEnabled && (
@@ -372,9 +375,13 @@ export default function LoginPage() {
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword(value => !value)}
                     disabled={loading}
-                    className="flex min-h-11 min-w-12 items-center justify-center rounded-lg text-sm text-gray-600 hover:bg-gray-100 disabled:opacity-50"
+                    className="app-icon-button !min-h-10 !min-w-10 disabled:opacity-50"
                   >
-                    {showPassword ? '隐藏' : '显示'}
+                    <Icon className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      {showPassword
+                        ? <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                        : <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />}
+                    </Icon>
                   </button>
                 }
               />

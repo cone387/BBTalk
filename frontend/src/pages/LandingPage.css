@@ -4,9 +4,11 @@
   --lp-surface: #ffffff;
   --lp-surface-muted: #f2f4f8;
   --lp-ink: #111827;
+  --lp-ink-secondary: #374151;
   --lp-muted: #626b7a;
   --lp-faint: #78818f;
-  --lp-border: rgba(15, 23, 42, 0.08);
+  --lp-border: rgba(15, 23, 42, 0.09);
+  --lp-border-strong: rgba(15, 23, 42, 0.16);
   --lp-glass: rgba(255, 255, 255, 0.78);
   --lp-primary: var(--color-primary, #2563eb);
   --lp-primary-hover: var(--color-primary-hover, #1d4ed8);
@@ -25,9 +27,11 @@
   --lp-surface: #20242d;
   --lp-surface-muted: #262b36;
   --lp-ink: #f1f5f9;
+  --lp-ink-secondary: #cbd5e1;
   --lp-muted: #94a3b8;
   --lp-faint: #7b8ba2;
   --lp-border: rgba(255, 255, 255, 0.09);
+  --lp-border-strong: rgba(255, 255, 255, 0.18);
   --lp-glass: rgba(20, 22, 26, 0.78);
 }
 
@@ -70,7 +74,8 @@
 .landing-root .landing-cta-secondary {
   background: var(--lp-surface);
   color: var(--lp-ink);
-  border: 1px solid var(--lp-border);
+  border: 1px solid var(--lp-border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
 }
 .landing-root .landing-cta-secondary:hover {
   border-color: var(--lp-primary);

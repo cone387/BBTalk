@@ -188,7 +188,7 @@ export default function LandingPage() {
         <span className="block whitespace-nowrap">你的<span className="text-gradient">私人碎碎念</span></span>
         <span className="block">都值得被记住</span>
       </h1>
-      <p className="mt-6 text-base md:text-lg leading-relaxed max-w-xl" style={{"color": "rgba(28,28,30,0.65)"}}>
+      <p className="mt-6 text-base md:text-lg leading-relaxed max-w-xl" style={{ color: 'var(--lp-muted)' }}>
         BBTalk 是一款现代化的个人微博应用 —— 灵感、读书、心情、代码片段，
         随手一记，留给之后的自己。
         支持 Markdown、图音视频附件、智能标签、防偷窥锁屏。
@@ -207,7 +207,7 @@ export default function LandingPage() {
           GitHub 开源
         </a>
       </div>
-      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs" style={{"color": "rgba(28,28,30,0.6)"}}>
+      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% 开源</span>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 无广告无追踪</span>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 数据自托管</span>
@@ -225,7 +225,7 @@ export default function LandingPage() {
           <img src={iosHome} width="1178" height="2556" alt="BBTalk iOS 当前界面" className="w-full h-full object-contain" />
         </a>
       </div>
-      <p className="mt-6 text-center text-xs" style={{"color": "rgba(28,28,30,0.6)"}}>iOS 1.3.17 · 实际界面，示例内容 · 点击查看大图</p>
+      <p className="mt-6 text-center text-xs" style={{ color: 'var(--lp-muted)' }}>iOS 1.3.17 · 实际界面，示例内容 · 点击查看大图</p>
     </div>
   </div>
 </section>
@@ -248,7 +248,7 @@ export default function LandingPage() {
     <div className="text-center max-w-2xl mx-auto">
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRODUCT FILM · 21S</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">21 秒看懂 BBTalk</h2>
-      <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>随手记录、真实防偷窥锁屏、锁定态快速记录，以及一行 Docker 命令开源自部署。</p>
+      <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>随手记录、真实防偷窥锁屏、锁定态快速记录，以及一行 Docker 命令开源自部署。</p>
     </div>
     <div className="mt-10 bg-white rounded-3xl p-3 sm:p-5 border border-black/5 shadow-soft">
       <div className="relative aspect-video rounded-2xl overflow-hidden border border-black/5" style={{"background": "#F6F7FB"}}>
@@ -281,7 +281,7 @@ export default function LandingPage() {
           </button>
         )}
       </div>
-      <div className="mt-4 px-2 flex flex-wrap items-center justify-between gap-2 text-xs" style={{"color": "rgba(28,28,30,0.55)"}}>
+      <div className="mt-4 px-2 flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
         <span>1080p · 点击播放后加载，不影响首屏打开速度</span>
         <span>重点展示：防偷窥锁屏 · 锁定态速记 · Docker 自部署</span>
       </div>
@@ -295,7 +295,7 @@ export default function LandingPage() {
     <div className="text-center max-w-2xl mx-auto">
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>ON YOUR DEVICES</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">在不同设备上，接着记录</h2>
-      <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>手机上记下日常，浏览器里整理回顾，工作时从桌面快速记一笔。</p>
+      <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>手机上记下日常，浏览器里整理回顾，工作时从桌面快速记一笔。</p>
     </div>
     <div className="mt-14 grid md:grid-cols-2 gap-5">
       <figure className="bg-white rounded-3xl p-6 border border-black/5">
@@ -304,8 +304,8 @@ export default function LandingPage() {
         </a>
         <figcaption>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">Web · 完整的记录空间</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>在浏览器里编辑与发布，通过搜索、标签和置顶整理记录。草稿自动保存，附件上传失败可重试，存储与备份设置集中管理。</p>
-          <p className="mt-3 text-xs" style={{"color": "rgba(28,28,30,0.5)"}}>正式 Web 实际界面 · 示例内容 · 点击图片查看大图</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>在浏览器里编辑与发布，通过搜索、标签和置顶整理记录。草稿自动保存，附件上传失败可重试，存储与备份设置集中管理。</p>
+          <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>正式 Web 实际界面 · 示例内容 · 点击图片查看大图</p>
           <Link to="/app" className="inline-flex items-center min-h-11 mt-3 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>打开 Web 版 →</Link>
         </figcaption>
       </figure>
@@ -315,8 +315,8 @@ export default function LandingPage() {
         </a>
         <figcaption>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面端 · 随手记一笔</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>通过悬浮球、托盘或全局快捷键唤起小窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
-          <p className="mt-3 text-xs" style={{"color": "rgba(28,28,30,0.5)"}}>Windows 桌面端实际界面 · 示例内容 · 点击图片查看大图</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过悬浮球、托盘或全局快捷键唤起小窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
+          <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>Windows 桌面端实际界面 · 示例内容 · 点击图片查看大图</p>
           <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center min-h-11 mt-3 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>下载 Windows 桌面端 →</a>
         </figcaption>
       </figure>
@@ -330,7 +330,7 @@ export default function LandingPage() {
     <div className="text-center max-w-2xl mx-auto">
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>CORE FEATURES</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">为「想随手记下一切」而生</h2>
-      <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>每一项功能都来自真实使用场景，不堆砌、不打扰。</p>
+      <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>每一项功能都来自真实使用场景，不堆砌、不打扰。</p>
     </div>
 
     <div className="mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -340,7 +340,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">Markdown 原生支持</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>代码块、列表、引用、链接与加粗，让灵感和长一点的想法都写得清楚。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>代码块、列表、引用、链接与加粗，让灵感和长一点的想法都写得清楚。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -348,7 +348,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">附件 · 图音视频</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>每条记录都能附图片、视频、音频和文件；查看上传状态，失败的附件可以单独重试。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>每条记录都能附图片、视频、音频和文件；查看上传状态，失败的附件可以单独重试。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -356,7 +356,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">智能标签系统</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>输入 #标签名 自动创建，支持自定义颜色与拖拽排序；结合关键词搜索和标签筛选找回记录。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>输入 #标签名 自动创建，支持自定义颜色与拖拽排序；结合关键词搜索和标签筛选找回记录。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -364,7 +364,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">防偷窥锁屏</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>Web 支持防窥锁屏；原生客户端还可使用设备支持的生物识别解锁。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 支持防窥锁屏；原生客户端还可使用设备支持的生物识别解锁。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -372,7 +372,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">数据自由</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>导出 JSON，或包含附件的 ZIP；更换服务器前先备份并核对文件完整性。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>导出 JSON，或包含附件的 ZIP；更换服务器前先备份并核对文件完整性。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -380,7 +380,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">多端同步</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>各端使用同一服务器与账号访问已发布记录；未发布草稿保存在当前浏览器或设备。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>各端使用同一服务器与账号访问已发布记录；未发布草稿保存在当前浏览器或设备。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -388,7 +388,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">语音速记</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>原生客户端提供录音入口，转文字视设备与版本而定；Web 支持音频上传和播放，暂不提供内置录音。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>原生客户端提供录音入口，转文字视设备与版本而定；Web 支持音频上传和播放，暂不提供内置录音。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -396,7 +396,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">位置标记</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>授权后可选附加位置信息，让每条碎碎念都有「时空坐标」。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>授权后可选附加位置信息，让每条碎碎念都有「时空坐标」。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -404,7 +404,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">本地或云存储</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>附件可存服务器本地，或对接 S3 兼容存储；支持存储迁移，迁移前请做好备份。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>附件可存服务器本地，或对接 S3 兼容存储；支持存储迁移，迁移前请做好备份。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -412,7 +412,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">草稿与恢复</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>Web 自动保存未完成的文字与附件，在同一浏览器恢复后继续写；草稿不会自动跨端同步。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 自动保存未完成的文字与附件，在同一浏览器恢复后继续写；草稿不会自动跨端同步。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -420,7 +420,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">记录管理</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>置顶常用记录，用评论补充后续；选择公开或仅自己可见，误删可撤销，多处修改有冲突提醒。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>置顶常用记录，用评论补充后续；选择公开或仅自己可见，误删可撤销，多处修改有冲突提醒。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -428,7 +428,7 @@ export default function LandingPage() {
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面快捷记录</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>通过悬浮球、托盘和全局快捷键唤起，支持截图与拖拽附件、保留草稿；Windows 安装版可检查更新。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过悬浮球、托盘和全局快捷键唤起，支持截图与拖拽附件、保留草稿；Windows 安装版可检查更新。</p>
         </div>
 
     </div>
@@ -447,7 +447,7 @@ export default function LandingPage() {
         你的数据，<br />
         <span style={{"background": "linear-gradient(135deg,#0A84FF,#BF5AF2)", "WebkitBackgroundClip": "text", "backgroundClip": "text", "color": "transparent"}}>只属于你自己。</span>
       </h2>
-      <p className="mt-6 leading-relaxed max-w-lg" style={{"color": "rgba(28,28,30,0.7)"}}>
+      <p className="mt-6 leading-relaxed max-w-lg" style={{ color: 'var(--lp-muted)' }}>
         通过自托管决定数据存在哪里，通过可见性设置决定记录分享给谁。
         已发布记录保存在你连接的服务器，附件可使用本地或 S3 兼容存储；私密记录与附件受服务端权限保护。
       </p>
@@ -457,35 +457,35 @@ export default function LandingPage() {
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{"color": "rgba(28,28,30,0.85)"}}>Web 支持防窥模式，离开时保护屏幕上的记录</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>Web 支持防窥模式，离开时保护屏幕上的记录</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{"color": "rgba(28,28,30,0.85)"}}>原生客户端支持设备可用的生物识别解锁</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>原生客户端支持设备可用的生物识别解锁</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{"color": "rgba(28,28,30,0.85)"}}>完全开源，所有代码可在 GitHub 审查</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>完全开源，所有代码可在 GitHub 审查</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{"color": "rgba(28,28,30,0.85)"}}>支持服务器本地存储与 S3 兼容存储</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>支持服务器本地存储与 S3 兼容存储</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{"color": "rgba(28,28,30,0.85)"}}>支持导出记录与附件；自托管的服务器安全和备份由你管理</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>支持导出记录与附件；自托管的服务器安全和备份由你管理</span>
           </li>
 
       </ul>
@@ -510,7 +510,7 @@ export default function LandingPage() {
     <div>
       <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>SELF-HOSTED</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">一行命令，自己当老板</h2>
-      <p className="mt-4 leading-relaxed" style={{"color": "rgba(28,28,30,0.6)"}}>
+      <p className="mt-4 leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
         完全开源 + Docker 单容器，无需复杂依赖。把 BBTalk 部署在兼容的 NAS、VPS 或自建服务器上，
         数据存储由你配置；服务器、域名和存储费用由你承担。
       </p>
@@ -544,7 +544,7 @@ export default function LandingPage() {
   <div className="max-w-3xl mx-auto px-6 text-center">
     <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>GET STARTED</span>
     <h2 className="mt-3 text-3xl md:text-5xl font-bold tracking-tight">现在就开始记录</h2>
-    <p className="mt-4" style={{"color": "rgba(28,28,30,0.6)"}}>先从 Web 开始 · 无需安装 · 支持自托管</p>
+    <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>先从 Web 开始 · 无需安装 · 支持自托管</p>
     <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
       <Link to="/app" className="landing-cta-primary inline-flex items-center justify-center gap-3 px-5 py-4 rounded-2xl shadow-glow transition">
         <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
@@ -596,73 +596,73 @@ export default function LandingPage() {
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>BBTalk 收费吗？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>BBTalk 源码开放，可自行部署使用。自托管的服务器、域名与存储费用由你承担；在线服务的开放注册与使用政策以对应站点说明为准。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>BBTalk 源码开放，可自行部署使用。自托管的服务器、域名与存储费用由你承担；在线服务的开放注册与使用政策以对应站点说明为准。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>我的数据存在哪里？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>已发布内容保存在所连接的服务器，附件可使用服务器本地存储或 S3 兼容存储。可导出 JSON，或选择包含附件的 ZIP；迁移前请备份并核对文件是否完整。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>已发布内容保存在所连接的服务器，附件可使用服务器本地存储或 S3 兼容存储。可导出 JSON，或选择包含附件的 ZIP；迁移前请备份并核对文件是否完整。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>支持哪些设备？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>正式 Web 支持现代桌面和手机浏览器，无需安装。Windows 有桌面客户端，iOS 与 Android 有原生项目；当前获取方式见上方下载入口。macOS 用户可以先使用 Web。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>正式 Web 支持现代桌面和手机浏览器，无需安装。Windows 有桌面客户端，iOS 与 Android 有原生项目；当前获取方式见上方下载入口。macOS 用户可以先使用 Web。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>万一以后不维护了，我的数据怎么办？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>可导出 JSON 或包含附件的 ZIP，在自己的设备保存副本。即使项目停止维护，已导出的文件仍可读取；请定期备份并检查附件是否完整。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>可导出 JSON 或包含附件的 ZIP，在自己的设备保存副本。即使项目停止维护，已导出的文件仍可读取；请定期备份并检查附件是否完整。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>会同步到其他平台吗？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>已发布的记录保存在你连接的服务器上。不同客户端使用同一服务器和账号，即可访问自己的记录。未发布草稿保存在当前浏览器或设备，不会自动变成跨端草稿。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>已发布的记录保存在你连接的服务器上。不同客户端使用同一服务器和账号，即可访问自己的记录。未发布草稿保存在当前浏览器或设备，不会自动变成跨端草稿。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>Web 可以直接录音吗？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>Web 支持上传和播放音频附件，暂不提供内置录音。原生客户端提供录音入口；语音转文字取决于设备、系统权限和安装版本。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 支持上传和播放音频附件，暂不提供内置录音。原生客户端提供录音入口；语音转文字取决于设备、系统权限和安装版本。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>断网时还能记录吗？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>Web 可以保留本地草稿，发布与读取服务器记录需要联网。桌面端也可保留草稿；原生客户端支持离线保存待提交记录，恢复网络后重试同步，只有明确保存的记录才进入提交队列。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 可以保留本地草稿，发布与读取服务器记录需要联网。桌面端也可保留草稿；原生客户端支持离线保存待提交记录，恢复网络后重试同步，只有明确保存的记录才进入提交队列。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>防窥锁屏和私密记录有什么区别？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>防窥模式用于遮住当前屏幕上的内容；记录的公开或私密设置决定其他人是否能访问。私密记录和附件还受服务端权限校验保护，自托管时服务器安全与备份由你管理。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>防窥模式用于遮住当前屏幕上的内容；记录的公开或私密设置决定其他人是否能访问。私密记录和附件还受服务端权限校验保护，自托管时服务器安全与备份由你管理。</p>
         </details>
 
         <details className="group bg-white rounded-2xl p-5 border border-black/5 hover:border-black/10 transition">
           <summary className="cursor-pointer flex items-center justify-between font-medium">
             <span>进入后没有注册按钮怎么办？</span>
-            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{"color": "rgba(28,28,30,0.5)"}} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            <svg aria-hidden="true" focusable="false" className="w-5 h-5 transition-transform group-open:rotate-180" style={{ color: 'var(--lp-muted)' }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
           </summary>
-          <p className="mt-3 text-sm leading-relaxed" style={{"color": "rgba(28,28,30,0.7)"}}>是否开放注册由当前服务器管理员设置。已有账号可以登录；没有账号时，请联系该站点管理员，或按部署文档建立自己的服务。</p>
+          <p className="mt-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>是否开放注册由当前服务器管理员设置。已有账号可以登录；没有账号时，请联系该站点管理员，或按部署文档建立自己的服务。</p>
         </details>
 
     </div>

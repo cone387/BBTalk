@@ -755,21 +755,28 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
         <PrivacyCountdownButton timeoutMs={privacyTimeoutMs} enabled onActivate={activatePrivacy} />
       )}
 
-      {/* 回到顶部按钮 - 仅桌面端显示 */}
+      {/* 回到顶部按钮 - 仅桌面端显示，柔和表面风格，位于防窥倒计时上方 */}
       {showBackToTop && (
         <button
+          type="button"
           onClick={scrollToTop}
-          className="fixed bottom-24 right-8 w-12 h-12 theme-primary-bg rounded-full shadow-lg transition-all duration-300 hidden lg:flex items-center justify-center z-50"
+          className="fixed bottom-20 right-6 hidden lg:flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all hover:scale-105 z-40"
+          style={{
+            background: 'color-mix(in srgb, var(--color-surface) 90%, transparent)',
+            borderColor: 'var(--color-line-strong)',
+            color: 'var(--color-ink-secondary)',
+            boxShadow: 'var(--shadow-composer)',
+          }}
           title="回到顶部"
           aria-label="回到顶部"
         >
-          <Icon className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
           </Icon>
         </button>
       )}
 
-      {/* 移动端快速记录悬浮按钮（下滑浏览后出现，对齐 App 端 FAB 习惯） */}
+      {/* 移动端快速记录悬浮按钮（唯一右下角悬浮按钮，无重叠） */}
       {showBackToTop && !isPublic && (
         <button
           type="button"

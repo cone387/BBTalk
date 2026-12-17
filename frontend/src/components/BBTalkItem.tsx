@@ -606,7 +606,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           {/* 评论按钮 */}
           <button
             onClick={() => setCommentInputVisible(!commentInputVisible)}
-            className="min-h-11 min-w-11 justify-center rounded-lg text-gray-600 hover:bg-blue-50 hover:text-blue-700 flex items-center gap-1 transition-colors text-sm"
+            className="app-icon-button !min-h-9 !min-w-9 px-2 flex items-center gap-1 text-xs"
             aria-label={isPublic ? `评论 ${commentCount} 条` : '写评论'}
             aria-expanded={commentInputVisible}
             title="评论"

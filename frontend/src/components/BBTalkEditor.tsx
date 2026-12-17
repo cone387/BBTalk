@@ -1063,12 +1063,16 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
 
         {/* 右侧按钮 */}
         <div className="ml-auto flex shrink-0 items-center gap-3 whitespace-nowrap">
-            {content.length > 0 && <span className="text-xs text-gray-600">{content.length} 字</span>}
+            {content.length > 0 ? (
+              <span className="text-xs tabular-nums" style={{ color: 'var(--color-muted)' }}>{content.length} 字</span>
+            ) : (
+              <span className="hidden sm:inline text-xs" style={{ color: 'var(--color-faint)' }}>Enter 发送</span>
+            )}
             {editing && (
               <button
                 onClick={handleCancel}
                 disabled={isPublishing}
-                className="min-h-11 shrink-0 px-4 sm:px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 disabled:bg-gray-100 disabled:cursor-not-allowed transition-colors text-sm font-medium"
+                className="app-button app-button--secondary !min-h-10 !rounded-full shrink-0 px-4 text-sm font-medium"
               >
                 取消
               </button>
@@ -1076,7 +1080,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
             <button
               onClick={handleSubmit}
               disabled={!content.trim() || isPublishing || hasUnfinishedUploads}
-              className="app-button app-button--primary !min-h-10 shrink-0 px-4 sm:px-6 py-2 text-sm font-medium"
+              className="app-button app-button--primary !min-h-10 !rounded-full shrink-0 px-5 text-sm font-medium"
             >
               {isPublishing ? (editing ? '更新中...' : '发布中...') : (editing ? '保存' : '发布')}
             </button>

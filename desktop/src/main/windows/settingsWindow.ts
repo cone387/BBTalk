@@ -3,10 +3,10 @@
  */
 import { BrowserWindow } from 'electron';
 import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
-import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { appIconPath } from '../icons';
+import { refreshProfile } from '../auth';
 
 export type SettingsTab = 'general' | 'account' | 'logs' | 'about';
 
@@ -18,6 +18,7 @@ const SETTINGS_WIDTH = 680;
 const SETTINGS_HEIGHT = 540;
 
 export function showSettingsWindow(tab?: SettingsTab): void {
+  void refreshProfile?.();
   if (settingsWindow && !settingsWindow.isDestroyed()) {
     if (tab) settingsWindow.webContents.send('settings:navigate', tab);
     settingsWindow.focus();
@@ -54,7 +55,6 @@ export function showSettingsWindow(tab?: SettingsTab): void {
   });
 
   trackWindowPosition(settingsWindow, 'settings');
-  suspendBallForWindow(settingsWindow);
   settingsWindow.once('ready-to-show', () => {
     if (tab && settingsWindow && !settingsWindow.isDestroyed()) {
       settingsWindow.webContents.send('settings:navigate', tab);

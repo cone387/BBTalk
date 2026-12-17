@@ -38,7 +38,7 @@ it('exposes the desktop bridge under the window.desktop key', async () => {
   await loadApi();
   expect(Object.keys(ipc.exposed)).toEqual(['desktop']);
   const api = ipc.exposed['desktop'] as Record<string, Record<string, unknown>>;
-  expect(Object.keys(api).sort()).toEqual(['auth', 'ball', 'compose', 'login', 'preview', 'quit', 'settings', 'shell', 'updates']);
+  expect(Object.keys(api).sort()).toEqual(['auth', 'compose', 'login', 'preview', 'quit', 'settings', 'shell', 'updates']);
 });
 
 it.each([
@@ -46,10 +46,6 @@ it.each([
   ['updates:check', () => (ipc.exposed['desktop'] as any).updates.check(), []],
   ['updates:download', () => (ipc.exposed['desktop'] as any).updates.download(), []],
   ['updates:install', () => (ipc.exposed['desktop'] as any).updates.install(), []],
-  ['ball:get-suspended', () => (ipc.exposed['desktop'] as any).ball.getSuspended(), []],
-  ['ball:get-overlay-info', () => (ipc.exposed['desktop'] as any).ball.getOverlayInfo(), []],
-  ['ball:set-ignore-mouse-events', () => (ipc.exposed['desktop'] as any).ball.setIgnoreMouseEvents(true), [true]],
-  ['ball:save-position', () => (ipc.exposed['desktop'] as any).ball.savePosition(12, 34), [12, 34]],
   ['compose:get-pinned', () => (ipc.exposed['desktop'] as any).compose.getPinned(), []],
   ['compose:set-pinned', () => (ipc.exposed['desktop'] as any).compose.setPinned(true), [true]],
   ['uploads:list', () => (ipc.exposed['desktop'] as any).compose.listUploads('scope-a'), ['scope-a']],
@@ -58,9 +54,9 @@ it.each([
   ['uploads:remove', () => (ipc.exposed['desktop'] as any).compose.removeUpload('scope-a', 'u1'), ['scope-a', 'u1']],
   ['uploads:clear', () => (ipc.exposed['desktop'] as any).compose.clearUploads('scope-a'), ['scope-a']],
   ['uploads:preview', () => (ipc.exposed['desktop'] as any).compose.previewUpload('scope-a', 'u1'), ['scope-a', 'u1']],
-  ['compose:show', () => (ipc.exposed['desktop'] as any).compose.show(10, 20), [10, 20]],
+  ['compose:show', () => (ipc.exposed['desktop'] as any).compose.show(), []],
   ['compose:hide', () => (ipc.exposed['desktop'] as any).compose.hide(), []],
-  ['compose:toggle', () => (ipc.exposed['desktop'] as any).compose.toggle(5, 6), [5, 6]],
+  ['compose:toggle', () => (ipc.exposed['desktop'] as any).compose.toggle(), []],
   ['compose:submission-snapshot', () => (ipc.exposed['desktop'] as any).compose.submissionSnapshot(), []],
   ['compose:publish-submission', () => (ipc.exposed['desktop'] as any).compose.publishSubmission('s', { content: 'x' }), ['s', { content: 'x' }]],
   ['compose:recover-submission', () => (ipc.exposed['desktop'] as any).compose.recoverSubmission('s', true), ['s', true]],
@@ -71,7 +67,7 @@ it.each([
   ['compose:get-api-url', () => (ipc.exposed['desktop'] as any).compose.getApiUrl(), []],
   ['compose:resize', () => (ipc.exposed['desktop'] as any).compose.resize(440, 220), [440, 220]],
   ['compose:get-visibility', () => (ipc.exposed['desktop'] as any).compose.getVisibility(), []],
-  ['compose:set-visibility', () => (ipc.exposed['desktop'] as any).compose.setVisibility('public'), ['public']],
+  ['compose:set-visibility', () => (ipc.exposed['desktop'] as any).compose.setVisibility('private'), ['private']],
   ['compose:open-file-dialog', () => (ipc.exposed['desktop'] as any).compose.openFileDialog(), []],
   ['auth:browser-login', () => (ipc.exposed['desktop'] as any).auth.browserLogin('https://server.test'), ['https://server.test']],
   ['auth:cancel-browser-login', () => (ipc.exposed['desktop'] as any).auth.cancelBrowserLogin(), []],
@@ -89,6 +85,8 @@ it.each([
   ['settings:save-server', () => (ipc.exposed['desktop'] as any).settings.saveServer('https://server.test'), ['https://server.test']],
   ['settings:show', () => (ipc.exposed['desktop'] as any).settings.show(), []],
   ['settings:hide', () => (ipc.exposed['desktop'] as any).settings.hide(), []],
+  ['preview:select-image', () => (ipc.exposed['desktop'] as any).preview.selectImage(2), [2]],
+  ['preview:toggle-maximize', () => (ipc.exposed['desktop'] as any).preview.toggleMaximize(), []],
   ['app:quit', () => (ipc.exposed['desktop'] as any).quit(), []],
 ])('forwards %s over invoke', async (_name, call, args) => {
   await loadApi();
@@ -98,8 +96,6 @@ it.each([
 
 it.each([
   ['updates:changed', 'onChanged', 'updates', [{ checking: true }]],
-  ['ball:suspension-changed', 'onSuspensionChanged', 'ball', [true]],
-  ['ball:overlay-info', 'onOverlayInfo', 'ball', [{ overlay: { x: 0, y: 0, width: 100, height: 100 }, displays: [] }]],
   ['uploads:changed', 'onUploadsChanged', 'compose', ['scope-a']],
   ['auth:state-changed', 'onStateChanged', 'auth', [{ status: 'authenticated' }]],
 ])('routes %s events to subscribers and detaches on unsubscribe', async (channel, method, group, payload) => {

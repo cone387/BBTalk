@@ -2,7 +2,7 @@
  * Preload：通过 contextBridge 把受限 API 暴露到 window.desktop。
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DesktopApi, OverlayInfo } from '../shared/ipc-types';
+import type { DesktopApi } from '../shared/ipc-types';
 
 const api: DesktopApi = {
   updates: {
@@ -15,25 +15,6 @@ const api: DesktopApi = {
       ipcRenderer.on('updates:changed', listener);
       return () => { ipcRenderer.off('updates:changed', listener); };
     },
-  },
-  ball: {
-    getSuspended: () => ipcRenderer.invoke('ball:get-suspended'),
-    onSuspensionChanged: cb => {
-      const listener = (_: unknown, suspended: boolean) => cb(suspended);
-      ipcRenderer.on('ball:suspension-changed', listener);
-      return () => { ipcRenderer.off('ball:suspension-changed', listener); };
-    },
-    setIgnoreMouseEvents: (ignore: boolean) =>
-      ipcRenderer.invoke('ball:set-ignore-mouse-events', ignore),
-    getOverlayInfo: () => ipcRenderer.invoke('ball:get-overlay-info'),
-    savePosition: (x: number, y: number) => ipcRenderer.invoke('ball:save-position', x, y),
-    onOverlayInfo: (cb: (info: OverlayInfo) => void) => {
-      const listener = (_: unknown, info: OverlayInfo) => cb(info);
-      ipcRenderer.on('ball:overlay-info', listener);
-      return () => ipcRenderer.off('ball:overlay-info', listener);
-    },
-    setVisible: (visible: boolean) => ipcRenderer.invoke('ball:set-visible', visible),
-    getVisible: () => ipcRenderer.invoke('ball:get-visible'),
   },
   compose: {
     onFocusRequested: cb => {
@@ -62,11 +43,9 @@ const api: DesktopApi = {
       ipcRenderer.on('uploads:changed', listener);
       return () => { ipcRenderer.off('uploads:changed', listener); };
     },
-    show: (ballScreenX?: number, ballScreenY?: number) =>
-      ipcRenderer.invoke('compose:show', ballScreenX, ballScreenY),
+    show: () => ipcRenderer.invoke('compose:show'),
     hide: () => ipcRenderer.invoke('compose:hide'),
-    toggle: (ballScreenX?: number, ballScreenY?: number) =>
-      ipcRenderer.invoke('compose:toggle', ballScreenX, ballScreenY),
+    toggle: () => ipcRenderer.invoke('compose:toggle'),
     submissionSnapshot: () => ipcRenderer.invoke('compose:submission-snapshot'),
     publishSubmission: (session, payload) => ipcRenderer.invoke('compose:publish-submission', session, payload),
     recoverSubmission: (session, retry) => ipcRenderer.invoke('compose:recover-submission', session, retry),
@@ -144,6 +123,8 @@ const api: DesktopApi = {
       ipcRenderer.on('preview:image-changed', listener);
       return () => { ipcRenderer.off('preview:image-changed', listener); };
     },
+    selectImage: (index: number) => ipcRenderer.invoke('preview:select-image', index),
+    toggleMaximize: () => ipcRenderer.invoke('preview:toggle-maximize'),
     close: () => ipcRenderer.invoke('preview:close'),
   },
   quit: () => ipcRenderer.invoke('app:quit'),

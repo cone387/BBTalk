@@ -8,7 +8,6 @@ import { store } from '../store';
 import { appIconPath } from '../icons';
 import { composePosition } from './placement';
 import { initialWindowBounds, trackWindowPosition, shouldCenterWindow } from './windowPlacement';
-import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 
@@ -18,7 +17,7 @@ let composeWindow: BrowserWindow | null = null;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const DEFAULT_WIDTH = 520;
-const DEFAULT_HEIGHT = 180;
+const DEFAULT_HEIGHT = 240;
 
 function createComposeWindow(ballScreenX?: number, ballScreenY?: number): BrowserWindow {
   if (composeWindow && !composeWindow.isDestroyed()) {
@@ -29,7 +28,7 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
 
   const { x, y, width, height } = initialWindowBounds('compose', DEFAULT_WIDTH, DEFAULT_HEIGHT, {
     minWidth: 400,
-    minHeight: 160,
+    minHeight: 200,
     maxWidth: 960,
     maxHeight: 800,
   });
@@ -40,7 +39,7 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
     width,
     height,
     minWidth: 400,
-    minHeight: 160,
+    minHeight: 200,
     maxWidth: 960,
     maxHeight: 800,
     frame: false,
@@ -62,7 +61,6 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
   });
 
   trackWindowPosition(composeWindow, 'compose');
-  suspendBallForWindow(composeWindow);
   composeWindow.once('ready-to-show', () => {
     composeWindow?.show();
     composeWindow?.focus();

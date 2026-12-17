@@ -37,73 +37,52 @@ export function AboutTab({
       : updateState.status === 'downloaded'
         ? `v${updateState.version} 已就绪，安装后将重新打开应用。`
         : updateState.status === 'downloading'
-          ? `v${updateState.version} · ${Math.floor(updateState.percent || 0)}%`
+          ? `正在下载 v${updateState.version} · ${Math.floor(updateState.percent || 0)}%`
           : '启动后自动检查并下载更新，安装前会征求你的操作。');
 
-  const isPrimaryAction = updateState.status === 'downloaded' || updateState.status === 'available';
-
   return (
-    <div className="settings-pane settings-about">
-      <div className="settings-card settings-about-hero">
+    <div className="settings-pane">
+      <div className="settings-card settings-about">
         <div className="settings-about-icon-wrap">
-          <img src={logoUrl} alt="BBTalk" width="52" height="52" className="settings-about-logo" />
+          <img src={logoUrl} alt="BBTalk" width="56" height="56" draggable={false} />
         </div>
-        <h2 className="settings-about-name">BBTalk</h2>
+        <div className="settings-about-title">BBTalk Desktop</div>
         <div className="settings-about-version">Desktop {version && `v${version}`}</div>
-        <div className="settings-about-desc">桌面悬浮球，快速记录碎碎念</div>
+        <div className="settings-about-desc">轻量常驻桌面端，随时捕捉一闪而过的灵感</div>
       </div>
 
-      <section className="settings-section settings-about-section">
-        <div className="settings-section-head">
-          <h2 className="settings-section-title">软件更新</h2>
-        </div>
-        <div className="settings-card settings-card-padded settings-update-card">
-          <div className="settings-update-row">
-            <div className="settings-update-info">
-              <div className="settings-row-title">
-                {updateState.status === 'downloaded'
-                  ? '新版本已就绪'
-                  : updateState.status === 'available'
-                    ? `发现新版本 v${updateState.version || ''}`
-                    : updateState.status === 'current'
-                      ? '已是最新版本'
-                      : '自动更新'}
+      <section className="settings-section">
+        <h2 className="settings-section-title">软件更新</h2>
+        <div className="settings-card">
+          <div className="settings-card-body settings-update-box">
+            <p role="status" className="settings-help settings-update-status">
+              {statusText}
+            </p>
+            {updateState.status === 'downloading' && (
+              <progress className="settings-progress" aria-label="更新下载进度" value={updateState.percent || 0} max={100} />
+            )}
+            {updateState.status !== 'store' && (
+              <div className="settings-update-actions">
+                <button
+                  type="button"
+                  className="settings-update-btn"
+                  onClick={onCheckUpdate}
+                  disabled={isBusy}
+                >
+                  {actionText}
+                </button>
+                <button
+                  type="button"
+                  className="settings-clear-btn"
+                  onClick={onOpenReleases}
+                >
+                  打开桌面下载页
+                </button>
               </div>
-              <p role="status" className="settings-help">
-                {statusText}
-              </p>
-            </div>
-            <button
-              type="button"
-              className={`settings-update-btn ${isPrimaryAction ? 'is-primary' : ''}`}
-              onClick={onCheckUpdate}
-              disabled={isBusy}
-            >
-              {actionText}
-            </button>
+            )}
           </div>
-
-          {updateState.status === 'downloading' && (
-            <div className="settings-progress-wrap">
-              <progress
-                className="settings-progress"
-                aria-label="更新下载进度"
-                value={updateState.percent || 0}
-                max={100}
-              />
-            </div>
-          )}
         </div>
       </section>
-
-      <div className="settings-about-footer">
-        <button type="button" className="settings-clear-btn settings-link-btn" onClick={onOpenReleases}>
-          <span>打开桌面发布页</span>
-          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4.5 2.5h5v5M9.5 2.5 3 9" />
-          </svg>
-        </button>
-      </div>
     </div>
   );
 }

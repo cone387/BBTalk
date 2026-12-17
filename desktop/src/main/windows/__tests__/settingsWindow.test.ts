@@ -61,7 +61,6 @@ it('creates a hidden frameless settings window with an isolated preload', async 
   expect(win.options).not.toHaveProperty('thickFrame');
   expect(win.options).not.toHaveProperty('vibrancy');
   expect(win.options.webPreferences).toMatchObject({ contextIsolation: true, nodeIntegration: false, sandbox: false });
-  expect(native.suspend).toHaveBeenCalledWith(win);
   win.emit('ready-to-show');
   expect(win.show).toHaveBeenCalledTimes(1); expect(win.focus).toHaveBeenCalledTimes(1);
 });

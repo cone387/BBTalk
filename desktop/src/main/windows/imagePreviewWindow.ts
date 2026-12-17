@@ -5,7 +5,6 @@ import { BrowserWindow, screen } from 'electron';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { appIconPath } from '../icons';
-import { suspendBallForWindow } from './ballWindow';
 import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
 import type { ImagePreviewPayload } from '../../shared/ipc-types';
 
@@ -66,7 +65,6 @@ export function showImagePreviewWindow(payload: ImagePreviewPayload): void {
   });
 
   trackWindowPosition(previewWindow, 'preview');
-  suspendBallForWindow(previewWindow);
   previewWindow.once('ready-to-show', () => {
     previewWindow?.show();
     previewWindow?.focus();
@@ -82,6 +80,16 @@ export function showImagePreviewWindow(payload: ImagePreviewPayload): void {
   } else {
     void previewWindow.loadFile(resolve(__dirname, '../renderer/preview/index.html'));
   }
+}
+
+export function toggleImagePreviewMaximize(): boolean {
+  if (!previewWindow || previewWindow.isDestroyed()) return false;
+  if (previewWindow.isMaximized()) {
+    previewWindow.unmaximize();
+    return false;
+  }
+  previewWindow.maximize();
+  return true;
 }
 
 export function closeImagePreviewWindow(): void {

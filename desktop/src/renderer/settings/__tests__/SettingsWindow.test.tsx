@@ -88,8 +88,8 @@ it('shows the general pane with the configured server url by default', async () 
   await mount();
   expect(text('.settings-nav-item.active span')).toBe('通用');
   expect(q('.settings-input')[0].value).toBe('https://server.test');
-  expect(text('.settings-kbd')).toBe('Alt+B|CommandOrControl+Shift+B|CommandOrControl+Shift+N');
-  expect(text('.settings-save-btn')).toBe('保存设置');
+  expect(text('.settings-kbd')).toBe('Alt + B|Ctrl + Shift + N');
+  expect(q('.settings-save-btn')[0].textContent).toBe('保存设置');
 });
 
 it('closes the window from the titlebar', async () => {
@@ -116,7 +116,7 @@ it('surfaces save failures without marking the form saved', async () => {
   state.saveServer.mockImplementation(() => Promise.reject(new Error('network down')));
   await act(() => dom.dispatch(q('.settings-save-btn')[0], { type: 'click' }));
   expect(text('[role=alert]')).toBe('network down');
-  expect(text('.settings-save-btn')).toBe('保存设置');
+  expect(q('.settings-save-btn')[0].textContent).toBe('保存设置');
 });
 
 it('describes the account state and offers login or logout', async () => {
@@ -130,8 +130,9 @@ it('describes the account state and offers login or logout', async () => {
   await act(() => dom.dispatch(q('.settings-danger-btn')[0], { type: 'click' }));
   expect(state.logout).toHaveBeenCalledTimes(1);
   expect(q('.settings-danger-btn')).toHaveLength(0);
-  expect(text('.settings-save-btn')).toBe('去登录');
-  await act(() => dom.dispatch(q('.settings-save-btn')[0], { type: 'click' }));
+  const loginBtn = q('.settings-save-btn').find(el => el.textContent === '去登录')!;
+  expect(loginBtn).toBeTruthy();
+  await act(() => dom.dispatch(loginBtn, { type: 'click' }));
   expect(desktop.login.show).toHaveBeenCalledTimes(1);
 });
 
@@ -161,7 +162,7 @@ it.each([
   await mount();
   await navTo('账号');
   expect(text('.settings-status-row span')).toContain(expected);
-  expect(q('[role=status].settings-help')).toHaveLength(0);
+  expect(q('.settings-banner-warn')).toHaveLength(0);
 });
 
 it('warns when the session is not persistent', async () => {

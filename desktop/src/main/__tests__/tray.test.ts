@@ -12,8 +12,6 @@ const state = vi.hoisted(() => ({
   hideCompose: vi.fn(),
   composeVisible: false,
   showSettings: vi.fn(),
-  ballVisible: true,
-  setBallVisible: vi.fn((v: boolean) => { state.ballVisible = v; }),
   storeData: { 'auth.apiUrl': 'https://bbtalk.example.com' } as Record<string, any>,
   storeSet: vi.fn((k: string, v: any) => { state.storeData[k] = v; }),
   updateState: { status: 'idle' } as { status: string; version?: string },
@@ -36,10 +34,6 @@ vi.mock('../windows/composeWindow', () => ({
   isComposeVisible: () => state.composeVisible,
 }));
 vi.mock('../windows/settingsWindow', () => ({ showSettingsWindow: state.showSettings }));
-vi.mock('../windows/ballWindow', () => ({
-  isBallUserVisible: () => state.ballVisible,
-  setBallUserVisible: (v: boolean) => state.setBallVisible(v),
-}));
 vi.mock('../store', () => ({
   store: {
     get: (k: string) => state.storeData[k],
@@ -66,7 +60,6 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   state.composeVisible = false;
-  state.ballVisible = true;
   state.storeData = { 'auth.apiUrl': 'https://bbtalk.example.com' };
   state.updateState = { status: 'idle' };
   state.updateListeners = [];
@@ -86,11 +79,8 @@ it('builds the tray menu and wires every action', async () => {
   expect(template.find(item => item.type === 'separator')).toBeTruthy();
   template.find(item => item.label === '新建碎碎念')!.click!();
   expect(state.showCompose).toHaveBeenCalledTimes(1);
-  template.find(item => item.label === '隐藏悬浮球')!.click!();
-  expect(state.setBallVisible).toHaveBeenCalledWith(false);
-  expect(state.storeSet).toHaveBeenCalledWith('ball.visible', false);
   template.find(item => item.label === '打开 Web 端')!.click!();
-  expect(state.openExternal).toHaveBeenCalledWith('https://bbtalk.example.com');
+  expect(state.openExternal).toHaveBeenCalledWith('https://bbtalk.example.com/?lock=1');
   template.find(item => item.label === '设置')!.click!();
   expect(state.showSettings).toHaveBeenCalledTimes(1);
   template.find(item => item.label === '退出')!.click!();

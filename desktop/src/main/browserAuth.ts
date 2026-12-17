@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { randomBytes, createHash } from 'node:crypto';
 import { shell } from 'electron';
 import { acceptTokens, beginLogin, normalizeServer, getApiUrl, getSessionGeneration } from './auth';
+import { addAppLog } from './logger';
+import { desktopFetch } from './http';
 
 let cancelPending: (() => void) | undefined;
 export function cancelBrowserLogin() { cancelPending?.(); }
@@ -43,7 +45,7 @@ export async function browserLogin(serverUrl = getApiUrl()): Promise<{ ok: boole
       if (!code || !/^[A-Za-z0-9_-]{43}$/.test(code)) { res.writeHead(400); res.end('授权码无效'); return; }
       exchanging = true;
       try {
-        const response = await fetch(`${apiUrl}/api/v1/bbtalk/auth/desktop/exchange`, {
+        const response = await desktopFetch(`${apiUrl}/api/v1/bbtalk/auth/desktop/exchange`, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code, code_verifier: verifier, redirect_uri: redirectUri }),
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)]),
@@ -65,8 +67,11 @@ export async function browserLogin(serverUrl = getApiUrl()): Promise<{ ok: boole
         res.end('登录成功，请返回 BBTalk。此页面可以关闭。');
         setImmediate(() => finish({ ok: true }));
       } catch (error) {
-        res.end('登录未完成，请返回桌面端重试。');
-        setImmediate(() => finish({ ok: false, error: error instanceof Error ? error.message : '授权失败' }));
+        const msg = error instanceof Error ? error.message : '授权失败';
+        console.error('[BrowserAuth] exchange failed:', msg, error);
+        addAppLog('error', `浏览器授权登录失败：${msg}`);
+        res.end(`登录未完成：${msg}。请返回桌面端重试。`);
+        setImmediate(() => finish({ ok: false, error: msg }));
       }
     });
     const timer = setTimeout(() => finish({ ok: false, error: '等待授权超时，请重新登录' }), 5 * 60_000);

@@ -74,9 +74,8 @@ it('creates a hidden frameless editor pinned according to stored preferences', a
   const { showComposeWindow, getComposeWindow } = await load();
   showComposeWindow();
   const win = current();
-  expect(win.options).toMatchObject({ width: 520, height: 180, minWidth: 400, minHeight: 160, maxWidth: 960, maxHeight: 800, frame: false, transparent: true, resizable: true, alwaysOnTop: true, show: false, backgroundColor: '#00000000' });
+  expect(win.options).toMatchObject({ width: 520, height: 240, minWidth: 400, minHeight: 200, maxWidth: 960, maxHeight: 800, frame: false, transparent: true, resizable: true, alwaysOnTop: true, show: false, backgroundColor: '#00000000' });
   expect(win.options.webPreferences).toMatchObject({ contextIsolation: true, nodeIntegration: false, sandbox: false });
-  expect(native.suspend).toHaveBeenCalledWith(win);
   expect(getComposeWindow()).toBe(win);
 });
 

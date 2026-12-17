@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback, useRef } from 'react'
 
 /**
  * 防窥模式 Hook
- * 
+ *
  * 功能：
  * 1. 检测用户活动（鼠标移动、键盘输入、滚动、点击）
  * 2. 长时间不活动后进入防窥模式，模糊显示内容
- * 3. 任意活动恢复显示
- * 4. 防窥状态持久化到 localStorage，刷新后保持
+ * 3. 防窥状态与上次活跃时间持久化到 localStorage，关掉标签页超时后重开也会自动锁定
+ * 4. 支持 URL 参数 ?lock=1（如桌面端跳转），在启用防窥时直接锁定并清理该参数
  * 5. 配置超时时长
  * 6. 可选 trackCountdown 倒计时追踪（默认关闭，避免每秒触发所属组件全量重渲染）
  */
@@ -38,6 +38,48 @@ interface UsePrivacyModeReturn {
 
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode'
 const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp'
+const LAST_ACTIVITY_KEY = 'bbtalk_last_activity'
+
+function hasLockQueryParam(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return new URLSearchParams(window.location.search).get('lock') === '1'
+  } catch {
+    return false
+  }
+}
+
+function stripLockQueryParam(): void {
+  if (typeof window === 'undefined' || !window.history?.replaceState) return
+  try {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('lock') !== '1') return
+    url.searchParams.delete('lock')
+    const next = `${url.pathname}${url.search}${url.hash}`
+    window.history.replaceState(window.history.state, '', next)
+  } catch {
+    // Ignore history errors in restricted contexts.
+  }
+}
+
+function shouldStartLocked(enabled: boolean, persistOnRefresh: boolean, timeout: number): boolean {
+  if (!enabled) return false
+  if (hasLockQueryParam()) return true
+  if (!persistOnRefresh) return false
+  try {
+    if (localStorage.getItem(PRIVACY_STATE_KEY) === 'true') return true
+    const rawLast = localStorage.getItem(LAST_ACTIVITY_KEY)
+    if (rawLast) {
+      const last = Number(rawLast)
+      if (Number.isFinite(last) && Date.now() - last >= timeout) {
+        return true
+      }
+    }
+    return false
+  } catch {
+    return false
+  }
+}
 
 export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyModeReturn {
   const {
@@ -47,72 +89,84 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
     trackCountdown = false,
   } = options
 
-  // 初始化时同步读取 localStorage，避免闪烁
-  const getInitialPrivacyState = (): boolean => {
-    if (!enabled || !persistOnRefresh) {
-      return false
-    }
-    try {
-      const saved = localStorage.getItem(PRIVACY_STATE_KEY)
-      return saved === 'true'
-    } catch (_e) {
-      return false
-    }
-  }
-  
-  const [isPrivacyMode, setIsPrivacyMode] = useState(getInitialPrivacyState)
+  const initialLocked = shouldStartLocked(enabled, persistOnRefresh, timeout)
+  const [isPrivacyMode, setIsPrivacyMode] = useState(initialLocked)
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
   const countdownRef = useRef<NodeJS.Timeout | null>(null)
   const lastActivityRef = useRef<number>(Date.now())
+  const lastPersistedActivityRef = useRef<number>(0)
   const resetTimerRef = useRef<() => void>(() => {})
-  const isPrivacyModeRef = useRef(getInitialPrivacyState())
+  const isPrivacyModeRef = useRef(initialLocked)
 
-  // 初始化：从 localStorage 恢复防窥状态
-  useEffect(() => {
-    if (!enabled || !persistOnRefresh) return
-
+  const persistLastActivity = useCallback((ts: number, force = false) => {
+    if (!persistOnRefresh) return
+    if (!force && ts - lastPersistedActivityRef.current < 5_000) return
+    lastPersistedActivityRef.current = ts
     try {
-      const savedState = localStorage.getItem(PRIVACY_STATE_KEY)
-      if (savedState === 'true') {
-        setIsPrivacyMode(true)
-        isPrivacyModeRef.current = true
-      } else {
-        setIsPrivacyMode(false)
-        isPrivacyModeRef.current = false
-      }
-    } catch (error) {
-      console.error('[Privacy] 恢复状态失败:', error)
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(ts))
+    } catch {
+      // Ignore storage quota/private mode errors.
     }
-  }, [enabled, persistOnRefresh])
+  }, [persistOnRefresh])
+
+  // 初始化：同步 ?lock=1 与超时锁定状态，并清理 URL 中的 lock 参数
+  useEffect(() => {
+    const locked = shouldStartLocked(enabled, persistOnRefresh, timeout)
+    if (hasLockQueryParam()) {
+      stripLockQueryParam()
+    }
+    if (!enabled) {
+      setIsPrivacyMode(false)
+      isPrivacyModeRef.current = false
+      return
+    }
+    if (locked) {
+      setIsPrivacyMode(true)
+      isPrivacyModeRef.current = true
+      if (persistOnRefresh) {
+        try {
+          localStorage.setItem(PRIVACY_STATE_KEY, 'true')
+        } catch { /* ignore */ }
+      }
+    } else if (persistOnRefresh) {
+      setIsPrivacyMode(false)
+      isPrivacyModeRef.current = false
+      persistLastActivity(Date.now(), true)
+    }
+  }, [enabled, persistOnRefresh, timeout, persistLastActivity])
 
   // 激活防窥模式
   const activatePrivacy = useCallback(() => {
     setIsPrivacyMode(true)
     isPrivacyModeRef.current = true
-    
+
     if (persistOnRefresh) {
-      localStorage.setItem(PRIVACY_STATE_KEY, 'true')
-      localStorage.setItem(PRIVACY_TIMESTAMP_KEY, lastActivityRef.current.toString())
+      try {
+        localStorage.setItem(PRIVACY_STATE_KEY, 'true')
+        localStorage.setItem(PRIVACY_TIMESTAMP_KEY, lastActivityRef.current.toString())
+      } catch { /* ignore */ }
     }
   }, [persistOnRefresh])
 
   // 解除防窥模式
   const deactivatePrivacy = useCallback(() => {
+    const now = Date.now()
     setIsPrivacyMode(false)
     isPrivacyModeRef.current = false
-    
+    lastActivityRef.current = now
+
     if (persistOnRefresh) {
-      localStorage.removeItem(PRIVACY_STATE_KEY)
-      localStorage.removeItem(PRIVACY_TIMESTAMP_KEY)
+      try {
+        localStorage.removeItem(PRIVACY_STATE_KEY)
+        localStorage.removeItem(PRIVACY_TIMESTAMP_KEY)
+      } catch { /* ignore */ }
+      persistLastActivity(now, true)
     }
-    
-    lastActivityRef.current = Date.now()
-  }, [persistOnRefresh])
+  }, [persistOnRefresh, persistLastActivity])
 
   // 重置不活动计时器
   const resetTimer = useCallback(() => {
-    // 清除旧的计时器
     if (timerRef.current) {
       clearTimeout(timerRef.current)
     }
@@ -120,25 +174,24 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
       clearInterval(countdownRef.current)
     }
 
-    // 如果当前处于防窥模式，解除
     if (isPrivacyMode) {
       deactivatePrivacy()
     }
 
-    // 更新最后活动时间
-    lastActivityRef.current = Date.now()
+    const now = Date.now()
+    lastActivityRef.current = now
+    persistLastActivity(now)
 
-    // 设置新的计时器
     if (enabled) {
       const timeoutSeconds = Math.floor(timeout / 1000)
-      
+
       if (trackCountdown) {
         setRemainingSeconds(timeoutSeconds)
         countdownRef.current = setInterval(() => {
           const elapsed = Date.now() - lastActivityRef.current
           const remaining = Math.max(0, Math.floor((timeout - elapsed) / 1000))
           setRemainingSeconds(remaining)
-          
+
           if (remaining === 0 && countdownRef.current) {
             clearInterval(countdownRef.current)
             setRemainingSeconds(null)
@@ -147,7 +200,7 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
       } else {
         setRemainingSeconds(null)
       }
-      
+
       timerRef.current = setTimeout(() => {
         activatePrivacy()
         setRemainingSeconds(null)
@@ -158,23 +211,20 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
     } else {
       setRemainingSeconds(null)
     }
-  }, [enabled, timeout, isPrivacyMode, trackCountdown, activatePrivacy, deactivatePrivacy])
-  
-  // 保存 resetTimer 到 ref
+  }, [enabled, timeout, isPrivacyMode, trackCountdown, activatePrivacy, deactivatePrivacy, persistLastActivity])
+
   useEffect(() => {
     resetTimerRef.current = resetTimer
   }, [resetTimer])
 
-  // 监听用户活动事件
+  // 监听用户活动事件 + 页面切后台/关闭前保存活跃时间戳
   useEffect(() => {
     if (!enabled) return
 
-    // 初始化计时器（但如果已经处于防窥模式，不要重置）
     if (!isPrivacyModeRef.current) {
       resetTimerRef.current()
     }
 
-    // 防抖：避免频繁触发
     let debounceTimer: NodeJS.Timeout | null = null
     const handleActivity = () => {
       if (isPrivacyModeRef.current) {
@@ -187,15 +237,25 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
       resetTimerRef.current()
     }
 
+    const handleVisibilityOrUnload = () => {
+      if (!isPrivacyModeRef.current) {
+        persistLastActivity(lastActivityRef.current, true)
+      }
+    }
+
     const events = ['mousedown', 'keydown', 'scroll', 'touchstart', 'click']
     events.forEach((event) => {
       window.addEventListener(event, handleActivity, { passive: true })
     })
+    window.addEventListener('pagehide', handleVisibilityOrUnload)
+    document.addEventListener('visibilitychange', handleVisibilityOrUnload)
 
     return () => {
       events.forEach((event) => {
         window.removeEventListener(event, handleActivity)
       })
+      window.removeEventListener('pagehide', handleVisibilityOrUnload)
+      document.removeEventListener('visibilitychange', handleVisibilityOrUnload)
       if (timerRef.current) {
         clearTimeout(timerRef.current)
       }
@@ -206,9 +266,8 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
         clearTimeout(debounceTimer)
       }
     }
-  }, [enabled])
+  }, [enabled, persistLastActivity])
 
-  // 当 timeout 改变时，重置计时器
   useEffect(() => {
     if (enabled && !isPrivacyMode) {
       resetTimerRef.current()

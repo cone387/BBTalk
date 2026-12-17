@@ -59,10 +59,9 @@ it('creates a hidden frameless login window that shows once ready', async () => 
   const { showLoginWindow } = await load();
   showLoginWindow();
   const win = current();
-  expect(win.options).toMatchObject({ width: 400, height: 540, minWidth: 360, minHeight: 460, frame: false, transparent: true, resizable: true, show: false, icon: '/fake/icon.png' });
+  expect(win.options).toMatchObject({ width: 400, height: 480, minWidth: 360, minHeight: 420, frame: false, transparent: true, resizable: true, show: false, icon: '/fake/icon.png' });
   expect(win.options.webPreferences).toMatchObject({ contextIsolation: true, nodeIntegration: false, sandbox: false });
   expect(win.options.webPreferences.preload).toContain('preload');
-  expect(native.suspend).toHaveBeenCalledWith(win);
   win.emit('ready-to-show');
   expect(win.show).toHaveBeenCalledTimes(1); expect(win.focus).toHaveBeenCalledTimes(1);
 });
@@ -70,7 +69,7 @@ it('creates a hidden frameless login window that shows once ready', async () => 
 it('centers the window when no position was saved yet', async () => {
   const { showLoginWindow } = await load();
   showLoginWindow();
-  expect(current().options).toMatchObject({ x: Math.round((1920 - 400) / 2), y: Math.round((1080 - 540) / 2) });
+  expect(current().options).toMatchObject({ x: Math.round((1920 - 400) / 2), y: Math.round((1080 - 480) / 2) });
 });
 
 it('reuses the saved position clamped into the display work area', async () => {

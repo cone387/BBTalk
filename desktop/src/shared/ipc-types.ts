@@ -4,25 +4,25 @@ export interface LogEntry {
   message: string;
 }
 
+export type ThemePreference = 'system' | 'light' | 'dark';
+
 export interface HotkeyConfig {
   toggleCompose: string;
-  toggleBall: string;
   newBBTalk: string;
 }
 
 export interface HotkeyStatus {
   toggleCompose: boolean;
-  toggleBall: boolean;
   newBBTalk: boolean;
 }
 
 export interface DesktopPreferences {
   autoStart: boolean;
+  theme: ThemePreference;
   submitShortcut: 'enter' | 'mod+enter';
   autoHideAfterPublish: boolean;
   notifyOnPublish: boolean;
   reminderNotificationsEnabled: boolean;
-  ballVisible: boolean;
   hotkeys: HotkeyConfig;
   hotkeyStatus: HotkeyStatus;
 }
@@ -56,13 +56,16 @@ export interface UpdateState {
   percent?: number;
   message?: string;
 }
+
 export interface AuthState {
   status: 'restoring' | 'authenticated' | 'offline' | 'expired' | 'signed-out';
   email: string;
   displayName: string;
+  avatar?: string;
   apiUrl: string;
   persistent: boolean;
 }
+
 export interface UploadItem {
   id: string;
   uid?: string;
@@ -73,7 +76,9 @@ export interface UploadItem {
   status: 'queued' | 'uploading' | 'uploaded' | 'failed';
   error?: string;
 }
+
 export interface SubmissionSession { scope: string; generation: number }
+
 export interface SubmissionPayload {
   content: string;
   tags: string[];
@@ -81,6 +86,7 @@ export interface SubmissionPayload {
   visibility: 'public' | 'private';
   context: Record<string, unknown>;
 }
+
 export interface SubmissionIntent {
   key: string;
   payload: SubmissionPayload;
@@ -89,6 +95,7 @@ export interface SubmissionIntent {
   /** Verify a persisted receipt before retrying a migrated submission. */
   receiptCheckRequired?: boolean;
 }
+
 export interface SubmissionSnapshot {
   session: SubmissionSession;
   intent?: SubmissionIntent;
@@ -97,36 +104,6 @@ export interface SubmissionSnapshot {
 /**
  * 主进程 ↔ 渲染进程 IPC 类型定义。
  */
-
-export interface DisplayInfo {
-  id: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface OverlayInfo {
-  overlay: { x: number; y: number; width: number; height: number };
-  displays: DisplayInfo[];
-  savedPosition: { x: number; y: number } | null;
-}
-
-export interface BallApi {
-  getSuspended(): Promise<boolean>;
-  onSuspensionChanged(cb: (suspended: boolean) => void): () => void;
-  /** 点透开关 */
-  setIgnoreMouseEvents(ignore: boolean): Promise<void>;
-  /** 拉取 overlay 初始信息 */
-  getOverlayInfo(): Promise<OverlayInfo>;
-  /** 保存当前 Ball 在窗口坐标系里的位置（退出时恢复用） */
-  savePosition(x: number, y: number): Promise<void>;
-  /** 订阅显示器变化导致的 overlay 重建 */
-  onOverlayInfo(cb: (info: OverlayInfo) => void): () => void;
-  /** 设置悬浮球显隐（持久化） */
-  setVisible(visible: boolean): Promise<void>;
-  getVisible(): Promise<boolean>;
-}
 
 export interface ShellApi {
   openExternal(url: string): Promise<void>;
@@ -144,9 +121,9 @@ export interface ComposeApi {
   clearUploads(session: SubmissionSession): Promise<void>;
   previewUpload(session: SubmissionSession, id: string): Promise<{ bytes: Uint8Array; mimeType: string }>;
   onUploadsChanged(cb: (scope: string) => void): () => void;
-  show(ballScreenX?: number, ballScreenY?: number): Promise<void>;
+  show(): Promise<void>;
   hide(): Promise<void>;
-  toggle(ballScreenX?: number, ballScreenY?: number): Promise<void>;
+  toggle(): Promise<void>;
   submissionSnapshot(): Promise<SubmissionSnapshot | null>;
   publishSubmission(session: SubmissionSession, payload: SubmissionPayload): Promise<SubmissionIntent>;
   recoverSubmission(session: SubmissionSession, retry: boolean): Promise<SubmissionIntent>;
@@ -164,15 +141,25 @@ export interface ComposeApi {
   openImagePreview(session: SubmissionSession, id: string, title?: string): Promise<void>;
 }
 
+export interface ImagePreviewItem {
+  id: string;
+  title: string;
+}
+
 export interface ImagePreviewPayload {
   bytes: Uint8Array;
   mimeType: string;
   title: string;
+  session?: SubmissionSession;
+  items?: ImagePreviewItem[];
+  index?: number;
 }
 
 export interface PreviewApi {
   getImage(): Promise<ImagePreviewPayload | null>;
   onImageChanged(cb: (payload: ImagePreviewPayload) => void): () => void;
+  selectImage?(index: number): Promise<void>;
+  toggleMaximize?(): Promise<boolean>;
   close(): Promise<void>;
 }
 
@@ -197,7 +184,6 @@ export interface DesktopApi {
     install(): Promise<UpdateState>;
     onChanged(cb: (state: UpdateState) => void): () => void;
   };
-  ball: BallApi;
   compose: ComposeApi;
   auth: AuthApi;
   shell: ShellApi;

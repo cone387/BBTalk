@@ -1,14 +1,14 @@
 /**
  * Compose 编辑窗口组件。
- * Integrates: tag parsing & autocomplete, visibility cycling, file uploads (button/drag/paste),
- * file previews, auto-resize, configurable submit shortcut, and enriched publish payload.
+ * Integrates: tag parsing & autocomplete, removable tag pills, file uploads (button/drag/paste),
+ * file previews, configurable submit shortcut, theme sync, and enriched publish payload (always private).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { parseTags, parseAndClean } from './tagParser';
-import { nextVisibility, visibilityLabel, Visibility } from './visibilityCycle';
 import { AttachmentPreview } from './AttachmentPreview';
-import type { UploadItem, AuthState, DesktopPreferences, UpdateState } from '../../shared/ipc-types';
-import type { SubmissionSnapshot } from '../../shared/ipc-types';
+import { getCaretCoordinates } from './caretCoordinates';
+import { applyTheme } from '../shared/theme';
+import type { UploadItem, AuthState, DesktopPreferences, UpdateState, SubmissionSnapshot } from '../../shared/ipc-types';
 import logoUrl from '../../../resources/icon.png';
 
 interface TagQuery {
@@ -20,11 +20,23 @@ interface TagQuery {
 function detectTagQuery(text: string, cursor: number): TagQuery | null {
   if (cursor < 1 || cursor > text.length) return null;
   const before = text.slice(0, cursor);
-  const match = /(?:^|[\s\n])#([^\s#]*)$/.exec(before);
+  const match = /#([^\s#]*)$/.exec(before);
   if (!match) return null;
-  const query = match[1];
   const hashIndex = before.lastIndexOf('#');
-  return { start: hashIndex, end: cursor, query };
+  const prefix = before.slice(0, hashIndex);
+  // Ignore markdown headings (##) and URL fragments (https://...#anchor)
+  if (prefix.endsWith('#') || /https?:\/\/\S*$/i.test(prefix)) return null;
+  return { start: hashIndex, end: cursor, query: match[1] };
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function removeTagFromText(text: string, tag: string): string {
+  const escaped = escapeRegExp(tag);
+  const pattern = new RegExp(`(^|[\\s\\n])#${escaped}(?=[\\s\\n]|$)`, 'g');
+  return text.replace(pattern, '$1').replace(/[ \t]{2,}/g, ' ').replace(/^\s+/, '');
 }
 
 export function ComposeWindow() {
@@ -35,15 +47,17 @@ export function ComposeWindow() {
   const refreshId = useRef(0);
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [justPublished, setJustPublished] = useState(false);
   const [toast, setToast] = useState<{ kind: 'success' | 'error' | 'info'; text: string; action?: { label: string; onClick: () => void } } | null>(null);
   const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+  const [windowFocused, setWindowFocused] = useState(true);
 
   // Preferences
   const [submitShortcut, setSubmitShortcut] = useState<'enter' | 'mod+enter'>('enter');
   const [autoHideAfterPublish, setAutoHideAfterPublish] = useState(false);
   const [notifyOnPublish, setNotifyOnPublish] = useState(false);
 
-  // Upload / visibility / tags state
+  // Upload / tags state
   const [uploadedFiles, setUploadedFiles] = useState<UploadItem[]>([]);
   const [staging, setStaging] = useState(false);
   const isUploading = staging || uploadedFiles.some(item => item.status !== 'uploaded');
@@ -52,20 +66,21 @@ export function ComposeWindow() {
   contentRef.current = content;
   const [authState, setAuthState] = useState<AuthState | null>(null);
   const [pinned, setPinned] = useState(false);
-  const [visibility, setVisibility] = useState<Visibility>('private');
   const [tags, setTags] = useState<string[]>([]);
   const [knownTags, setKnownTags] = useState<string[]>([]);
   const [tagQuery, setTagQuery] = useState<TagQuery | null>(null);
   const [suggestIndex, setSuggestIndex] = useState(0);
+  const [tagMenuPos, setTagMenuPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [updateState, setUpdateState] = useState<UpdateState | null>(null);
-  const [dismissedUpdateVersion, setDismissedUpdateVersion] = useState<string | null>(null);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const publishedTimerRef = useRef<number | null>(null);
   const isComposingRef = useRef(false);
   const mountedRef = useRef(false);
 
@@ -75,18 +90,36 @@ export function ComposeWindow() {
     setSubmitShortcut(prefs.submitShortcut === 'mod+enter' ? 'mod+enter' : 'enter');
     setAutoHideAfterPublish(Boolean(prefs.autoHideAfterPublish));
     setNotifyOnPublish(Boolean(prefs.notifyOnPublish));
+    applyTheme(prefs.theme);
+  }, []);
+
+  const focusInputAtEnd = useCallback(() => {
+    const textarea = textareaRef.current;
+    if (!textarea || textarea.disabled) return;
+    textarea.focus({ preventScroll: true });
+    const end = (textarea.value ?? '').length;
+    if (typeof textarea.setSelectionRange === 'function') {
+      textarea.setSelectionRange(end, end);
+    }
+    textarea.scrollTop = textarea.scrollHeight;
   }, []);
 
   useEffect(() => {
     const focusInput = () => {
-      const textarea = textareaRef.current;
-      if (textarea && !textarea.disabled) textarea.focus({ preventScroll: true });
+      setWindowFocused(true);
+      focusInputAtEnd();
     };
+    const handleBlur = () => setWindowFocused(false);
     focusInput();
     const unsubscribe = window.desktop.compose.onFocusRequested(focusInput);
     window.addEventListener('focus', focusInput);
-    return () => { unsubscribe(); window.removeEventListener('focus', focusInput); };
-  }, []);
+    window.addEventListener('blur', handleBlur);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('focus', focusInput);
+      window.removeEventListener('blur', handleBlur);
+    };
+  }, [focusInputAtEnd]);
 
   // Load and subscribe to desktop preferences
   useEffect(() => {
@@ -100,7 +133,7 @@ export function ComposeWindow() {
     return () => { active = false; unsub?.(); };
   }, [applyPreferences]);
 
-  // Subscribe to update readiness for VS Code-style quick restart bar
+  // Subscribe to update readiness for quick restart bar
   useEffect(() => {
     let active = true;
     void window.desktop.updates?.getState?.().then(u => {
@@ -124,6 +157,16 @@ export function ComposeWindow() {
           const draft = next ? await window.desktop.compose.getDraft(next.session) : '';
           if (disposed || id !== refreshId.current) return;
           setContent(draft); contentRef.current = draft; setUploadedFiles([]); setTags([]);
+          window.setTimeout(() => {
+            const textarea = textareaRef.current;
+            if (!textarea || textarea.disabled) return;
+            textarea.focus({ preventScroll: true });
+            const end = draft.length;
+            if (typeof textarea.setSelectionRange === 'function') {
+              textarea.setSelectionRange(end, end);
+            }
+            textarea.scrollTop = textarea.scrollHeight;
+          }, 0);
         }
         snapshotRef.current = next; setSnapshot(next); setLoggedIn(Boolean(next)); mountedRef.current = true;
         if (next) {
@@ -168,7 +211,6 @@ export function ComposeWindow() {
     });
     window.addEventListener('focus', refresh);
     window.addEventListener('online', refresh);
-    window.desktop.compose.getVisibility().then(v => setVisibility(v === 'public' ? 'public' : 'private'));
     return () => { disposed = true; unsubscribe(); uploadsChanged(); beforeClose(); window.removeEventListener('focus', refresh); window.removeEventListener('online', refresh); };
   }, []);
 
@@ -182,19 +224,48 @@ export function ComposeWindow() {
     return () => window.clearTimeout(timer);
   }, [content, snapshot?.session.scope, snapshot?.session.generation, submitting]);
 
-  // Window size is user-controlled and persisted; textarea scrolls internally when content overflows.
-
   const tagSuggestions = useMemo(() => {
     if (!tagQuery || !knownTags.length) return [];
     const q = tagQuery.query.toLowerCase();
     return knownTags
       .filter(name => !tags.includes(name) && (!q || name.toLowerCase().includes(q)))
-      .slice(0, 6);
+      .slice(0, 8);
   }, [tagQuery, knownTags, tags]);
 
   useEffect(() => {
     setSuggestIndex(0);
   }, [tagQuery?.query]);
+
+  // Position the vertical tag popover right at the `#` caret location, clamped inside the window
+  useEffect(() => {
+    if (!tagQuery || tagSuggestions.length === 0) {
+      setTagMenuPos(null);
+      return;
+    }
+    const root = rootRef.current;
+    const textarea = textareaRef.current;
+    if (!root || !textarea || typeof root.getBoundingClientRect !== 'function' || typeof textarea.getBoundingClientRect !== 'function') {
+      setTagMenuPos({ left: 16, top: 64 });
+      return;
+    }
+    const rootRect = root.getBoundingClientRect();
+    const taRect = textarea.getBoundingClientRect();
+    const caret = getCaretCoordinates(textarea, tagQuery.start);
+    const menuWidth = 176;
+    const estimatedHeight = Math.min(184, tagSuggestions.length * 30 + 30);
+
+    const rawLeft = (taRect.left - rootRect.left) + caret.left;
+    const clampedLeft = Math.max(10, Math.min(rawLeft, Math.max(10, rootRect.width - menuWidth - 10)));
+    const anchorTop = (taRect.top - rootRect.top) + caret.top;
+    const belowTop = anchorTop + caret.lineHeight + 4;
+    const spaceBelow = rootRect.height - 44 - belowTop;
+
+    if (spaceBelow >= estimatedHeight || spaceBelow >= anchorTop - 38) {
+      setTagMenuPos({ left: clampedLeft, top: Math.max(38, belowTop) });
+    } else {
+      setTagMenuPos({ left: clampedLeft, bottom: Math.max(44, rootRect.height - anchorTop + 4) });
+    }
+  }, [tagQuery, tagSuggestions.length, content]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -216,18 +287,28 @@ export function ComposeWindow() {
     setTags(parseTags(content));
   }, [content]);
 
+  const handleOpenWeb = useCallback(() => {
+    void window.desktop.compose.getApiUrl().then(url => {
+      try {
+        const target = new URL(url || 'https://bbtalk.space');
+        target.searchParams.set('lock', '1');
+        void window.desktop.shell?.openExternal?.(target.toString());
+      } catch {
+        void window.desktop.shell?.openExternal?.(url || 'https://bbtalk.space/?lock=1');
+      }
+    });
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current);
+    if (publishedTimerRef.current != null) window.clearTimeout(publishedTimerRef.current);
+  }, []);
+
   // Toast helper
   const showToastMsg = (kind: 'success' | 'error' | 'info', text: string, action?: { label: string; onClick: () => void }) => {
     if (toastTimerRef.current != null) window.clearTimeout(toastTimerRef.current);
     setToast({ kind, text, action });
     toastTimerRef.current = window.setTimeout(() => setToast(null), action ? 3500 : 2500);
-  };
-
-  // Visibility toggle
-  const handleVisibilityToggle = async () => {
-    const next = nextVisibility(visibility);
-    setVisibility(next);
-    await window.desktop.compose.setVisibility(next);
   };
 
   // Tag button — insert # at cursor
@@ -248,11 +329,19 @@ export function ComposeWindow() {
     }, 0);
   };
 
+  const handleRemoveTag = (tagName: string) => {
+    const next = removeTagFromText(contentRef.current, tagName);
+    contentRef.current = next;
+    setContent(next);
+    textareaRef.current?.focus();
+  };
+
   const applyTagSuggestion = useCallback((tagName: string) => {
     if (!tagQuery) return;
     const before = content.slice(0, tagQuery.start);
     const after = content.slice(tagQuery.end);
-    const insert = `#${tagName} `;
+    const needsLeadingSpace = before.length > 0 && !/[\s\n]$/.test(before);
+    const insert = `${needsLeadingSpace ? ' ' : ''}#${tagName} `;
     const next = before + insert + after.replace(/^\s+/, '');
     contentRef.current = next;
     setContent(next);
@@ -365,17 +454,22 @@ export function ComposeWindow() {
       const finalContent = cleanedContent || content.trim();
       const intent = await window.desktop.compose.publishSubmission(snapshot.session, {
         content: finalContent, tags: parsedTags,
-        attachments: uploadedFiles.filter(f => f.uid).map(f => ({ uid: f.uid! })), visibility,
+        attachments: uploadedFiles.filter(f => f.uid).map(f => ({ uid: f.uid! })),
+        visibility: 'private',
         context: { source: { client: 'Desktop', platform: navigator.platform } },
       });
       const updated = { ...snapshot, intent };
-      snapshotRef.current = updated; setSnapshot(updated);
-      if (intent.deleted) { showToastMsg('info', '原提交已删除，不会重新创建。当前输入仍保留。'); return; }
+      if (intent.deleted) {
+        snapshotRef.current = updated; setSnapshot(updated);
+        showToastMsg('info', '原提交已删除，不会重新创建。当前输入仍保留。');
+        return;
+      }
       try {
         await window.desktop.compose.clearDraft(snapshot.session);
         await window.desktop.compose.clearUploads(snapshot.session);
         await window.desktop.compose.forgetSubmission(snapshot.session, intent.key);
       } catch {
+        snapshotRef.current = updated; setSnapshot(updated);
         showToastMsg('error', '发布成功，但本地清理失败，请核对原提交。');
         return;
       }
@@ -384,12 +478,9 @@ export function ComposeWindow() {
       if (notifyOnPublish) {
         void window.desktop.compose.notifyPublish?.(finalContent.slice(0, 60));
       }
-      showToastMsg('success', '已发布', {
-        label: '在 Web 查看',
-        onClick: () => {
-          void window.desktop.compose.getApiUrl().then(url => window.desktop.shell?.openExternal?.(url));
-        },
-      });
+      if (publishedTimerRef.current != null) window.clearTimeout(publishedTimerRef.current);
+      setJustPublished(true);
+      publishedTimerRef.current = window.setTimeout(() => setJustPublished(false), 3500);
       setContent(''); contentRef.current = ''; setUploadedFiles([]); setTags([]);
       if (autoHideAfterPublish) {
         window.setTimeout(() => { void window.desktop.compose.hide(); }, 450);
@@ -407,7 +498,7 @@ export function ComposeWindow() {
         }
       } catch { /* Leave input untouched if persistence cannot be read. */ }
     } finally { operationRef.current = false; setSubmitting(false); }
-  }, [content, loggedIn, snapshot, uploadedFiles, visibility, isUploading, notifyOnPublish, autoHideAfterPublish]);
+  }, [content, loggedIn, snapshot, uploadedFiles, isUploading, notifyOnPublish, autoHideAfterPublish]);
 
   // Textarea keydown: tag autocomplete navigation + configurable publish shortcut
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -450,22 +541,85 @@ export function ComposeWindow() {
 
   const shortcutHint = submitShortcut === 'mod+enter' ? (isMac ? '⌘⏎' : 'Ctrl+⏎') : '⏎';
   const publishDisabled = !content.trim() || submitting || isUploading;
-  const publishTitle = !content.trim() && uploadedFiles.length > 0
+  const needsCaptionHint = !content.trim() && uploadedFiles.length > 0 && !isUploading;
+  const publishTitle = needsCaptionHint
     ? '请补充一点文字说明后再发布'
     : `发布 (${shortcutHint})`;
 
   return (
-    <div className="compose-root" onDragEnter={handleDragEnter} onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}>
+    <div
+      ref={rootRef}
+      className={`compose-root ${windowFocused ? 'focused' : ''}`}
+      onDragEnter={handleDragEnter}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <header className="compose-titlebar">
         <img className="titlebar-logo" src={logoUrl} alt="" width="16" height="16" draggable={false} />
+        <span className="titlebar-brand">BBTalk</span>
         <div className="titlebar-spacer" />
+        {authState?.status === 'offline' && (
+          <button
+            type="button"
+            className="titlebar-btn titlebar-pill titlebar-pill-warn"
+            title="当前离线，草稿已保留，点击重新连接"
+            onClick={() => { void window.desktop.auth.restore(); }}
+          >
+            <span className="titlebar-status-dot warn" aria-hidden="true" />
+            <span>离线重连</span>
+          </button>
+        )}
+        {(authState?.status === 'expired' || authState?.status === 'signed-out') && (
+          <button
+            type="button"
+            className="titlebar-btn titlebar-pill titlebar-pill-warn"
+            title="点击登录"
+            onClick={() => window.desktop.login.show()}
+          >
+            <span className="titlebar-status-dot warn" aria-hidden="true" />
+            <span>{authState.status === 'expired' ? '登录已过期' : '未登录'}</span>
+          </button>
+        )}
+        {updateState?.status === 'downloaded' && (
+          <button
+            type="button"
+            className="titlebar-btn titlebar-pill titlebar-pill-accent"
+            title={updateState.version ? `新版本 v${updateState.version} 已下载就绪，点击重启更新` : '新版本已下载就绪，点击重启更新'}
+            onClick={() => { void window.desktop.updates?.install?.(); }}
+          >
+            <span className="titlebar-status-dot accent" aria-hidden="true" />
+            <span>重启更新</span>
+          </button>
+        )}
         <button className="titlebar-btn pin-btn" aria-label="固定置顶" aria-pressed={pinned} title={pinned ? '取消置顶' : '固定置顶'} onClick={() => {
           void window.desktop.compose.setPinned(!pinned).then(() => setPinned(!pinned));
         }}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill={pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill={pinned ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 17v5M9 10.76a2 2 0 01-1.11 1.79l-1.78.9A2 2 0 005 15.24V16h14v-.76a2 2 0 00-1.11-1.79l-1.78-.9A2 2 0 0115 10.76V6a1 1 0 011-1h1V3H7v2h1a1 1 0 011 1z" />
           </svg>
           <span>{pinned ? '已置顶' : '置顶'}</span>
+        </button>
+        <button
+          type="button"
+          className={`titlebar-btn web-btn ${justPublished ? 'just-published' : ''}`}
+          onClick={handleOpenWeb}
+          title={justPublished ? '已发布，点击在 Web 端查看' : '在 Web 端查看记录'}
+          aria-label="在 Web 端查看记录"
+        >
+          {justPublished ? (
+            <>
+              <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 8.5l3.5 3.5 6.5-7" />
+              </svg>
+              <span>已发布 · 查看</span>
+            </>
+          ) : (
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M3 12h18M12 3a14 14 0 010 18M12 3a14 14 0 000 18" />
+            </svg>
+          )}
         </button>
         <button className="titlebar-btn" onClick={() => window.desktop.settings.show()} title="设置" aria-label="设置">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -473,38 +627,13 @@ export function ComposeWindow() {
             <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z" />
           </svg>
         </button>
-        <button className="close-btn" onClick={() => window.desktop.compose.hide()} aria-label="关闭">
+        <button className="close-btn" onClick={() => window.desktop.compose.hide()} aria-label="关闭" title="关闭 (Esc)">
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M2 2l8 8M10 2l-8 8" />
           </svg>
         </button>
       </header>
 
-      {authState?.status === 'offline' && <div className="session-notice" role="status">当前离线，草稿已保留 <button onClick={() => { void window.desktop.auth.restore(); }}>重新连接</button></div>}
-      {(authState?.status === 'expired' || authState?.status === 'signed-out') && <div className="session-notice" role="status">{authState.status === 'expired' ? '登录已过期' : '登录后继续记录'} <button onClick={() => window.desktop.login.show()}>登录</button></div>}
-      {updateState?.status === 'downloaded' && dismissedUpdateVersion !== (updateState.version || 'ready') && (
-        <div className="update-notice" role="status">
-          <span className="update-notice-dot" aria-hidden="true" />
-          <span className="update-notice-text">
-            {updateState.version ? `新版本 v${updateState.version} 已下载就绪` : '新版本已下载就绪'}
-          </span>
-          <button
-            type="button"
-            className="update-notice-action"
-            onClick={() => { void window.desktop.updates?.install?.(); }}
-          >
-            重启更新
-          </button>
-          <button
-            type="button"
-            className="update-notice-dismiss"
-            aria-label="稍后更新"
-            onClick={() => setDismissedUpdateVersion(updateState.version || 'ready')}
-          >
-            ×
-          </button>
-        </div>
-      )}
       <main className="compose-body">
         <textarea
           autoFocus
@@ -536,90 +665,187 @@ export function ComposeWindow() {
         />
       </main>
 
-      {tagQuery && tagSuggestions.length > 0 && (
-        <div className="tag-suggest-list" role="listbox" aria-label="标签补全">
-          {tagSuggestions.map((name, idx) => (
-            <button
-              key={name}
-              type="button"
-              role="option"
-              aria-selected={idx === suggestIndex}
-              className={`tag-suggest-item ${idx === suggestIndex ? 'active' : ''}`}
-              onMouseDown={(e) => { e.preventDefault(); applyTagSuggestion(name); }}
-            >
-              #{name}
-            </button>
-          ))}
+      {tagQuery && tagSuggestions.length > 0 && tagMenuPos && (
+        <div
+          className="tag-suggest-popover"
+          role="listbox"
+          aria-label="标签补全"
+          style={{
+            left: tagMenuPos.left,
+            ...(tagMenuPos.top !== undefined ? { top: tagMenuPos.top } : {}),
+            ...(tagMenuPos.bottom !== undefined ? { bottom: tagMenuPos.bottom } : {}),
+          }}
+        >
+          <div className="tag-suggest-list">
+            {tagSuggestions.map((name, idx) => (
+              <button
+                key={name}
+                type="button"
+                role="option"
+                aria-selected={idx === suggestIndex}
+                className={`tag-suggest-item ${idx === suggestIndex ? 'active' : ''}`}
+                onMouseEnter={() => setSuggestIndex(idx)}
+                onMouseDown={(e) => { e.preventDefault(); applyTagSuggestion(name); }}
+              >
+                <span className="tag-suggest-hash" aria-hidden="true">#</span>
+                <span className="tag-suggest-name">{name}</span>
+              </button>
+            ))}
+          </div>
+          <div className="tag-suggest-footer">↑↓ 选择 · ⏎ 确认</div>
         </div>
       )}
 
       {/* File preview area */}
       {uploadedFiles.length > 0 && (
         <div className="file-preview-area">
-          {uploadedFiles.map((file) => (
-            <div key={file.id} className="file-preview-item">
-              <button className="file-preview-remove" onClick={() => handleRemoveFile(file.id)} aria-label={`移除 ${file.name}`}>
-                <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M1 1l6 6M7 1l-6 6" /></svg>
-              </button>
-              {snapshot && (
-                <AttachmentPreview
-                  item={file}
-                  session={snapshot.session}
-                  onPreview={(fallbackUrl) => {
-                    if (window.desktop.compose.openImagePreview) {
-                      void window.desktop.compose.openImagePreview(snapshot.session, file.id, file.name).catch(() => {
-                        setPreviewImage(fallbackUrl);
-                      });
-                    } else {
-                      setPreviewImage(fallbackUrl);
-                    }
-                  }}
-                />
-              )}
-              <span className="file-preview-name" title={file.name}>{file.name}</span>
-              <div className={`upload-status upload-${file.status}`} role="status">
-                {file.status === 'uploaded' ? '已上传' : file.status === 'uploading' ? '上传中…' : file.status === 'queued' ? '等待上传' : '上传失败'}
+          {uploadedFiles.map((file) => {
+            const isImage = file.type === 'image';
+            return (
+              <div
+                key={file.id}
+                className={`file-preview-item ${isImage ? 'is-image' : 'is-file'} ${file.status === 'failed' ? 'is-failed' : ''}`}
+                title={file.error ? `${file.name} — ${file.error}` : file.name}
+              >
+                <div className="file-preview-thumb">
+                  {snapshot && (
+                    <AttachmentPreview
+                      item={file}
+                      session={snapshot.session}
+                      onPreview={(fallbackUrl) => {
+                        if (window.desktop.compose.openImagePreview) {
+                          void window.desktop.compose.openImagePreview(snapshot.session, file.id, file.name).catch(() => {
+                            setPreviewImage(fallbackUrl);
+                          });
+                        } else {
+                          setPreviewImage(fallbackUrl);
+                        }
+                      }}
+                    />
+                  )}
+                </div>
+
+                {isImage ? (
+                  <>
+                    <span className="file-preview-name sr-only">{file.name}</span>
+                    <div className={`image-status-overlay status-${file.status}`}>
+                      <span className={`upload-status upload-${file.status} ${file.status === 'uploaded' ? 'sr-only' : ''}`} role="status">
+                        {file.status === 'uploaded' ? '已上传' : file.status === 'uploading' ? '上传中…' : file.status === 'queued' ? '等待上传' : '上传失败'}
+                      </span>
+                      {file.status === 'failed' && (
+                        <button
+                          type="button"
+                          className="upload-retry"
+                          title={file.error}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (snapshot) void window.desktop.compose.retryUpload(snapshot.session, file.id).catch(error => showToastMsg('error', error.message));
+                          }}
+                        >
+                          重试
+                        </button>
+                      )}
+                      {file.error && <span className="upload-error sr-only">{file.error}</span>}
+                    </div>
+                  </>
+                ) : (
+                  <div className="file-preview-info">
+                    <span className="file-preview-name" title={file.name}>{file.name}</span>
+                    <div className="upload-meta-row">
+                      <span className={`upload-status upload-${file.status}`} role="status" title={file.error || undefined}>
+                        {file.status === 'uploaded' ? '已上传' : file.status === 'uploading' ? '上传中…' : file.status === 'queued' ? '等待上传' : '上传失败'}
+                      </span>
+                      {file.status === 'failed' && (
+                        <button
+                          type="button"
+                          className="upload-retry"
+                          title={file.error}
+                          onClick={() => {
+                            if (snapshot) void window.desktop.compose.retryUpload(snapshot.session, file.id).catch(error => showToastMsg('error', error.message));
+                          }}
+                        >
+                          重试
+                        </button>
+                      )}
+                      {file.error && <span className="upload-error" title={file.error}>{file.error}</span>}
+                    </div>
+                  </div>
+                )}
+
+                <button className="file-preview-remove" onClick={() => handleRemoveFile(file.id)} aria-label={`移除 ${file.name}`}>
+                  <svg width="8" height="8" viewBox="0 0 8 8" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M1 1l6 6M7 1l-6 6" /></svg>
+                </button>
               </div>
-              {file.status === 'failed' && <button className="upload-retry" title={file.error} onClick={() => {
-                if (snapshot) void window.desktop.compose.retryUpload(snapshot.session, file.id).catch(error => showToastMsg('error', error.message));
-              }}>重试</button>}
-              {file.error && <span className="upload-error" title={file.error}>{file.error}</span>}
-            </div>
+            );
+          })}
+        </div>
+      )}
+
+      {snapshot?.intent && (
+        <section className="submission-recovery" aria-label="原提交恢复">
+          <div className="submission-recovery-header">
+            <p className="submission-recovery-status" role="status">
+              {snapshot.intent.state === 'pending' ? '有一份发布结果待核对' : snapshot.intent.deleted ? '原提交已删除，当前输入仍保留' : '原提交已确认，当前输入仍保留'}
+            </p>
+            {snapshot.intent.state === 'pending' && (
+              <div className="submission-recovery-actions">
+                <button type="button" className="recovery-btn" disabled={submitting} onClick={() => { void recover(false); }}>核对发布结果</button>
+                <button type="button" className="recovery-btn primary" disabled={submitting} onClick={() => { void recover(true); }}>重试原提交</button>
+              </div>
+            )}
+          </div>
+          <details className="submission-recovery-details">
+            <summary>查看原提交内容</summary>
+            <p className="submission-recovery-content">{snapshot.intent.payload.content}</p>
+          </details>
+        </section>
+      )}
+
+      {/* Tag pills — between textarea and toolbar */}
+      {tags.length > 0 && (
+        <div className="tag-pills">
+          {tags.map((tag) => (
+            <span key={tag} className="tag-pill">
+              <span>#{tag}</span>
+              <button
+                type="button"
+                className="tag-pill-remove"
+                aria-label={`移除标签 ${tag}`}
+                onClick={() => handleRemoveTag(tag)}
+              >
+                ×
+              </button>
+            </span>
           ))}
         </div>
       )}
 
-      {snapshot?.intent && <section className="submission-recovery" aria-label="原提交恢复" style={{ padding: '8px 12px', fontSize: 13 }}>
-        <p role="status">{snapshot.intent.state === 'pending' ? '有一份发布结果待核对' : snapshot.intent.deleted ? '原提交已删除，当前输入仍保留' : '原提交已确认，当前输入仍保留'}</p>
-        <details><summary>查看原提交内容</summary><p style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{snapshot.intent.payload.content}</p></details>
-        {snapshot.intent.state === 'pending' && <div style={{ display: 'flex', gap: 8 }}>
-          <button style={{ minHeight: 44 }} disabled={submitting} onClick={() => { void recover(false); }}>核对发布结果</button>
-          <button style={{ minHeight: 44 }} disabled={submitting} onClick={() => { void recover(true); }}>重试原提交</button>
-        </div>}
-      </section>}
-      {/* Tag pills — between textarea and toolbar */}
-      {tags.length > 0 && (
-        <div className="tag-pills">
-          {tags.map((tag) => (<span key={tag} className="tag-pill">#{tag}</span>))}
-        </div>
-      )}
-
       <footer className="compose-toolbar">
-        <button className={`tool-btn visibility-btn ${visibility !== 'private' ? 'active' : ''}`} title={visibilityLabel(visibility)} onClick={handleVisibilityToggle}>
-          {visibility === 'private' && (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5 7V5a3 3 0 016 0v2" /></svg>)}
-          {visibility === 'public' && (<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c1.5 1.5 2.5 3.5 2.5 6s-1 4.5-2.5 6c-1.5-1.5-2.5-3.5-2.5-6s1-4.5 2.5-6z" /></svg>)}
+        <button className="tool-btn" title="添加标签 (#)" aria-label="添加标签" onClick={handleTagButtonClick}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 1.5L4 14.5M12 1.5l-1.5 13M1.5 5.5h13M1.5 10.5h13" /></svg>
         </button>
-        <button className="tool-btn" title="添加标签" onClick={handleTagButtonClick}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><path d="M5.5 1.5L4 14.5M12 1.5l-1.5 13M1.5 5.5h13M1.5 10.5h13" /></svg>
+        <button className="tool-btn" title="上传图片" aria-label="上传图片" onClick={handleImageClick} disabled={staging}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="12" height="10" rx="1.5" /><circle cx="5.5" cy="6.5" r="1.5" /><path d="M14 11l-3-3-2 2-2-2-5 5" /></svg>
         </button>
-        <button className="tool-btn" title="上传图片" onClick={handleImageClick} disabled={staging}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="12" height="10" rx="1.5" /><circle cx="5.5" cy="6.5" r="1.5" /><path d="M14 11l-3-3-2 2-2-2-5 5" /></svg>
+        <button className="tool-btn" title="上传附件" aria-label="上传附件" onClick={handleAttachClick} disabled={staging}>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"><path d="M14 8.5l-5.5 5.5a3.5 3.5 0 01-5-5l6-6a2.5 2.5 0 013.5 3.5l-5.5 5.5a1 1 0 01-1.5-1.5L11 5.5" /></svg>
         </button>
-        <button className="tool-btn" title="上传附件" onClick={handleAttachClick} disabled={staging}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"><path d="M14 8.5l-5.5 5.5a3.5 3.5 0 01-5-5l6-6a2.5 2.5 0 013.5 3.5l-5.5 5.5a1 1 0 01-1.5-1.5L11 5.5" /></svg>
-        </button>
-        {isUploading && <span className="uploading-indicator" role="progressbar" aria-label="附件上传进度" aria-valuemin={0} aria-valuemax={Math.max(1, uploadedFiles.length)} aria-valuenow={uploadedFiles.filter(item => item.status === 'uploaded').length}>{uploadedFiles.some(item => item.status === 'failed') ? '附件待重试' : `已上传 ${uploadedFiles.filter(item => item.status === 'uploaded').length}/${uploadedFiles.length || 1}`}</span>}
+        {isUploading && (
+          <span
+            className="uploading-indicator"
+            role="progressbar"
+            aria-label="附件上传进度"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(1, uploadedFiles.length)}
+            aria-valuenow={uploadedFiles.filter(item => item.status === 'uploaded').length}
+          >
+            {uploadedFiles.some(item => item.status === 'failed')
+              ? '附件待重试'
+              : `已上传 ${uploadedFiles.filter(item => item.status === 'uploaded').length}/${uploadedFiles.length || 1}`}
+          </span>
+        )}
         <div className="toolbar-spacer" />
+        {needsCaptionHint && <span className="toolbar-hint">补充文字后可发布</span>}
         {content.length > 0 && <span className="char-count">{content.length} 字</span>}
         {loggedIn ? (
           <button className="publish-btn" onClick={publish} disabled={publishDisabled} title={publishTitle}>
@@ -634,7 +860,7 @@ export function ComposeWindow() {
       <input ref={fileInputRef} type="file" multiple accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.txt,.zip,.rar,.md" style={{ display: 'none' }} onChange={handleFileInputChange} />
 
       {toast && (
-        <div className={`toast ${toast.kind}`}>
+        <div className={`toast ${toast.kind}`} role="status">
           <span>{toast.text}</span>
           {toast.action && (
             <button type="button" className="toast-action" onClick={toast.action.onClick}>{toast.action.label}</button>

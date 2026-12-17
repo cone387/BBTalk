@@ -207,12 +207,14 @@ it('hides on Escape but only closes the preview when one is open', async () => {
   expect(q('.image-preview-overlay')).toHaveLength(0);
 });
 
-it('tracks typing with a character count and tag pills', async () => {
+it('tracks typing with a character count and removable tag pills', async () => {
   await mount();
   const area = textarea();
   await type(area, 'hello #world foo');
   expect(text('.char-count')).toBe('16 字');
-  expect(text('.tag-pill')).toBe('#world');
+  expect(text('.tag-pill span')).toBe('#world');
+  await click(q('.tag-pill-remove')[0]);
+  expect(textarea().value).toBe('hello foo');
 });
 
 it('closes the image preview overlay on click', async () => {
@@ -234,13 +236,9 @@ it('retries a failed image preview', async () => {
   expect(q('.file-preview-img')).toHaveLength(1);
 });
 
-it('cycles visibility and persists the choice', async () => {
+it('hides the visibility toggle and keeps posts private by default', async () => {
   await mount();
-  const btn = q('.visibility-btn')[0];
-  expect(btn.classList.contains('active')).toBe(false);
-  await click(btn);
-  expect(desktop.compose.setVisibility).toHaveBeenCalledWith('public');
-  expect(btn.classList.contains('active')).toBe(true);
+  expect(q('.visibility-btn')).toHaveLength(0);
 });
 
 it('inserts a tag marker at the cursor', async () => {
@@ -249,7 +247,7 @@ it('inserts a tag marker at the cursor', async () => {
   await type(area, 'hello');
   area.selectionStart = 5;
   area.selectionEnd = 5;
-  await click(q('[title=添加标签]')[0]);
+  await click(q('[aria-label=添加标签]')[0]);
   await settle();
   expect(textarea().value).toBe('hello #');
 });
@@ -268,8 +266,7 @@ it('publishes parsed tags with cleaned content and clears local state', async ()
   expect(desktop.compose.clearDraft).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 });
   expect(desktop.compose.clearUploads).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 });
   expect(desktop.compose.forgetSubmission).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 }, 'k1');
-  expect(text('.toast.success span')).toBe('已发布');
-  expect(text('.toast.success .toast-action')).toBe('在 Web 查看');
+  expect(text('.web-btn.just-published span')).toBe('已发布 · 查看');
   expect(textarea().value).toBe('');
   expect(q('.char-count')).toHaveLength(0);
 });
@@ -448,32 +445,32 @@ it('shows an error toast when the draft cannot be saved', async () => {
   expect(text('.toast.error')).toBe('只读磁盘');
 });
 
-it('renders session notices for offline and signed-out states with actions', async () => {
+it('renders session notices for offline and signed-out states as titlebar pills', async () => {
   desktop.auth.getState.mockImplementation(() => Promise.resolve({ status: 'offline', email: 'a@example.com', displayName: 'a' } as AuthState));
   await mount();
-  expect(text('.session-notice')).toContain('当前离线，草稿已保留');
-  await click(q('.session-notice button')[0]);
+  expect(text('.titlebar-pill-warn')).toContain('离线重连');
+  await click(q('.titlebar-pill-warn')[0]);
   expect(desktop.auth.restore).toHaveBeenCalledTimes(1);
 
   desktop.auth.getState.mockImplementation(() => Promise.resolve({ status: 'signed-out' } as AuthState));
   state.snapshot = null;
   await remount();
-  expect(text('.session-notice')).toContain('登录后继续记录');
-  await click(q('.session-notice button')[0]);
+  expect(text('.titlebar-pill-warn')).toContain('未登录');
+  await click(q('.titlebar-pill-warn')[0]);
   expect(desktop.login.show).toHaveBeenCalledTimes(1);
 });
 
 it('shows the expired notice and refreshes the session on auth changes', async () => {
   desktop.auth.getState.mockImplementation(() => Promise.resolve({ status: 'expired' } as AuthState));
   await mount();
-  expect(text('.session-notice')).toContain('登录已过期');
+  expect(text('.titlebar-pill-warn')).toContain('登录已过期');
 
   desktop.auth.getState.mockImplementation(() => Promise.resolve({ status: 'authenticated', email: 'alice@example.com', displayName: 'Alice' } as AuthState));
   const calls = desktop.compose.submissionSnapshot.mock.calls.length;
   await act(() => state.authListeners.forEach(cb => cb({ status: 'authenticated', email: 'alice@example.com', displayName: 'Alice' } as AuthState)));
   await act(async () => {});
   expect(desktop.compose.submissionSnapshot.mock.calls.length).toBeGreaterThan(calls);
-  expect(q('.session-notice')).toHaveLength(0);
+  expect(q('.titlebar-pill-warn')).toHaveLength(0);
 });
 
 it('reloads uploads when they change for the active scope', async () => {

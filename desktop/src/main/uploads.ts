@@ -58,7 +58,10 @@ export async function retryUpload(session: SubmissionSession, id: string): Promi
     const response = await authenticatedFetch('/api/v1/attachments/files', { method: 'POST', body }, session.generation);
     const data = await response.json().catch(() => ({}));
     assertSession(session);
-    if (!response.ok) throw new Error(response.status === 413 ? '文件太大，请压缩后重试' : apiErrorMessage(data, data.file?.join?.('; ') || `上传失败 (${response.status})`));
+    if (!response.ok) {
+      console.error('[Upload] failed:', response.status, item.name, data);
+      throw new Error(response.status === 413 ? '文件太大，请压缩后重试' : apiErrorMessage(data, data.file?.join?.('; ') || `上传失败 (${response.status})`));
+    }
     const uid = String(data.uid || data.id || '');
     if (!uid) throw new Error('服务器未返回附件编号');
     update({ status: 'uploaded', uid, error: undefined });

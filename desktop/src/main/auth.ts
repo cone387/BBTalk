@@ -3,6 +3,7 @@ import { addAppLog } from './logger';
 ﻿import { EventEmitter } from 'node:events';
 import { store } from './store';
 import { readRefreshToken, saveRefreshToken, persistentCredentialsAvailable } from './credentials';
+import { desktopFetch } from './http';
 import type { AuthState } from '../shared/ipc-types';
 
 let sessionGeneration = 0;
@@ -22,12 +23,29 @@ export function normalizeServer(value: string): string {
   }
   return url.origin;
 }
+function resolveAvatarUrl(raw: unknown, apiUrl: string): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (/^(https?:|data:image\/)/i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith('/')) {
+    try {
+      return new URL(trimmed, apiUrl).toString();
+    } catch {
+      return '';
+    }
+  }
+  return '';
+}
+
 export function getApiUrl(): string { return store.get('auth.apiUrl') || 'https://bbtalk.space'; }
 export function getAuthState(): AuthState {
+  const avatar = store.get('auth.avatar') || '';
   return {
     status,
     email: store.get('auth.email') || '',
     displayName: store.get('auth.displayName') || '',
+    ...(avatar ? { avatar } : {}),
     apiUrl: getApiUrl(),
     persistent: persistentCredentialsAvailable(),
   };
@@ -51,7 +69,8 @@ export interface AcceptTokensInput {
   email?: string;
   display_name?: string;
   displayName?: string;
-  user?: { email?: string; display_name?: string };
+  avatar?: string;
+  user?: { email?: string; display_name?: string; avatar?: string };
 }
 
 export function acceptTokens(data: AcceptTokensInput, apiUrl: string, generation: number): void {
@@ -69,9 +88,13 @@ export function acceptTokens(data: AcceptTokensInput, apiUrl: string, generation
   const resolvedDisplayName = incomingDisplayName
     || (hasIdentityPayload ? '' : (sameUser ? (store.get('auth.displayName') || '') : ''))
     || resolvedEmail;
-  store.set('auth.apiUrl', normalizeServer(apiUrl));
+  const normalizedApi = normalizeServer(apiUrl);
+  const incomingAvatar = resolveAvatarUrl(data.user?.avatar ?? data.avatar, normalizedApi);
+  const resolvedAvatar = incomingAvatar || (sameUser ? (store.get('auth.avatar') || '') : '');
+  store.set('auth.apiUrl', normalizedApi);
   store.set('auth.email', resolvedEmail);
   store.set('auth.displayName', resolvedDisplayName);
+  store.set('auth.avatar', resolvedAvatar);
   store.set('auth.userId', info.sub);
   saveRefreshToken(data.refresh);
   accessToken = data.access;
@@ -89,7 +112,7 @@ export async function login(email: string, password: string, apiUrl?: string): P
   try {
     const url = normalizeServer(apiUrl || getApiUrl());
     const normalizedEmail = email.trim().toLowerCase();
-    const res = await fetch(`${url}/api/v1/bbtalk/auth/token`, {
+    const res = await desktopFetch(`${url}/api/v1/bbtalk/auth/token`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: normalizedEmail, password }), signal: AbortSignal.timeout(20_000),
     });
@@ -110,25 +133,70 @@ export async function refreshAccessToken(): Promise<boolean> {
   refreshPromise = pending;
   return pending;
 }
+async function resolveAuthenticatedAvatar(raw: unknown, apiUrl: string, token: string): Promise<string> {
+  const url = resolveAvatarUrl(raw, apiUrl);
+  if (!url) return '';
+  if (url.startsWith('data:image/')) return url;
+  // Same-origin attachment previews may be private and require Bearer auth.
+  if (url.startsWith(`${apiUrl}/api/`)) {
+    try {
+      const res = await desktopFetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(5_000),
+      });
+      if (res.ok) {
+        const mime = (res.headers.get('content-type') || 'image/png').split(';')[0].trim();
+        const bytes = Buffer.from(await res.arrayBuffer());
+        if (bytes.length > 0 && bytes.length <= 2 * 1024 * 1024) {
+          return `data:${mime};base64,${bytes.toString('base64')}`;
+        }
+      }
+    } catch {
+      // Fall back to direct URL if authenticated fetch fails.
+    }
+  }
+  return url;
+}
+
 async function hydrateIdentity(apiUrl: string, token: string, current: () => boolean): Promise<void> {
   try {
-    const res = await fetch(`${apiUrl}/api/v1/bbtalk/user/me`, {
+    const res = await desktopFetch(`${apiUrl}/api/v1/bbtalk/user/me`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok || !current()) return;
     const profile = await res.json().catch(() => null);
-    if (!profile || !current() || store.get('auth.email')) return;
+    if (!profile || !current()) return;
     const email = typeof profile.email === 'string' ? profile.email.trim() : '';
     const displayName = typeof profile.display_name === 'string' ? profile.display_name.trim() : '';
-    if (!email && !displayName) return;
-    if (email) store.set('auth.email', email);
+    const avatar = await resolveAuthenticatedAvatar(profile.avatar, apiUrl, token);
+    if (!current()) return;
+    let changed = false;
+    if (email && !store.get('auth.email')) {
+      store.set('auth.email', email);
+      changed = true;
+    }
     const resolvedDisplayName = displayName || store.get('auth.displayName') || email;
-    if (resolvedDisplayName) store.set('auth.displayName', resolvedDisplayName);
-    notify('authenticated');
+    if (resolvedDisplayName && resolvedDisplayName !== store.get('auth.displayName')) {
+      store.set('auth.displayName', resolvedDisplayName);
+      changed = true;
+    }
+    if (avatar !== (store.get('auth.avatar') || '')) {
+      store.set('auth.avatar', avatar);
+      changed = true;
+    }
+    if (changed) notify('authenticated');
   } catch {
     // Best-effort hydration: never fail token refresh or clear auth state.
   }
+}
+
+export async function refreshProfile(): Promise<void> {
+  if (!accessToken || status !== 'authenticated') return;
+  const generation = sessionGeneration;
+  const apiUrl = getApiUrl();
+  const current = () => generation === sessionGeneration && apiUrl === getApiUrl();
+  await hydrateIdentity(apiUrl, accessToken, current);
 }
 
 async function doRefresh(): Promise<boolean> {
@@ -139,7 +207,7 @@ async function doRefresh(): Promise<boolean> {
   const current = () => generation === sessionGeneration && apiUrl === getApiUrl();
   if (!accessToken) notify('restoring');
   try {
-    const res = await fetch(`${apiUrl}/api/v1/bbtalk/auth/token/refresh`, {
+    const res = await desktopFetch(`${apiUrl}/api/v1/bbtalk/auth/token/refresh`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ refresh: token }), signal: AbortSignal.timeout(20_000),
     });
@@ -176,6 +244,7 @@ function clearLocalSession(nextStatus: AuthState['status'] = 'signed-out'): void
   saveRefreshToken();
   store.set('auth.email', '');
   store.set('auth.displayName', '');
+  store.set('auth.avatar', '');
   notify(nextStatus);
 }
 
@@ -185,7 +254,7 @@ export function logout(): void {
   const apiUrl = getApiUrl();
   if (refresh && token) {
     void Promise.resolve(
-      fetch(`${apiUrl}/api/v1/bbtalk/auth/token/revoke`, {
+      desktopFetch(`${apiUrl}/api/v1/bbtalk/auth/token/revoke`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -214,7 +283,7 @@ export async function authenticatedFetch(path: string, init: RequestInit = {}, e
   if (!token) throw new Error(status === 'offline' ? '当前离线，请联网后重试' : '登录已失效，请重新登录');
   const send = async () => {
     try {
-      const response = await fetch(`${server}${path}`, {
+      const response = await desktopFetch(`${server}${path}`, {
         ...init, headers: { ...Object.fromEntries(new Headers(init.headers)), Authorization: `Bearer ${token}` },
         signal: init.signal || AbortSignal.timeout(60_000),
       });

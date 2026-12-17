@@ -2,19 +2,17 @@
  * 全局快捷键（支持配置、重新注册与冲突检测）。
  */
 import { globalShortcut } from 'electron';
-import { getBallWindow } from './windows/ballWindow';
 import { showComposeWindow, isComposeVisible, hideComposeWindow } from './windows/composeWindow';
 import { addAppLog } from './logger';
 import type { HotkeyConfig, HotkeyStatus } from '../shared/ipc-types';
 
 export const DEFAULT_HOTKEYS: HotkeyConfig = {
   toggleCompose: 'Alt+B',
-  toggleBall: 'CommandOrControl+Shift+B',
   newBBTalk: 'CommandOrControl+Shift+N',
 };
 
 let currentConfig: HotkeyConfig = { ...DEFAULT_HOTKEYS };
-let currentStatus: HotkeyStatus = { toggleCompose: true, toggleBall: true, newBBTalk: true };
+let currentStatus: HotkeyStatus = { toggleCompose: true, newBBTalk: true };
 
 function tryRegister(accelerator: string, label: string, handler: () => void): boolean {
   const key = accelerator.trim();
@@ -34,16 +32,8 @@ function tryRegister(accelerator: string, label: string, handler: () => void): b
 export function registerHotkeys(config?: Partial<HotkeyConfig>): HotkeyStatus {
   currentConfig = {
     toggleCompose: config?.toggleCompose?.trim() || DEFAULT_HOTKEYS.toggleCompose,
-    toggleBall: config?.toggleBall?.trim() || DEFAULT_HOTKEYS.toggleBall,
     newBBTalk: config?.newBBTalk?.trim() || DEFAULT_HOTKEYS.newBBTalk,
   };
-
-  const toggleBall = tryRegister(currentConfig.toggleBall, '切换悬浮球', () => {
-    const win = getBallWindow();
-    if (!win) return;
-    if (win.isVisible()) win.hide();
-    else win.show();
-  });
 
   const newBBTalk = tryRegister(currentConfig.newBBTalk, '新建碎碎念', () => {
     showComposeWindow();
@@ -57,7 +47,7 @@ export function registerHotkeys(config?: Partial<HotkeyConfig>): HotkeyStatus {
     }
   });
 
-  currentStatus = { toggleCompose, toggleBall, newBBTalk };
+  currentStatus = { toggleCompose, newBBTalk };
   return currentStatus;
 }
 

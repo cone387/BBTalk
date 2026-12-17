@@ -5,10 +5,6 @@ vi.mock('../compose/ComposeWindow', async () => {
   const React = await import('react');
   return { ComposeWindow: () => React.createElement('div', null, 'compose-entry-marker') };
 });
-vi.mock('../ball/Ball', async () => {
-  const React = await import('react');
-  return { Ball: () => React.createElement('div', null, 'ball-entry-marker') };
-});
 vi.mock('../login/LoginWindow', async () => {
   const React = await import('react');
   return { LoginWindow: () => React.createElement('div', null, 'login-entry-marker') };
@@ -31,7 +27,6 @@ async function mountRoot() {
 
 it.each([
   ['../compose/main', 'compose-entry-marker'],
-  ['../ball/main', 'ball-entry-marker'],
   ['../login/main', 'login-entry-marker'],
   ['../settings/main', 'settings-entry-marker'],
 ] as const)('%s renders its window into #root', async (entry, marker) => {
@@ -41,9 +36,6 @@ it.each([
   expect(root.textContent).toContain(marker);
 });
 
-it.each([
-  ['../compose/main'],
-  ['../ball/main'],
-] as const)('%s fails fast when #root is missing', async (entry) => {
-  await expect(import(entry)).rejects.toThrow('#root not found');
+it('../compose/main fails fast when #root is missing', async () => {
+  await expect(import('../compose/main')).rejects.toThrow('#root not found');
 });

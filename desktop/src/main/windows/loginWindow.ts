@@ -3,7 +3,6 @@
  */
 import { BrowserWindow } from 'electron';
 import { initialWindowBounds, trackWindowPosition } from './windowPlacement';
-import { suspendBallForWindow } from './ballWindow';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { appIconPath } from '../icons';
@@ -14,7 +13,7 @@ let loginWindow: BrowserWindow | null = null;
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const LOGIN_WIDTH = 400;
-const LOGIN_HEIGHT = 540;
+const LOGIN_HEIGHT = 480;
 
 export function showLoginWindow(): void {
   if (loginWindow && !loginWindow.isDestroyed()) {
@@ -24,9 +23,8 @@ export function showLoginWindow(): void {
 
   const { x, y, width, height } = initialWindowBounds('login', LOGIN_WIDTH, LOGIN_HEIGHT, {
     minWidth: 360,
-    minHeight: 460,
+    minHeight: 420,
   });
-
 
   loginWindow = new BrowserWindow({
     x,
@@ -34,7 +32,7 @@ export function showLoginWindow(): void {
     width,
     height,
     minWidth: 360,
-    minHeight: 460,
+    minHeight: 420,
     frame: false,
     transparent: true,
     resizable: true,
@@ -53,7 +51,6 @@ export function showLoginWindow(): void {
   });
 
   trackWindowPosition(loginWindow, 'login');
-  suspendBallForWindow(loginWindow);
   loginWindow.once('ready-to-show', () => {
     loginWindow?.show();
     loginWindow?.focus();

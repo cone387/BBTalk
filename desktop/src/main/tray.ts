@@ -4,7 +4,6 @@
 import { Tray, Menu, nativeImage, app, shell } from 'electron';
 import { showComposeWindow, hideComposeWindow, isComposeVisible } from './windows/composeWindow';
 import { showSettingsWindow } from './windows/settingsWindow';
-import { isBallUserVisible, setBallUserVisible } from './windows/ballWindow';
 import { store } from './store';
 import { appIconPath } from './icons';
 import { getUpdateState, installUpdate, onUpdateStateChange } from './updater';
@@ -13,7 +12,6 @@ let tray: Tray | null = null;
 let offUpdateListener: (() => void) | null = null;
 
 function buildMenu() {
-  const ballVisible = isBallUserVisible();
   const updateState = getUpdateState();
   const items: Electron.MenuItemConstructorOptions[] = [];
 
@@ -30,19 +28,16 @@ function buildMenu() {
   items.push(
     { label: '新建碎碎念', click: () => showComposeWindow() },
     {
-      label: ballVisible ? '隐藏悬浮球' : '显示悬浮球',
-      click: () => {
-        const next = !isBallUserVisible();
-        setBallUserVisible(next);
-        store.set('ball.visible', next);
-        refreshTrayMenu();
-      },
-    },
-    {
       label: '打开 Web 端',
       click: () => {
-        const url = store.get('auth.apiUrl') || store.get('general.webUrl') || 'https://bbtalk.space';
-        void shell.openExternal(url);
+        const base = store.get('auth.apiUrl') || store.get('general.webUrl') || 'https://bbtalk.space';
+        try {
+          const target = new URL(base);
+          target.searchParams.set('lock', '1');
+          void shell.openExternal(target.toString());
+        } catch {
+          void shell.openExternal(base);
+        }
       },
     },
     { type: 'separator' },

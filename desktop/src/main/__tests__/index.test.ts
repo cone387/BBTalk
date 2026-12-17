@@ -14,11 +14,12 @@ const state = vi.hoisted(() => ({
   mkdir: vi.fn(),
   windows: [] as unknown[],
   powerHandlers: new Map<string, Array<() => void>>(),
-  createBall: vi.fn(), registerBall: vi.fn(), registerCompose: vi.fn(), registerAuth: vi.fn(),
-  registerUpdater: vi.fn(), registerWatchers: vi.fn(), registerHotkeys: vi.fn(), unregisterHotkeys: vi.fn(),
+  registerCompose: vi.fn(), registerAuth: vi.fn(),
+  registerUpdater: vi.fn(), registerHotkeys: vi.fn(), unregisterHotkeys: vi.fn(),
   createTray: vi.fn(), tryRestore: vi.fn(() => Promise.resolve(true)), cancelBrowser: vi.fn(),
-  setupCsp: vi.fn(), compose: null as any, hideCompose: vi.fn(),
+  setupCsp: vi.fn(), compose: null as any, showCompose: vi.fn(), hideCompose: vi.fn(),
   startReminderPoller: vi.fn(), stopReminderPoller: vi.fn(), pollRemindersNow: vi.fn(),
+  storeHotkeys: { toggleCompose: 'Alt+B', newBBTalk: 'CommandOrControl+Shift+N' },
 }));
 
 vi.mock('electron', () => ({
@@ -38,17 +39,20 @@ vi.mock('electron', () => ({
   powerMonitor: { on: (event: string, handler: () => void) => { state.powerHandlers.set(event, [...(state.powerHandlers.get(event) || []), handler]); } },
 }));
 vi.mock('node:fs', () => ({ mkdirSync: state.mkdir }));
-vi.mock('../windows/ballWindow', () => ({ createBallWindow: state.createBall }));
-vi.mock('../ipc/ballIpc', () => ({ registerBallIpc: state.registerBall, registerDisplayWatchers: state.registerWatchers }));
 vi.mock('../ipc/composeIpc', () => ({ registerComposeIpc: state.registerCompose }));
 vi.mock('../ipc/authIpc', () => ({ registerAuthIpc: state.registerAuth }));
 vi.mock('../auth', () => ({ tryRestoreSession: state.tryRestore }));
 vi.mock('../tray', () => ({ createTray: state.createTray }));
 vi.mock('../hotkey', () => ({ registerHotkeys: state.registerHotkeys, unregisterHotkeys: state.unregisterHotkeys }));
-vi.mock('../windows/composeWindow', () => ({ getComposeWindow: () => state.compose, hideComposeWindow: state.hideCompose }));
+vi.mock('../windows/composeWindow', () => ({
+  getComposeWindow: () => state.compose,
+  showComposeWindow: state.showCompose,
+  hideComposeWindow: state.hideCompose,
+}));
 vi.mock('../browserAuth', () => ({ cancelBrowserLogin: state.cancelBrowser }));
 vi.mock('../security', () => ({ setupCsp: state.setupCsp }));
 vi.mock('../updater', () => ({ registerUpdater: state.registerUpdater }));
+vi.mock('../store', () => ({ store: { get: (key: string) => (key === 'hotkey' ? state.storeHotkeys : undefined) } }));
 vi.mock('../reminders', () => ({
   startReminderPoller: state.startReminderPoller,
   stopReminderPoller: state.stopReminderPoller,
@@ -79,7 +83,7 @@ it('keeps the installed app profile before startup so renaming preserves session
   expect(state.mkdir).toHaveBeenCalledWith(join('/existing-app-data', 'chewybbtalk-desktop'), { recursive: true });
   expect(state.setPath).toHaveBeenCalledWith('userData', join('/existing-app-data', 'chewybbtalk-desktop'));
   expect(state.setName).toHaveBeenCalledWith('BBTalk');
-  expect(state.createBall).not.toHaveBeenCalled();
+  expect(state.showCompose).not.toHaveBeenCalled();
 });
 
 it('preserves the isolated development profile', async () => {
@@ -93,7 +97,7 @@ it('quits immediately when another instance owns the single-instance lock', asyn
   state.lock = false;
   await boot();
   expect(state.quit).toHaveBeenCalledTimes(1);
-  expect(state.createBall).not.toHaveBeenCalled();
+  expect(state.showCompose).not.toHaveBeenCalled();
 });
 
 it('wires up every subsystem once the app is ready', async () => {
@@ -104,14 +108,12 @@ it('wires up every subsystem once the app is ready', async () => {
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
   expect(state.setAppUserModelId).toHaveBeenCalledWith('com.chewybbtalk.desktop');
   expect(state.setupCsp).toHaveBeenCalledTimes(1);
-  expect(state.registerBall).toHaveBeenCalledTimes(1);
   expect(state.registerCompose).toHaveBeenCalledTimes(1);
   expect(state.registerAuth).toHaveBeenCalledTimes(1);
   expect(state.registerUpdater).toHaveBeenCalledTimes(1);
-  expect(state.registerWatchers).toHaveBeenCalledTimes(1);
-  expect(state.registerHotkeys).toHaveBeenCalledTimes(1);
+  expect(state.registerHotkeys).toHaveBeenCalledWith(state.storeHotkeys);
   expect(state.createTray).toHaveBeenCalledTimes(1);
-  expect(state.createBall).toHaveBeenCalledTimes(1);
+  expect(state.showCompose).toHaveBeenCalledTimes(1);
   expect(state.tryRestore).toHaveBeenCalledTimes(1);
   expect(console.log).toHaveBeenCalledWith('[Auth] session restore:', 'success');
 });
@@ -134,17 +136,17 @@ it('re-arms session restore after the system wakes up', async () => {
   expect(state.tryRestore).toHaveBeenCalledTimes(2);
 });
 
-it('recreates the overlay on activate only when no windows remain', async () => {
+it('reopens compose on activate only when no windows remain', async () => {
   await boot();
   state.ready.resolve(undefined);
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-  expect(state.createBall).toHaveBeenCalledTimes(1);
+  expect(state.showCompose).toHaveBeenCalledTimes(1);
   state.windows = [{ id: 1 }];
   emit('activate');
-  expect(state.createBall).toHaveBeenCalledTimes(1);
+  expect(state.showCompose).toHaveBeenCalledTimes(1);
   state.windows = [];
   emit('activate');
-  expect(state.createBall).toHaveBeenCalledTimes(2);
+  expect(state.showCompose).toHaveBeenCalledTimes(2);
 });
 
 it('flushes the compose editor before quitting', async () => {

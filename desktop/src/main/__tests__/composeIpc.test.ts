@@ -55,8 +55,8 @@ it('updates persisted pin state and the visible native window together', () => {
   call('compose:set-pinned', true); expect(state.data['compose.pinned']).toBe(true); expect(state.pin).toHaveBeenLastCalledWith(true);
   call('compose:set-pinned', false); expect(state.pin).toHaveBeenLastCalledWith(false);
 });
-it('toggles the existing compose window and forwards placement and resize data', () => {
-  call('compose:toggle', 20, 30); expect(state.show).toHaveBeenCalledWith(20, 30);
+it('toggles the existing compose window and forwards resize data', () => {
+  call('compose:toggle'); expect(state.show).toHaveBeenCalledTimes(1);
   state.composeVisible = true; call('compose:toggle'); expect(state.hide).toHaveBeenCalledTimes(1);
   call('compose:resize', 300, 400); expect(state.resize).toHaveBeenCalledWith(300, 400);
 });
@@ -65,14 +65,14 @@ it('returns no file selections on cancellation and all selections on confirmatio
   expect(await call('compose:open-file-dialog')).toEqual([]);
   expect(await call('compose:open-file-dialog')).toEqual(['a.jpg', 'b.jpg']);
 });
-it('uses private visibility and the default server before preferences are configured', () => {
+it('always enforces private visibility and uses the default server before preferences are configured', () => {
   expect(call('compose:get-visibility')).toBe('private');
   expect(call('compose:get-api-url')).toBe('https://bbtalk.space');
-  call('compose:set-visibility', 'public'); expect(call('compose:get-visibility')).toBe('public');
+  call('compose:set-visibility', 'public'); expect(call('compose:get-visibility')).toBe('private');
 });
 it('opens and closes the compose, login and settings windows on demand', async () => {
-  call('compose:show', 12, 34);
-  expect(state.show).toHaveBeenCalledWith(12, 34);
+  call('compose:show');
+  expect(state.show).toHaveBeenCalledTimes(1);
   call('compose:hide');
   expect(state.hide).toHaveBeenCalledTimes(1);
   const loginWindow = await import('../windows/loginWindow');

@@ -1,5 +1,5 @@
 /**
- * 独立大图预览窗口组件：支持滚轮缩放、1:1 / 适应窗口、90°旋转、拖拽平移、Esc 关闭。
+ * 独立大图预览窗口组件：支持滚轮缩放、1:1 / 适应窗口、90°旋转 (R)、拖拽平移、多图切换 (←/→)、最大化与 Esc 关闭。
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ImagePreviewPayload } from '../../shared/ipc-types';
@@ -14,6 +14,9 @@ export function PreviewWindow() {
   const [rotation, setRotation] = useState(0);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
+  const [totalCount, setTotalCount] = useState(1);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [maximized, setMaximized] = useState(false);
 
   const objectUrlRef = useRef('');
   const dragStartRef = useRef({ x: 0, y: 0, ox: 0, oy: 0 });
@@ -25,6 +28,8 @@ export function PreviewWindow() {
     objectUrlRef.current = nextUrl;
     setUrl(nextUrl);
     setTitle(payload.title || '图片预览');
+    setTotalCount(payload.items?.length ?? 1);
+    setCurrentIndex(payload.index ?? 0);
     setScale(1);
     setRotation(0);
     setOffset({ x: 0, y: 0 });
@@ -49,6 +54,18 @@ export function PreviewWindow() {
     setOffset({ x: 0, y: 0 });
   }, []);
 
+  const navigateBy = useCallback((delta: number) => {
+    if (totalCount <= 1) return;
+    const nextIndex = (currentIndex + delta + totalCount) % totalCount;
+    void window.desktop.preview.selectImage?.(nextIndex);
+  }, [currentIndex, totalCount]);
+
+  const handleToggleMaximize = useCallback(() => {
+    void window.desktop.preview.toggleMaximize?.().then(isMax => {
+      if (typeof isMax === 'boolean') setMaximized(isMax);
+    });
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -63,11 +80,22 @@ export function PreviewWindow() {
       } else if (e.key === '0') {
         e.preventDefault();
         resetView();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        setRotation(r => (r + 90) % 360);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        navigateBy(-1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        navigateBy(1);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [zoomBy, resetView]);
+  }, [zoomBy, resetView, navigateBy]);
+
+  const canPan = scale > 1 || rotation % 180 !== 0;
 
   const handleWheel = (e: React.WheelEvent) => {
     e.preventDefault();
@@ -76,7 +104,7 @@ export function PreviewWindow() {
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (e.button !== 0 || scale <= 1) return;
+    if (e.button !== 0 || !canPan) return;
     e.preventDefault();
     setDragging(true);
     dragStartRef.current = { x: e.clientX, y: e.clientY, ox: offset.x, oy: offset.y };
@@ -96,10 +124,37 @@ export function PreviewWindow() {
 
   return (
     <div className="preview-root">
-      <header className="preview-titlebar">
+      <header className="preview-titlebar" onDoubleClick={handleToggleMaximize}>
         <span className="preview-title" title={title}>{title}</span>
+        {totalCount > 1 && (
+          <span className="preview-counter">{currentIndex + 1} / {totalCount}</span>
+        )}
         <div className="preview-spacer" />
-        <button className="preview-close-btn" onClick={() => { void window.desktop.preview.close(); }} aria-label="关闭">
+        <button
+          type="button"
+          className="preview-win-btn"
+          onClick={handleToggleMaximize}
+          aria-label={maximized ? '还原窗口' : '最大化窗口'}
+          title={maximized ? '还原' : '最大化'}
+        >
+          {maximized ? (
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <rect x="2" y="4" width="6.5" height="6.5" rx="1" />
+              <path d="M4 4V2.5a1 1 0 011-1h4.5a1 1 0 011 1V7a1 1 0 01-1 1H8.5" />
+            </svg>
+          ) : (
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.3">
+              <rect x="2" y="2" width="8" height="8" rx="1" />
+            </svg>
+          )}
+        </button>
+        <button
+          type="button"
+          className="preview-close-btn"
+          onClick={() => { void window.desktop.preview.close(); }}
+          aria-label="关闭"
+          title="关闭 (Esc)"
+        >
           <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
             <path d="M2 2l8 8M10 2l-8 8" />
           </svg>
@@ -107,7 +162,7 @@ export function PreviewWindow() {
       </header>
 
       <main
-        className={`preview-stage ${scale > 1 ? 'can-pan' : ''} ${dragging ? 'panning' : ''}`}
+        className={`preview-stage ${canPan ? 'can-pan' : ''} ${dragging ? 'panning' : ''}`}
         onWheel={handleWheel}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -118,6 +173,33 @@ export function PreviewWindow() {
           else resetView();
         }}
       >
+        {totalCount > 1 && (
+          <>
+            <button
+              type="button"
+              className="preview-nav-btn preview-nav-prev"
+              aria-label="上一张"
+              title="上一张 (←)"
+              onClick={(e) => { e.stopPropagation(); navigateBy(-1); }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="preview-nav-btn preview-nav-next"
+              aria-label="下一张"
+              title="下一张 (→)"
+              onClick={(e) => { e.stopPropagation(); navigateBy(1); }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          </>
+        )}
+
         {url ? (
           <img
             src={url}
@@ -132,12 +214,31 @@ export function PreviewWindow() {
       </main>
 
       <footer className="preview-toolbar">
-        <button type="button" className="preview-tool-btn" onClick={() => zoomBy(-0.25)} title="缩小 (-)">－</button>
+        <button type="button" className="preview-tool-btn icon-only" onClick={() => zoomBy(-0.25)} title="缩小 (-)" aria-label="缩小">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M5 12h14" />
+          </svg>
+        </button>
         <span className="preview-zoom-label">{Math.round(scale * 100)}%</span>
-        <button type="button" className="preview-tool-btn" onClick={() => zoomBy(0.25)} title="放大 (+)">＋</button>
+        <button type="button" className="preview-tool-btn icon-only" onClick={() => zoomBy(0.25)} title="放大 (+)" aria-label="放大">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </button>
         <div className="preview-tool-divider" />
-        <button type="button" className="preview-tool-btn" onClick={resetView} title="重置视图 (0)">适应窗口</button>
-        <button type="button" className="preview-tool-btn" onClick={() => setRotation(r => (r + 90) % 360)} title="旋转 90°">旋转</button>
+        <button type="button" className="preview-tool-btn" onClick={resetView} title="重置视图 (0)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 3H5a2 2 0 00-2 2v3m18 0V5a2 2 0 00-2-2h-3m0 18h3a2 2 0 002-2v-3M3 16v3a2 2 0 002 2h3" />
+          </svg>
+          <span>适应窗口</span>
+        </button>
+        <button type="button" className="preview-tool-btn" onClick={() => setRotation(r => (r + 90) % 360)} title="顺时针旋转 90° (R)">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 2v6h-6" />
+            <path d="M21 13a9 9 0 11-3-7.7L21 8" />
+          </svg>
+          <span>旋转</span>
+        </button>
       </footer>
     </div>
   );

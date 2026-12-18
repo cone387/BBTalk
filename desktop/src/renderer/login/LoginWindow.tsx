@@ -6,6 +6,7 @@ const DEFAULT_SERVER = 'https://bbtalk.space';
 
 export function LoginWindow() {
   const [apiUrl, setApiUrl] = useState(DEFAULT_SERVER);
+  const [showServerConfig, setShowServerConfig] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -46,6 +47,9 @@ export function LoginWindow() {
       if (!active || value === savedServer) return;
       savedServer = value;
       setApiUrl(value);
+      if (value.trim() && value.trim() !== DEFAULT_SERVER) {
+        setShowServerConfig(true);
+      }
     };
     const unsubscribe = window.desktop.auth.onStateChanged(state => updateServer(state.apiUrl));
     void window.desktop.compose.getApiUrl().then(value => {
@@ -84,30 +88,32 @@ export function LoginWindow() {
           <div className="login-brand-sub">连接你的 BBTalk 空间</div>
         </div>
 
-        <div className="login-field-group">
-          <div className="login-label-row">
-            <label className="login-label" htmlFor="server">服务器地址</label>
-            {apiUrl.trim() !== DEFAULT_SERVER && !pending && (
-              <button type="button" className="login-reset-link" onClick={() => setApiUrl(DEFAULT_SERVER)}>
-                恢复默认
-              </button>
-            )}
+        {showServerConfig && (
+          <div className="login-field-group">
+            <div className="login-label-row">
+              <label className="login-label" htmlFor="server">服务器地址</label>
+              {apiUrl.trim() !== DEFAULT_SERVER && !pending && (
+                <button type="button" className="login-reset-link" onClick={() => setApiUrl(DEFAULT_SERVER)}>
+                  恢复默认
+                </button>
+              )}
+            </div>
+            <input
+              id="server"
+              className="login-field"
+              value={apiUrl}
+              disabled={!!pending}
+              onChange={e => setApiUrl(e.target.value)}
+              placeholder="https://your-server.com"
+              spellCheck={false}
+            />
           </div>
-          <input
-            id="server"
-            className="login-field"
-            value={apiUrl}
-            disabled={!!pending}
-            onChange={e => setApiUrl(e.target.value)}
-            placeholder="https://your-server.com"
-            spellCheck={false}
-          />
-        </div>
+        )}
 
         <button className="login-submit" disabled={!!pending || success} onClick={() => signIn('browser')}>
           {pending === 'browser' ? '等待浏览器授权…' : '通过浏览器登录'}
         </button>
-        <p className="login-help">使用网页账号授权，登录后自动返回。</p>
+        <p className="login-help">使用网页账号登录或注册，授权后自动返回。</p>
 
         {pending === 'browser' && (
           <button type="button" className="login-secondary" onClick={() => window.desktop.auth.cancelBrowserLogin()}>
@@ -123,6 +129,15 @@ export function LoginWindow() {
             onClick={() => setPasswordMode(value => !value)}
           >
             {passwordMode ? '收起密码登录' : '使用邮箱密码登录'}
+          </button>
+          <span className="login-divider-dot" aria-hidden="true">·</span>
+          <button
+            type="button"
+            className="login-secondary login-server-toggle"
+            disabled={!!pending}
+            onClick={() => setShowServerConfig(value => !value)}
+          >
+            {showServerConfig ? '收起服务器' : '自托管服务器'}
           </button>
         </div>
 

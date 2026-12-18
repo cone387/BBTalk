@@ -2,6 +2,7 @@
  * Compose 相关 IPC：打开/关闭窗口、发布 BBTalk、草稿读写、设置与预览。
  */
 import { ipcMain, dialog, app, BrowserWindow, Notification, shell } from 'electron';
+import { writeFileSync } from 'node:fs';
 import { showComposeWindow, hideComposeWindow, isComposeVisible, resizeComposeWindow, getComposeWindow } from '../windows/composeWindow';
 import { showLoginWindow, hideLoginWindow } from '../windows/loginWindow';
 import { showSettingsWindow, hideSettingsWindow } from '../windows/settingsWindow';
@@ -13,7 +14,7 @@ import { listUploads, stageUpload, retryUpload, removeUpload, clearUploads, prev
 import { normalizeServer, getApiUrl, logout, getAuthState, authEvents, authenticatedFetch, getSubmissionSession } from '../auth';
 import { cancelBrowserLogin } from '../browserAuth';
 import { DEFAULT_HOTKEYS, getHotkeyStatus, reregisterHotkeys } from '../hotkey';
-import { addAppLog, clearAppLogs, getAppLogs } from '../logger';
+import { addAppLog, clearAppLogs, formatDiagnosticsReport, getAppLogs } from '../logger';
 import { getReminderSettings, pollRemindersNow, saveReminderSettings } from '../reminders';
 
 function normalizeTheme(value: unknown): ThemePreference {
@@ -26,6 +27,7 @@ function readPreferences(): DesktopPreferences {
   const hotkey = store.get('hotkey') || DEFAULT_HOTKEYS;
   return {
     autoStart: Boolean(general.autoStart),
+    autoStartManagedByStore: Boolean(process.windowsStore),
     theme: normalizeTheme(general.theme),
     submitShortcut: general.submitShortcut === 'mod+enter' ? 'mod+enter' : 'enter',
     autoHideAfterPublish: Boolean(general.autoHideAfterPublish),
@@ -47,8 +49,23 @@ function broadcastPreferences(prefs: DesktopPreferences) {
   } catch { /* ignore in partial mocks */ }
 }
 
+export function isAllowedExternalUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 export function registerComposeIpc() {
-  ipcMain.handle('shell:open-external', (_, url: string) => shell.openExternal(url));
+  ipcMain.handle('shell:open-external', (_, url: string) => {
+    if (typeof url !== 'string' || !isAllowedExternalUrl(url)) {
+      addAppLog('warn', `已拦截非法外部链接：${String(url ?? '').slice(0, 120)}`);
+      throw new Error('仅支持打开 http/https 链接');
+    }
+    return shell.openExternal(url);
+  });
   ipcMain.handle('app:quit', () => {
     (app as any)._isQuitting = true;
     app.quit();
@@ -58,7 +75,7 @@ export function registerComposeIpc() {
   ipcMain.handle('settings:get-preferences', () => readPreferences());
   ipcMain.handle('settings:update-preferences', (_, patch: Partial<Omit<DesktopPreferences, 'hotkeyStatus'>>) => {
     const general = { ...(store.get('general') || { autoStart: false, notifyOnPublish: true, webUrl: getApiUrl() }) };
-    if (typeof patch.autoStart === 'boolean') {
+    if (typeof patch.autoStart === 'boolean' && !process.windowsStore) {
       general.autoStart = patch.autoStart;
       try {
         if (typeof app.setLoginItemSettings === 'function') {
@@ -106,6 +123,27 @@ export function registerComposeIpc() {
   ipcMain.handle('logs:list', () => getAppLogs());
   ipcMain.handle('logs:add', (_, level: LogEntry['level'], message: string) => addAppLog(level, message));
   ipcMain.handle('logs:clear', () => clearAppLogs());
+  ipcMain.handle('logs:export', async () => {
+    try {
+      const stamp = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const result = await dialog.showSaveDialog({
+        title: '导出诊断日志',
+        defaultPath: `bbtalk-diagnostics-${stamp}.txt`,
+        filters: [{ name: 'Text Files', extensions: ['txt', 'log'] }],
+      });
+      if (result.canceled || !result.filePath) {
+        return { ok: false, canceled: true };
+      }
+      const version = typeof app.getVersion === 'function' ? app.getVersion() : 'unknown';
+      writeFileSync(result.filePath, formatDiagnosticsReport(version), 'utf8');
+      addAppLog('info', `已导出诊断日志：${result.filePath}`);
+      return { ok: true, path: result.filePath };
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      addAppLog('error', `导出诊断日志失败：${msg}`);
+      return { ok: false, error: msg };
+    }
+  });
   ipcMain.handle('reminders:get-settings', () => getReminderSettings());
   ipcMain.handle('reminders:save-settings', (_, input: ReminderSettingsInput) => saveReminderSettings(input));
 

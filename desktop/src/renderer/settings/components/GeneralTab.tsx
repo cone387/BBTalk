@@ -124,10 +124,15 @@ export function GeneralTab({
           <label className="settings-row settings-row-interactive">
             <div className="settings-row-info">
               <span className="settings-row-title">开机自动启动</span>
-              <span className="settings-row-desc">登录系统后自动在后台运行并常驻托盘</span>
+              <span className="settings-row-desc">
+                {prefs.autoStartManagedByStore
+                  ? '商店版请在 Windows「设置 → 应用 → 启动」中管理开机自启'
+                  : '登录系统后自动在后台运行并常驻托盘'}
+              </span>
             </div>
             <ToggleSwitch
               checked={prefs.autoStart}
+              disabled={Boolean(prefs.autoStartManagedByStore)}
               onChange={(v) => onUpdatePref({ autoStart: v })}
               ariaLabel="开机自动启动"
             />

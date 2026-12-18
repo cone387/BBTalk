@@ -60,7 +60,7 @@ export function showImagePreviewWindow(payload: ImagePreviewPayload): void {
       preload: resolve(__dirname, '../preload/index.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
     },
   });
 

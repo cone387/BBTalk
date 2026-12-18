@@ -50,7 +50,7 @@ export function showSettingsWindow(tab?: SettingsTab): void {
       preload: resolve(__dirname, '../preload/index.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
     },
   });
 

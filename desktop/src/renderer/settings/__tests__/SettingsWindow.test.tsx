@@ -286,3 +286,20 @@ it('filters logs by level in the logs tab', async () => {
   await act(() => dom.dispatch(allPill, { type: 'click' }));
   expect(q('.settings-log-item')).toHaveLength(3);
 });
+
+it('opens privacy policy, support page, and exports diagnostics from the about section', async () => {
+  const exportLogs = vi.fn(() => Promise.resolve({ ok: true, path: 'C:/tmp/diag.txt' }));
+  (desktop.settings as any).exportLogs = exportLogs;
+  await mount();
+  await navTo('关于');
+  const buttons = q('.settings-clear-btn');
+  const privacyBtn = buttons.find(el => el.textContent === '隐私政策')!;
+  const supportBtn = buttons.find(el => el.textContent === '问题反馈与支持')!;
+  const exportBtn = buttons.find(el => el.textContent === '导出诊断日志')!;
+  await act(() => dom.dispatch(privacyBtn, { type: 'click' }));
+  expect(desktop.shell.openExternal).toHaveBeenCalledWith('https://server.test/privacy-policy');
+  await act(() => dom.dispatch(supportBtn, { type: 'click' }));
+  expect(desktop.shell.openExternal).toHaveBeenCalledWith('https://server.test/support/');
+  await act(() => dom.dispatch(exportBtn, { type: 'click' }));
+  expect(exportLogs).toHaveBeenCalledTimes(1);
+});

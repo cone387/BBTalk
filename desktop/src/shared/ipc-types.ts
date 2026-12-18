@@ -18,6 +18,7 @@ export interface HotkeyStatus {
 
 export interface DesktopPreferences {
   autoStart: boolean;
+  autoStartManagedByStore?: boolean;
   theme: ThemePreference;
   submitShortcut: 'enter' | 'mod+enter';
   autoHideAfterPublish: boolean;
@@ -212,6 +213,7 @@ export interface SettingsApi {
   getLogs(): Promise<LogEntry[]>;
   addLog(level: LogEntry['level'], message: string): Promise<void>;
   clearLogs(): Promise<void>;
+  exportLogs?(): Promise<{ ok: boolean; path?: string; canceled?: boolean; error?: string }>;
   onLogsChanged(cb: (logs: LogEntry[]) => void): () => void;
 }
 

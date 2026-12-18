@@ -212,10 +212,18 @@ html, body, #root {
 
 .login-divider {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 4px;
   border-top: 1px solid var(--border-subtle);
   padding-top: 6px;
   margin-top: 2px;
+}
+
+.login-divider-dot {
+  color: var(--text-faint);
+  font-size: 12px;
+  user-select: none;
 }
 
 .login-secondary {

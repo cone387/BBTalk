@@ -7,6 +7,7 @@ interface LogsTabProps {
   logs: LogEntry[];
   copiedLogs: boolean;
   onCopyLogs: (visibleLogs: LogEntry[]) => void;
+  onExportLogs: () => void;
   onClearLogs: () => void;
   formatTime: (ts: number) => string;
 }
@@ -21,6 +22,7 @@ export function LogsTab({
   logs,
   copiedLogs,
   onCopyLogs,
+  onExportLogs,
   onClearLogs,
   formatTime,
 }: LogsTabProps) {
@@ -84,6 +86,9 @@ export function LogsTab({
               <div className="settings-logs-actions">
                 <button type="button" className="settings-copy-btn" onClick={() => onCopyLogs(visibleLogs)}>
                   {copiedLogs ? '已复制 ✓' : '复制'}
+                </button>
+                <button type="button" className="settings-copy-btn" onClick={onExportLogs}>
+                  导出
                 </button>
                 <button type="button" className="settings-clear-btn" onClick={onClearLogs}>
                   清空

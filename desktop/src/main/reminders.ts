@@ -7,6 +7,7 @@ import { authEvents, authenticatedFetch, getSubmissionSession } from './auth';
 import { addAppLog } from './logger';
 import { store } from './store';
 import { showComposeWindow } from './windows/composeWindow';
+import { startTrayFlash, stopTrayFlash } from './tray';
 import type { ReminderSettings, ReminderSettingsInput } from '../shared/ipc-types';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -104,6 +105,8 @@ export async function snoozeDesktopReminder(pointId: string): Promise<string | n
 }
 
 function showReminderNotification(item: DueReminder): void {
+  // 像微信来消息一样闪烁系统托盘图标，点击托盘或打开速记窗口自动停止
+  startTrayFlash(`BBTalk · ${item.title || '要 BB 什么吗？'}`);
   try {
     if (!Notification || typeof Notification.isSupported !== 'function' || !Notification.isSupported()) {
       return;
@@ -117,6 +120,7 @@ function showReminderNotification(item: DueReminder): void {
     }
     const notification = new Notification(options);
     notification.on('click', () => {
+      stopTrayFlash();
       showComposeWindow();
     });
     notification.on('action', () => {
@@ -147,6 +151,9 @@ export async function pollRemindersNow(): Promise<void> {
     );
     if (!response.ok) return;
     const data = await response.json().catch(() => null) as DesktopPollResponse | null;
+    if (data?.completed || !data?.enabled) {
+      stopTrayFlash();
+    }
     if (!data?.delivery_enabled || !data.enabled || data.completed || !Array.isArray(data.due)) {
       return;
     }
@@ -182,6 +189,7 @@ export function startReminderPoller(): void {
 }
 
 export function stopReminderPoller(): void {
+  stopTrayFlash();
   if (timer) {
     clearInterval(timer);
     timer = null;

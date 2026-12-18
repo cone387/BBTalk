@@ -4,9 +4,14 @@ const state = vi.hoisted(() => ({
   handlers: new Map<string, (...args: any[]) => any>(), data: {} as Record<string, any>,
   session: { scope: 'server/alice', generation: 1 } as SubmissionSession,
   composeVisible: false, show: vi.fn(), hide: vi.fn(), resize: vi.fn(), pin: vi.fn(),
-  cancel: vi.fn(), logout: vi.fn(), emit: vi.fn(), dialog: vi.fn(),
+  cancel: vi.fn(), logout: vi.fn(), emit: vi.fn(), dialog: vi.fn(), saveDialog: vi.fn(), openExternal: vi.fn(),
 }));
-vi.mock('electron', () => ({ ipcMain: { handle: (channel: string, handler: (...args: any[]) => any) => state.handlers.set(channel, handler) }, dialog: { showOpenDialog: state.dialog }, app: { getVersion: () => '1.0.0' } }));
+vi.mock('electron', () => ({
+  ipcMain: { handle: (channel: string, handler: (...args: any[]) => any) => state.handlers.set(channel, handler) },
+  dialog: { showOpenDialog: state.dialog, showSaveDialog: state.saveDialog },
+  shell: { openExternal: state.openExternal },
+  app: { getVersion: () => '1.0.0' },
+}));
 vi.mock('../store', () => ({ store: { get: (key: string) => state.data[key], set: (key: string, value: any) => { state.data[key] = structuredClone(value); } } }));
 vi.mock('../auth', () => ({
   getSubmissionSession: () => state.session, normalizeServer: (value: string) => value.replace(/\/+$/, ''), getApiUrl: () => 'https://a.example',
@@ -85,4 +90,18 @@ it('opens and closes the compose, login and settings windows on demand', async (
   call('settings:hide');
   expect(vi.mocked(settingsWindow.showSettingsWindow)).toHaveBeenCalledTimes(1);
   expect(vi.mocked(settingsWindow.hideSettingsWindow)).toHaveBeenCalledTimes(1);
+});
+
+it('only allows http and https protocols for shell:open-external', () => {
+  call('shell:open-external', 'https://bbtalk.space/about');
+  expect(state.openExternal).toHaveBeenCalledWith('https://bbtalk.space/about');
+  expect(() => call('shell:open-external', 'file:///C:/Windows/System32/calc.exe')).toThrow('http/https');
+  expect(() => call('shell:open-external', 'javascript:alert(1)')).toThrow('http/https');
+  expect(() => call('shell:open-external', 'not-a-url')).toThrow('http/https');
+  expect(state.openExternal).toHaveBeenCalledTimes(1);
+});
+
+it('handles canceled diagnostics export without writing a file', async () => {
+  state.saveDialog.mockResolvedValueOnce({ canceled: true, filePath: undefined });
+  expect(await call('logs:export')).toEqual({ ok: false, canceled: true });
 });

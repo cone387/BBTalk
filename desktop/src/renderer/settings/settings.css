@@ -766,6 +766,14 @@ html, body, #root {
   margin-bottom: 4px;
 }
 
+.settings-switch.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.settings-switch.disabled .settings-switch-input {
+  cursor: not-allowed;
+}
+
 .settings-about-title {
   font-size: 16px;
   font-weight: 700;

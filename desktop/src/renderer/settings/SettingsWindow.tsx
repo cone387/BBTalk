@@ -61,6 +61,7 @@ export function SettingsWindow() {
   const [recordingHotkey, setRecordingHotkey] = useState<HotkeyField | null>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [copiedLogs, setCopiedLogs] = useState(false);
+  const [exportNotice, setExportNotice] = useState('');
   const [reminderSettings, setReminderSettings] = useState<ReminderSettings | null>(null);
   const [reminderSaving, setReminderSaving] = useState(false);
   const [reminderError, setReminderError] = useState('');
@@ -286,6 +287,32 @@ export function SettingsWindow() {
     } catch { /* ignore */ }
   };
 
+  const handleExportLogs = async () => {
+    try {
+      const result = await window.desktop.settings.exportLogs?.();
+      if (!result || result.canceled) return;
+      if (result.ok) {
+        setExportNotice('诊断日志已导出');
+      } else {
+        setExportNotice(result.error ? `导出失败：${result.error}` : '导出失败，请重试');
+      }
+      window.setTimeout(() => setExportNotice(''), 3500);
+    } catch {
+      setExportNotice('导出失败，请重试');
+      window.setTimeout(() => setExportNotice(''), 3500);
+    }
+  };
+
+  const openServerPath = (path: string) => {
+    const base = apiUrl || 'https://bbtalk.space';
+    try {
+      const target = new URL(path, base);
+      void window.desktop.shell?.openExternal?.(target.toString());
+    } catch {
+      void window.desktop.shell?.openExternal?.(`https://bbtalk.space${path}`);
+    }
+  };
+
   const handleHotkeyKeyDown = (field: HotkeyField, e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (recordingHotkey !== field) return;
     e.preventDefault();
@@ -443,6 +470,7 @@ export function SettingsWindow() {
                   logs={logs}
                   copiedLogs={copiedLogs}
                   onCopyLogs={(visibleLogs) => { void handleCopyLogs(visibleLogs); }}
+                  onExportLogs={() => { void handleExportLogs(); }}
                   onClearLogs={handleClearLogs}
                   formatTime={formatTime}
                 />
@@ -463,6 +491,10 @@ export function SettingsWindow() {
                   updateState={updateState}
                   onCheckUpdate={() => { void handleCheckUpdate(); }}
                   onOpenReleases={() => { void window.desktop.shell.openExternal('https://bbtalk.space/about'); }}
+                  onOpenPrivacy={() => { openServerPath('/privacy-policy'); }}
+                  onOpenSupport={() => { openServerPath('/support/'); }}
+                  onExportLogs={() => { void handleExportLogs(); }}
+                  exportNotice={exportNotice}
                 />
               </div>
             </div>

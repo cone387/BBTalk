@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const state = vi.hoisted(() => ({
-  tray: { on: vi.fn(), setToolTip: vi.fn(), setContextMenu: vi.fn() },
+  tray: { on: vi.fn(), setToolTip: vi.fn(), setContextMenu: vi.fn(), setImage: vi.fn() },
   buildFromTemplate: vi.fn((template: unknown[]) => ({ template })),
   resized: { setTemplateImage: vi.fn() },
+  emptyIcon: { isEmpty: () => true },
   resize: vi.fn(),
   createFromPath: vi.fn(),
   quit: vi.fn(),
@@ -24,6 +25,7 @@ vi.mock('electron', () => ({
   Menu: { buildFromTemplate: state.buildFromTemplate },
   nativeImage: {
     createFromPath: (path: string) => { state.createFromPath(path); return { resize: state.resize }; },
+    createEmpty: () => state.emptyIcon,
   },
   shell: { openExternal: state.openExternal },
   app: { quit: state.quit, _isQuitting: false },
@@ -32,6 +34,7 @@ vi.mock('../windows/composeWindow', () => ({
   showComposeWindow: state.showCompose,
   hideComposeWindow: state.hideCompose,
   isComposeVisible: () => state.composeVisible,
+  onComposeShown: () => () => {},
 }));
 vi.mock('../windows/settingsWindow', () => ({ showSettingsWindow: state.showSettings }));
 vi.mock('../store', () => ({
@@ -121,4 +124,34 @@ it('shows a top restart-to-update item in the tray menu when an update is downlo
   expect(latestTemplate[0].label).toBe('重启以更新 (v0.3.0)');
   latestTemplate[0].click!();
   expect(state.installUpdate).toHaveBeenCalledTimes(1);
+});
+
+it('flashes the tray icon on reminder and stops flashing when clicked', async () => {
+  vi.useFakeTimers();
+  try {
+    const { createTray, startTrayFlash, stopTrayFlash, isTrayFlashing } = await import('../tray');
+    createTray();
+    expect(isTrayFlashing()).toBe(false);
+
+    startTrayFlash('BBTalk · 要 BB 什么吗？');
+    expect(isTrayFlashing()).toBe(true);
+    expect(state.tray.setToolTip).toHaveBeenCalledWith('BBTalk · 要 BB 什么吗？');
+
+    vi.advanceTimersByTime(450);
+    expect(state.tray.setImage).toHaveBeenCalledWith(state.emptyIcon);
+    vi.advanceTimersByTime(450);
+    expect(state.tray.setImage).toHaveBeenCalledWith(state.resized);
+
+    // Clicking the tray while flashing stops flashing and opens compose even if composeVisible was true
+    state.composeVisible = true;
+    const trayClick = state.tray.on.mock.calls.find(call => call[0] === 'click')![1] as () => void;
+    trayClick();
+    expect(isTrayFlashing()).toBe(false);
+    expect(state.showCompose).toHaveBeenCalledTimes(1);
+    expect(state.hideCompose).not.toHaveBeenCalled();
+
+    stopTrayFlash();
+  } finally {
+    vi.useRealTimers();
+  }
 });

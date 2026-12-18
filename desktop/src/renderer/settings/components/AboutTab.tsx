@@ -6,6 +6,10 @@ interface AboutTabProps {
   updateState: UpdateState;
   onCheckUpdate: () => void;
   onOpenReleases: () => void;
+  onOpenPrivacy: () => void;
+  onOpenSupport: () => void;
+  onExportLogs: () => void;
+  exportNotice?: string;
 }
 
 export function AboutTab({
@@ -14,6 +18,10 @@ export function AboutTab({
   updateState,
   onCheckUpdate,
   onOpenReleases,
+  onOpenPrivacy,
+  onOpenSupport,
+  onExportLogs,
+  exportNotice,
 }: AboutTabProps) {
   const isBusy = ['checking', 'downloading', 'installing', 'unsupported'].includes(updateState.status);
 
@@ -79,6 +87,30 @@ export function AboutTab({
                   打开桌面下载页
                 </button>
               </div>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="settings-section">
+        <h2 className="settings-section-title">帮助与合规</h2>
+        <div className="settings-card">
+          <div className="settings-card-body settings-update-box">
+            <div className="settings-update-actions">
+              <button type="button" className="settings-clear-btn" onClick={onOpenPrivacy}>
+                隐私政策
+              </button>
+              <button type="button" className="settings-clear-btn" onClick={onOpenSupport}>
+                问题反馈与支持
+              </button>
+              <button type="button" className="settings-clear-btn" onClick={onExportLogs}>
+                导出诊断日志
+              </button>
+            </div>
+            {exportNotice && (
+              <p role="status" className="settings-help settings-update-status">
+                {exportNotice}
+              </p>
             )}
           </div>
         </div>

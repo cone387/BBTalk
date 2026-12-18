@@ -56,7 +56,7 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
       preload: resolve(__dirname, '../preload/index.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
     },
   });
 
@@ -87,9 +87,19 @@ function createComposeWindow(ballScreenX?: number, ballScreenY?: number): Browse
   return composeWindow;
 }
 
+const composeShownListeners = new Set<() => void>();
+
+export function onComposeShown(listener: () => void): () => void {
+  composeShownListeners.add(listener);
+  return () => { composeShownListeners.delete(listener); };
+}
+
 /** 显示 Compose（每次重新创建） */
 export function showComposeWindow(ballScreenX?: number, ballScreenY?: number): void {
   createComposeWindow(ballScreenX, ballScreenY);
+  for (const listener of composeShownListeners) {
+    try { listener(); } catch { /* ignore */ }
+  }
 }
 
 /** 关闭（销毁）Compose */

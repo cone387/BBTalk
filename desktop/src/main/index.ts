@@ -13,7 +13,37 @@ import { cancelBrowserLogin } from './browserAuth';
 import { setupCsp } from './security';
 import { registerUpdater } from './updater';
 import { pollRemindersNow, startReminderPoller, stopReminderPoller } from './reminders';
+import { addAppLog, initPersistentLogger } from './logger';
 import { store } from './store';
+
+function formatErrorDetail(error: unknown): string {
+  if (error instanceof Error) {
+    return error.stack ? `${error.message} | ${error.stack.split('\n').slice(0, 3).join(' ')}` : error.message;
+  }
+  return String(error);
+}
+
+const ERROR_HANDLERS_KEY = Symbol.for('bbtalk.desktop.processErrorHandlers');
+function installProcessErrorHandlers() {
+  const g = globalThis as Record<symbol, boolean | undefined>;
+  if (!g[ERROR_HANDLERS_KEY]) {
+    g[ERROR_HANDLERS_KEY] = true;
+    process.on('uncaughtException', (error) => {
+      console.error('[Main] uncaughtException:', error);
+      addAppLog('error', `未捕获异常：${formatErrorDetail(error)}`);
+    });
+    process.on('unhandledRejection', (reason) => {
+      console.error('[Main] unhandledRejection:', reason);
+      addAppLog('error', `未处理的异步异常：${formatErrorDetail(reason)}`);
+    });
+  }
+  app.on('render-process-gone', (_event, _webContents, details) => {
+    console.error('[Main] render-process-gone:', details);
+    addAppLog('error', `渲染进程异常退出：reason=${details?.reason ?? 'unknown'} exitCode=${details?.exitCode ?? -1}`);
+  });
+}
+
+installProcessErrorHandlers();
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) app.quit();
@@ -23,6 +53,7 @@ app.on('second-instance', () => {
 });
 
 app.whenReady().then(() => {
+  initPersistentLogger();
   if (process.platform === 'win32') app.setAppUserModelId('com.chewybbtalk.desktop');
   setupCsp();
   registerComposeIpc();

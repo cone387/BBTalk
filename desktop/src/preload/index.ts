@@ -110,6 +110,7 @@ const api: DesktopApi = {
     getLogs: () => ipcRenderer.invoke('logs:list'),
     addLog: (level, message) => ipcRenderer.invoke('logs:add', level, message),
     clearLogs: () => ipcRenderer.invoke('logs:clear'),
+    exportLogs: () => ipcRenderer.invoke('logs:export'),
     onLogsChanged: cb => {
       const listener = (_: unknown, logs: Parameters<typeof cb>[0]) => cb(logs);
       ipcRenderer.on('logs:changed', listener);

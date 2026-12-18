@@ -187,5 +187,16 @@ it('collapses the password form when toggled again', async () => {
   expect(q('[aria-label=密码]')).toHaveLength(1);
   await act(() => dom.dispatch(q('.login-secondary')[0], { type: 'click' }));
   expect(q('[aria-label=密码]')).toHaveLength(0);
-  expect(text('.login-secondary')).toBe('使用邮箱密码登录');
+  expect(q('.login-secondary')[0].textContent).toBe('使用邮箱密码登录');
+});
+
+it('hides the server address input by default for the official server and allows expanding it', async () => {
+  state.apiUrl = 'https://bbtalk.space';
+  await mount();
+  expect(q('#server')).toHaveLength(0);
+  const toggle = q('.login-server-toggle')[0];
+  expect(toggle.textContent).toBe('自托管服务器');
+  await act(() => dom.dispatch(toggle, { type: 'click' }));
+  expect(q('#server')).toHaveLength(1);
+  expect(q('#server')[0].value).toBe('https://bbtalk.space');
 });

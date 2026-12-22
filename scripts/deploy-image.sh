@@ -17,7 +17,7 @@ data_directory="${HOST_DATA_DIR:-./data}"
 
 fail() { printf '[ERROR] %s\n' "$*" >&2; exit 1; }
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || fail 'PORT 必须是 1 到 65535 的整数'
-[[ "$image" =~ ^ghcr\.io/cone387/chewy-bbtalk(:[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})$ ]] || fail '无效的镜像引用'
+[[ "$image" =~ ^(ghcr\.io/cone387/chewy-bbtalk|registry\.cn-hangzhou\.aliyuncs\.com/chewybbtalk/chewy-bbtalk)(:[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})$ ]] || fail '无效的镜像引用'
 [[ "$pull_attempts" =~ ^[1-9][0-9]*$ && "$health_attempts" =~ ^[1-9][0-9]*$ ]] || fail '检查次数必须为正整数'
 [[ "$retry_delay" =~ ^[0-9]+$ && "$health_interval" =~ ^[0-9]+$ ]] || fail '等待时间必须为非负整数'
 [[ "$pull_timeout" =~ ^[1-9][0-9]*$ ]] || fail '镜像拉取超时必须为正整数秒'

@@ -10,7 +10,7 @@
 # ================================
 # 后端构建阶段
 # ================================
-FROM python:3.13-slim AS backend-builder
+FROM python:3.13-slim-bookworm AS backend-builder
 
 WORKDIR /app
 
@@ -20,27 +20,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制后端代码
+# 复制后端依赖清单
 COPY backend/pyproject.toml backend/uv.lock* ./
 
-# 安装 uv 和依赖
+# 安装 uv 和依赖（装完清理 uv 二进制，避免带入最终运行时镜像）
 ARG PIP_INDEX_URL=https://pypi.org/simple
 RUN pip install --no-cache-dir uv && \
     uv export --frozen --no-dev --no-emit-project --output-file requirements.txt && \
-    uv pip install --system -r requirements.txt
-
-COPY backend/main.py backend/application.py ./backend/
-COPY backend/api ./backend/api
-COPY backend/services ./backend/services
-COPY backend/models ./backend/models
-COPY backend/schemas ./backend/schemas
-COPY backend/core ./backend/core
-COPY backend/database ./backend/database
-COPY backend/storage ./backend/storage
-COPY backend/backups ./backend/backups
-COPY backend/admin ./backend/admin
-COPY backend/cli ./backend/cli
-COPY backend/templates ./backend/templates
+    uv pip install --system -r requirements.txt && \
+    rm -f /usr/local/bin/uv /usr/local/bin/uvx
 
 # ================================
 # 前端构建阶段
@@ -63,7 +51,7 @@ RUN npm run build
 # ================================
 # 最终运行阶段
 # ================================
-FROM python:3.13-slim
+FROM python:3.13-slim-bookworm
 
 WORKDIR /app
 
@@ -74,15 +62,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     supervisor \
     && rm -rf /var/lib/apt/lists/*
 
-# 复制后端依赖和代码
+# 复制后端依赖（大层，依赖不变时长期命中缓存）
 COPY --from=backend-builder /usr/local/lib/python3.13/site-packages /usr/local/lib/python3.13/site-packages
 COPY --from=backend-builder /usr/local/bin /usr/local/bin
-COPY --from=backend-builder /app/backend /app/backend
 
-# 复制前端构建产物
-COPY --from=frontend-builder /app/frontend/dist /app/frontend
-
-# 复制配置文件
+# 复制配置文件（变更频率低）
 COPY nginx.conf /etc/nginx/nginx.conf.template
 COPY supervisord.conf /etc/supervisor/conf.d/supervisord.conf
 COPY start_service.sh /app/start_service.sh
@@ -94,6 +78,21 @@ RUN sed -i 's/\r$//' /app/start_service.sh && \
     chown -R www-data:www-data /app/data && \
     chown -R nobody:nogroup /run/nginx && \
     chmod +x /app/start_service.sh
+
+# 复制后端业务代码与前端构建产物（放在最末层，日常改代码仅拉取极小增量层）
+COPY backend/main.py backend/application.py ./backend/
+COPY backend/api ./backend/api
+COPY backend/services ./backend/services
+COPY backend/models ./backend/models
+COPY backend/schemas ./backend/schemas
+COPY backend/core ./backend/core
+COPY backend/database ./backend/database
+COPY backend/storage ./backend/storage
+COPY backend/backups ./backend/backups
+COPY backend/admin ./backend/admin
+COPY backend/cli ./backend/cli
+COPY backend/templates ./backend/templates
+COPY --from=frontend-builder /app/frontend/dist /app/frontend
 
 # 所有运行时数据统一在 /app/data (挂载卷即可持久化)
 ENV MEDIA_ROOT=/app/data/media

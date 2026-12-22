@@ -7,8 +7,8 @@ load_deploy_env .env
 image="${1:-ghcr.io/cone387/chewy-bbtalk:latest}"
 container=chewy-bbtalk
 previous=chewy-bbtalk-previous
-pull_attempts="${DEPLOY_PULL_ATTEMPTS:-3}"
-pull_timeout="${DEPLOY_PULL_TIMEOUT:-300}"
+pull_attempts="${DEPLOY_PULL_ATTEMPTS:-2}"
+pull_timeout="${DEPLOY_PULL_TIMEOUT:-900}"
 health_attempts="${DEPLOY_HEALTH_ATTEMPTS:-60}"
 retry_delay="${DEPLOY_RETRY_DELAY:-5}"
 health_interval="${DEPLOY_HEALTH_INTERVAL:-2}"

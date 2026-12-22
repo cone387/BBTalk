@@ -12,6 +12,7 @@ import { historyIsLocked, recordHistoryActivity } from '../services/historyPriva
 import { getSession, isCurrentSession } from '../services/session';
 import { readCalendarCache, writeCalendarCache } from '../services/calendarCache';
 import CalendarDayRecords from '../components/CalendarDayRecords';
+import MemoryReviewCard from '../components/MemoryReviewCard';
 import { onRecordsChanged } from '../services/recordChanges';
 import { hapticSelection } from '../utils/haptics';
 
@@ -327,6 +328,7 @@ export default function CalendarScreen({ selectedDate: initialDate = null, onSel
         <Text style={{ color: c.primary, fontWeight: '600' }}>回到本月</Text>
       </TouchableOpacity>}
       {!selectedDate && <Text style={[styles.hint, { color: c.textSecondary }]}>点击日期，回看当天的记录</Text>}
+      <MemoryReviewCard refreshKey={retry} />
       <Modal visible={pickerVisible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setPickerVisible(false)}>
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: c.overlay }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 16 }}>

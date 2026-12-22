@@ -187,6 +187,33 @@ export const bbtalkApi = {
     return apiClient.get<{ date: string; count: number }[]>('/api/v1/bbtalk/date-counts', params);
   },
 
+  async getOnThisDay(tz?: string, limit = 10): Promise<{ date: string; timezone: string; items: BBTalk[] }> {
+    let timezone = tz;
+    if (!timezone) {
+      try {
+        timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+      } catch {
+        timezone = 'UTC';
+      }
+    }
+    const data = await apiClient.get<any>('/api/v1/bbtalk/review/on-this-day', { tz: timezone, limit });
+    return {
+      date: data?.date || '',
+      timezone: data?.timezone || timezone,
+      items: Array.isArray(data?.items) ? data.items.map(transformBBTalk) : [],
+    };
+  },
+
+  async getRandomReview(excludeUid?: string, limit = 1): Promise<{ items: BBTalk[]; total: number }> {
+    const params: Record<string, any> = { limit };
+    if (excludeUid) params.exclude_uid = excludeUid;
+    const data = await apiClient.get<any>('/api/v1/bbtalk/review/random', params);
+    return {
+      items: Array.isArray(data?.items) ? data.items.map(transformBBTalk) : [],
+      total: Number(data?.total || 0),
+    };
+  },
+
   async getCommentPage(bbtalkUid: string, page = 1): Promise<CommentPage> {
     const data = await apiClient.get<any>(`/api/v1/bbtalk/${bbtalkUid}/comments`, { page, page_size: 20 });
     return { total: data.total, page: data.page, page_size: data.page_size,

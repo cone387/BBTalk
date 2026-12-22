@@ -1,6 +1,6 @@
 /**
  * 为图片 URL 构建 expo-image 的 source 对象。
- * 如果是后端 preview/download URL（需要认证），自动附加 Authorization header。
+ * 如果是后端 preview/download/thumbnail URL（需要认证），自动附加 Authorization header。
  * 如果是 S3 签名 URL 或其他外部 URL，直接返回字符串。
  */
 import { getApiBaseUrl } from '../config';
@@ -26,4 +26,10 @@ export function buildImageSource(url: string | undefined | null): string | { uri
   }
 
   return url;
+}
+
+export function buildThumbnailUrl(url: string | undefined | null, width = 640): string {
+  if (!url) return '';
+  if (!/\/api\/v1\/attachments\/files\/[^/]+\/preview(?=[?#]|$)/.test(url)) return url;
+  return url.replace(/\/preview(?=[?#]|$)/, `/thumbnail?w=${width}`);
 }

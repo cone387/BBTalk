@@ -15,7 +15,7 @@ import AudioPlayerButton from './AudioPlayerButton';
 import VideoPlayerButton from './VideoPlayerButton';
 import InlineComments from './InlineComments';
 import AttachmentOpenButton from './AttachmentOpenButton';
-import { buildImageSource } from '../utils/imageSource';
+import { buildImageSource, buildThumbnailUrl } from '../utils/imageSource';
 import { formatTime } from '../utils/formatTime';
 
 export interface BBTalkCardProps {
@@ -226,7 +226,7 @@ const BBTalkCard = React.memo(function BBTalkCard({
         <View style={styles.imageRow}>
           {images.slice(0, 4).map((att, idx) => (
             <TouchableOpacity key={att.uid} style={{ width: imageTileWidth }} onPress={() => onImagePreview(images.map(i => i.url), idx)} accessibilityRole="button" accessibilityLabel={`查看图片 ${idx + 1}`}>
-              <Image source={buildImageSource(att.url)} style={[styles.thumbnail, { aspectRatio: imageAspectRatio, backgroundColor: c.borderLight }]} contentFit="cover" cachePolicy="disk" />
+              <Image source={buildImageSource(buildThumbnailUrl(att.url, images.length === 1 ? 960 : 640))} style={[styles.thumbnail, { aspectRatio: imageAspectRatio, backgroundColor: c.borderLight }]} contentFit="cover" cachePolicy="disk" />
               {idx === 3 && images.length > 4 && <View pointerEvents="none" style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 10, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={{ color: '#fff', fontSize: 24, fontWeight: '600' }}>+{images.length - 4}</Text>
               </View>}

@@ -1,6 +1,6 @@
 #import <React/RCTBridgeModule.h>
 
-@interface RCT_EXTERN_REMAP_MODULE(HomeWidget, HomeWidgetModule, NSObject)
+@interface RCT_EXTERN_MODULE(HomeWidget, NSObject)
 
 RCT_EXTERN_METHOD(writeWidgetData:(NSString *)json
                   resolver:(RCTPromiseResolveBlock)resolve

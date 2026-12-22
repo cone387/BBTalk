@@ -18,7 +18,7 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: cone387/chewy-bbtalk
   ACR_REGISTRY: registry.cn-hangzhou.aliyuncs.com
-  ACR_IMAGE_NAME: chewybbtalk/chewy-bbtalk
+  ACR_IMAGE_NAME: chewy-bbtalk/chewy-bbtalk
 
 jobs:
   deployment-tests:

@@ -158,7 +158,7 @@ class DeployImageTests(unittest.TestCase):
                 self.assertFalse(any(call.startswith("pull ") for call in calls))
 
     def test_aliyun_acr_image_is_accepted(self):
-        acr_image = "registry.cn-hangzhou.aliyuncs.com/chewybbtalk/chewy-bbtalk@sha256:" + "b" * 64
+        acr_image = "registry.cn-hangzhou.aliyuncs.com/chewy-bbtalk/chewy-bbtalk@sha256:" + "b" * 64
         result, calls = self.run_deploy(image=acr_image)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("pull " + acr_image, calls)

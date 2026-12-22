@@ -56,7 +56,7 @@ it('creates the store with the app name and schema defaults', async () => {
   const defaults = (state.FakeStore.lastOptions as any).defaults;
   expect(defaults).toMatchObject({
     auth: { apiUrl: 'https://bbtalk.space', email: '', displayName: '' },
-    general: { autoStart: false, theme: 'system', notifyOnPublish: true },
+    general: { autoStart: false, theme: 'system', notifyOnPublish: false },
     compose: { draft: '', visibility: 'private', lastSize: null, outbox: [] },
     ai: { provider: 'noop' },
   });

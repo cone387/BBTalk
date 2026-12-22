@@ -23,7 +23,7 @@ function normalizeTheme(value: unknown): ThemePreference {
 }
 
 function readPreferences(): DesktopPreferences {
-  const general = store.get('general') || { autoStart: false, notifyOnPublish: true, reminderNotificationsEnabled: true, webUrl: 'https://bbtalk.space' };
+  const general = store.get('general') || { autoStart: false, notifyOnPublish: false, reminderNotificationsEnabled: true, webUrl: 'https://bbtalk.space' };
   const hotkey = store.get('hotkey') || DEFAULT_HOTKEYS;
   return {
     autoStart: Boolean(general.autoStart),
@@ -74,7 +74,7 @@ export function registerComposeIpc() {
   ipcMain.handle('settings:get-version', () => app.getVersion());
   ipcMain.handle('settings:get-preferences', () => readPreferences());
   ipcMain.handle('settings:update-preferences', (_, patch: Partial<Omit<DesktopPreferences, 'hotkeyStatus'>>) => {
-    const general = { ...(store.get('general') || { autoStart: false, notifyOnPublish: true, webUrl: getApiUrl() }) };
+    const general = { ...(store.get('general') || { autoStart: false, notifyOnPublish: false, webUrl: getApiUrl() }) };
     if (typeof patch.autoStart === 'boolean' && !process.windowsStore) {
       general.autoStart = patch.autoStart;
       try {

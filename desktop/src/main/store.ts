@@ -56,7 +56,7 @@ const DEFAULTS: SettingsSchema = {
   general: {
     autoStart: false,
     theme: 'system',
-    notifyOnPublish: true,
+    notifyOnPublish: false,
     reminderNotificationsEnabled: true,
     webUrl: 'https://bbtalk.space',
   },

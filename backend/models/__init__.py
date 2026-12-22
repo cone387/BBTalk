@@ -332,6 +332,22 @@ class SessionToken(Base):
     expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
 
 
+class ApiToken(Base):
+    __tablename__ = 'cb_api_tokens'
+    __table_args__ = (Index('ix_cb_api_tokens_user_created', 'user_id', 'created_at'),)
+    id: Mapped[int] = mapped_column(ID, primary_key=True)
+    user_id: Mapped[int] = mapped_column(
+        ID, ForeignKey('cb_users.id', ondelete='CASCADE'), index=True
+    )
+    name: Mapped[str] = mapped_column(String(80))
+    token_prefix: Mapped[str] = mapped_column(String(16))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now)
+    last_used_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+
+
 class MigrationArchive(Base):
     __tablename__ = 'cb_migration_archive'
     source: Mapped[str] = mapped_column(String(64), primary_key=True)

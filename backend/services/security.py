@@ -18,6 +18,7 @@ from sqlalchemy import select
 
 from core.errors import APIError
 from models import (
+    ApiToken,
     Identity,
     RefreshToken,
     RevokedToken,
@@ -337,6 +338,42 @@ def claim_refresh(db, token, settings):
     return user
 
 
+API_TOKEN_PREFIX = 'bbt_'
+
+
+def generate_api_token() -> tuple[str, str, str]:
+    raw = f'{API_TOKEN_PREFIX}{secrets.token_urlsafe(32)}'
+    return raw, raw[:12], digest(raw)
+
+
+def authenticate_api_token(db, token: str):
+    current = now()
+    record = db.scalar(select(ApiToken).where(ApiToken.token_hash == digest(token)))
+    if not record or record.revoked_at is not None:
+        raise APIError(
+            401,
+            {'detail': 'API Token 无效或已撤销', 'code': 'token_not_valid'},
+            {'WWW-Authenticate': 'Bearer'},
+        )
+    if record.expires_at is not None and record.expires_at <= current:
+        raise APIError(
+            401,
+            {'detail': 'API Token 已过期', 'code': 'token_not_valid'},
+            {'WWW-Authenticate': 'Bearer'},
+        )
+    user = db.get(User, record.user_id)
+    if not user or not user.is_active:
+        raise APIError(
+            401,
+            {'detail': 'API Token 无效或已失效', 'code': 'token_not_valid'},
+            {'WWW-Authenticate': 'Bearer'},
+        )
+    if record.last_used_at is None or current - record.last_used_at > timedelta(minutes=5):
+        record.last_used_at = current
+        db.commit()
+    return user
+
+
 def authenticate_credentials(
     db,
     settings,
@@ -349,6 +386,8 @@ def authenticate_credentials(
 ):
     """Resolve parsed credentials without depending on HTTP request objects."""
     if bearer_token is not None:
+        if bearer_token.startswith(API_TOKEN_PREFIX):
+            return authenticate_api_token(db, bearer_token)
         return token_user(db, decode_token(bearer_token, settings, 'access'))
     if session_key:
         session = db.get(SessionToken, digest(session_key))

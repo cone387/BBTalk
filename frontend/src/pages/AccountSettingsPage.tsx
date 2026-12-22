@@ -4,6 +4,7 @@ import SettingsLayout from '../components/layout/SettingsLayout';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
+import ApiTokenSection from '../components/ApiTokenSection';
 import { ApiError, apiClient } from '../services/api/apiClient';
 import {
   getAuthPolicy,
@@ -332,6 +333,8 @@ export default function AccountSettingsPage() {
           {feedbackArea === 'email' && message && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{message}</p>}
           <Button type="submit" disabled={busy || !policy || strictUnconfigured}>确认更换</Button>
         </form>
+
+        <ApiTokenSection />
 
         <form onSubmit={handleDeleteAccount} className="settings-panel space-y-5 border-red-200 p-5 sm:p-6">
           <h2 className="text-lg font-semibold text-red-700">删除账号</h2>

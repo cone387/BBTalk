@@ -65,7 +65,7 @@ def feed(request: Request, db: DB, user: CurrentUser, params: Annotated[RecordQu
     ordering = params.ordering
     sort = BBTalk.create_time if ordering.lstrip('-') == 'create_time' else BBTalk.update_time
     query = filter_records(
-        select(BBTalk).where(BBTalk.user_id == user.id), params, request.app.state.settings
+        select(BBTalk).where(BBTalk.user_id == user.id), params, request.app.state.settings, db=db
     ).order_by(
         BBTalk.is_pinned.desc(),
         sort.desc() if ordering.startswith('-') else sort.asc(),
@@ -86,7 +86,10 @@ def public_feed(request: Request, db: DB, params: Annotated[RecordQuery, Query()
     ordering = params.ordering
     sort = BBTalk.create_time if ordering.lstrip('-') == 'create_time' else BBTalk.update_time
     query = filter_records(
-        select(BBTalk).where(BBTalk.visibility == 'public'), params, request.app.state.settings
+        select(BBTalk).where(BBTalk.visibility == 'public'),
+        params,
+        request.app.state.settings,
+        db=db,
     ).order_by(sort.desc() if ordering.startswith('-') else sort.asc(), BBTalk.id.desc())
     result = paginate(db, query, request, params)
     result['total_count'] = db.scalar(

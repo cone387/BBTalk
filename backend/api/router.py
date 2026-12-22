@@ -3,7 +3,7 @@ from copy import copy
 from fastapi import APIRouter
 from fastapi.routing import APIRoute
 from api.openapi import COMMON_RESPONSES
-from api.routes import auth, data, pages, preferences, records, reminders, status, storage, welcome
+from api.routes import auth, data, pages, preferences, records, reminders, review, status, storage, tokens, welcome
 
 
 def install_routes(app):
@@ -16,6 +16,8 @@ def install_routes(app):
         welcome.router,
         preferences.router,
         reminders.router,
+        review.router,
+        tokens.router,
         records.router,
     ):
         native = APIRouter()

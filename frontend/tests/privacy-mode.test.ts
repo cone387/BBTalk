@@ -65,6 +65,7 @@ it('keeps non-persistent locks out of browser storage', () => {
 it('removes activity listeners and timers on unmount', () => {
   const remove = vi.spyOn(window, 'removeEventListener')
   const { unmount } = renderHook(() => usePrivacyMode({ trackCountdown: true }))
+  act(() => vi.advanceTimersByTime(0))
   unmount()
   for (const event of ['mousedown', 'keydown', 'scroll', 'touchstart', 'click']) expect(remove).toHaveBeenCalledWith(event, expect.any(Function))
   expect(vi.getTimerCount()).toBe(0)

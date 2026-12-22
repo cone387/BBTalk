@@ -11,3 +11,10 @@ export function normalizeAttachmentUrl(url: string, apiBase: string): string {
     return url;
   }
 }
+
+/** Rewrite same-origin attachment preview URLs to lightweight WebP thumbnail URLs for feed cards. */
+export function buildThumbnailUrl(url: string, width = 640): string {
+  if (!url) return url;
+  if (!/\/api\/v1\/attachments\/files\/[^/]+\/preview(?=[?#]|$)/.test(url)) return url;
+  return url.replace(/\/preview(?=[?#]|$)/, `/thumbnail?w=${width}`);
+}

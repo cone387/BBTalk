@@ -36,6 +36,12 @@ from storage.service import (
     store_for,
     upload_store,
 )
+from storage.thumbnails import (
+    cleanup_thumbnails,
+    ensure_thumbnail,
+    supports_thumbnail,
+    thumbnail_path,
+)
 
 router = APIRouter(tags=['Storage'])
 BASE = '/api/v1/bbtalk'
@@ -355,6 +361,7 @@ def delete_attachment(pk: UUID, request: Request, db: DB, user: OptionalUser):
     store_for(db, request.app.state.settings, file.storage_config_id, file.owner_id).delete(
         file.storage_path
     )
+    cleanup_thumbnails(request.app.state.settings.media_root, str(pk))
     db.delete(file)
     db.commit()
     return Response(status_code=204)
@@ -395,6 +402,49 @@ def serve_file(pk, request, db, user, disposition):
 )
 def preview(pk: UUID, request: Request, db: DB, user: OptionalUser):
     return serve_file(pk, request, db, user, 'inline')
+
+
+@router.get(
+    FILES + '/{pk}/thumbnail',
+    response_class=FileResponse,
+    responses=FILE_RESPONSES,
+    openapi_extra={'security': [{}, {'jwtAuth': []}, {'sessionAuth': []}]},
+)
+def thumbnail(
+    pk: UUID,
+    request: Request,
+    db: DB,
+    user: OptionalUser,
+    w: int = Query(default=640, ge=160, le=1200),
+):
+    file = accessible_file(db, user, pk)
+    if not supports_thumbnail(file.mime_type, file.original_name):
+        return serve_file(pk, request, db, user, 'inline')
+    media_root = request.app.state.settings.media_root
+    cached = thumbnail_path(media_root, str(pk), w)
+    if not cached.is_file():
+        store = store_for(db, request.app.state.settings, file.storage_config_id, file.owner_id)
+        try:
+            raw_bytes = store.read(file.storage_path)
+        except FileNotFoundError:
+            raise APIError(404, {'detail': '文件不存在'}) from None
+        except Exception:
+            return serve_file(pk, request, db, user, 'inline')
+        generated = ensure_thumbnail(media_root, str(pk), raw_bytes, w)
+        if not generated:
+            return serve_file(pk, request, db, user, 'inline')
+        cached = generated
+    cache_scope = 'public' if file.is_public else 'private'
+    return FileResponse(
+        cached,
+        media_type='image/webp',
+        content_disposition_type='inline',
+        headers={
+            'Cache-Control': f'{cache_scope}, max-age=604800',
+            'Content-Security-Policy': 'sandbox',
+            'X-Content-Type-Options': 'nosniff',
+        },
+    )
 
 
 @router.get(

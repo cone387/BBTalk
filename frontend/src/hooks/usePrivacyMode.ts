@@ -98,6 +98,7 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
   const lastPersistedActivityRef = useRef<number>(0)
   const resetTimerRef = useRef<() => void>(() => {})
   const isPrivacyModeRef = useRef(initialLocked)
+  const prevEnabledRef = useRef(enabled)
 
   const persistLastActivity = useCallback((ts: number, force = false) => {
     if (!persistOnRefresh) return
@@ -112,7 +113,9 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
 
   // 初始化：同步 ?lock=1 与超时锁定状态，并清理 URL 中的 lock 参数
   useEffect(() => {
-    const locked = shouldStartLocked(enabled, persistOnRefresh, timeout)
+    const justReEnabled = !prevEnabledRef.current && enabled
+    prevEnabledRef.current = enabled
+
     if (hasLockQueryParam()) {
       stripLockQueryParam()
     }
@@ -121,6 +124,11 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
       isPrivacyModeRef.current = false
       return
     }
+    if (justReEnabled && persistOnRefresh) {
+      lastActivityRef.current = Date.now()
+      persistLastActivity(lastActivityRef.current, true)
+    }
+    const locked = shouldStartLocked(enabled, persistOnRefresh, timeout)
     if (locked) {
       setIsPrivacyMode(true)
       isPrivacyModeRef.current = true
@@ -169,9 +177,11 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
   const resetTimer = useCallback(() => {
     if (timerRef.current) {
       clearTimeout(timerRef.current)
+      timerRef.current = null
     }
     if (countdownRef.current) {
       clearInterval(countdownRef.current)
+      countdownRef.current = null
     }
 
     if (isPrivacyMode) {
@@ -258,9 +268,11 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
       document.removeEventListener('visibilitychange', handleVisibilityOrUnload)
       if (timerRef.current) {
         clearTimeout(timerRef.current)
+        timerRef.current = null
       }
       if (countdownRef.current) {
         clearInterval(countdownRef.current)
+        countdownRef.current = null
       }
       if (debounceTimer) {
         clearTimeout(debounceTimer)
@@ -271,6 +283,16 @@ export function usePrivacyMode(options: UsePrivacyModeOptions = {}): UsePrivacyM
   useEffect(() => {
     if (enabled && !isPrivacyMode) {
       resetTimerRef.current()
+    }
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current)
+        timerRef.current = null
+      }
+      if (countdownRef.current) {
+        clearInterval(countdownRef.current)
+        countdownRef.current = null
+      }
     }
   }, [timeout, enabled, isPrivacyMode])
 

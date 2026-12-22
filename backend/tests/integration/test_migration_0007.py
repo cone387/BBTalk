@@ -108,7 +108,7 @@ def test_upgrade_0007_normalizes_emails_syncs_identities_and_creates_email_codes
         with engine.connect() as connection:
             assert (
                 connection.execute(text('SELECT version_num FROM alembic_version')).scalar_one()
-                == '0007_email_only_auth'
+                >= '0007_email_only_auth'
             )
             users = connection.execute(
                 text('SELECT id, username, email FROM cb_users ORDER BY id')

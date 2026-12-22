@@ -5,6 +5,7 @@ import type { BBTalk, Comment, Attachment } from '../types'
 import { bbtalkApi } from '../services/api'
 import MarkdownRenderer from './MarkdownRenderer'
 import CachedImage from './CachedImage'
+import { buildThumbnailUrl } from '../services/attachmentUrl'
 import { AttachmentVideo, AttachmentDownload } from './AuthenticatedMedia'
 import { useActionFeedback } from '../hooks/useActionFeedback'
 import { useHref, useNavigate } from 'react-router-dom'
@@ -462,7 +463,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                 {images.map(attachment => (
                   <div key={attachment.uid || attachment.url} className="relative min-w-0 group">
                     <CachedImage
-                      src={attachment.url}
+                      src={buildThumbnailUrl(attachment.url, images.length > 1 ? 640 : 960)}
                       alt={attachment.originalFilename || ''}
                       className={`w-full max-w-full ${images.length > 1 ? 'aspect-square' : 'h-80'} object-contain bg-gray-50 rounded-lg cursor-pointer hover:opacity-90 transition-opacity`}
                       onClick={() => onPreviewImage?.({ src: attachment.url, alt: attachment.originalFilename || '', images: images.map(item => ({ src: item.url, alt: item.originalFilename || '' })) })}

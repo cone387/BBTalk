@@ -21,6 +21,7 @@ const StorageSettingsPage = lazy(() => import('./pages/StorageSettingsPage'))
 const S3ConfigListPage = lazy(() => import('./pages/S3ConfigListPage'))
 const DataManagementPage = lazy(() => import('./pages/DataManagementPage'))
 const WelcomeSettingsPage = lazy(() => import('./pages/WelcomeSettingsPage'))
+const ReminderSettingsPage = lazy(() => import('./pages/ReminderSettingsPage'))
 const AppearanceSettingsPage = lazy(() => import('./pages/AppearanceSettingsPage'))
 const TagManagementPage = lazy(() => import('./pages/TagManagementPage'))
 const CalendarPage = lazy(() => import('./pages/CalendarPage'))
@@ -258,6 +259,7 @@ function ApplicationRoutes() {
             <Route path="/settings/status" element={isAuthenticated ? <StatusPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/account" element={isAuthenticated ? <AccountSettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/welcome" element={isAuthenticated ? <WelcomeSettingsPage /> : <Navigate to="/login" replace />} />
+            <Route path="/settings/reminders" element={isAuthenticated ? <ReminderSettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/appearance" element={isAuthenticated ? <AppearanceSettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/tags" element={isAuthenticated ? <TagManagementPage /> : <Navigate to="/login" replace />} />
             <Route path="/calendar" element={isAuthenticated ? <CalendarPage /> : <Navigate to="/login" replace />} />

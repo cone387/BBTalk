@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import WorkspaceSidebar from '../components/layout/WorkspaceSidebar'
 import BBTalkItem from '../components/BBTalkItem'
 import ImagePreview from '../components/ImagePreview'
+import MemoryReviewPanel from '../components/MemoryReviewPanel'
 import SkeletonCard from '../components/SkeletonCard'
 import Button from '../components/ui/Button'
 import Icon from '../components/ui/Icon'
@@ -227,7 +228,8 @@ export default function CalendarPage() {
 
           <div className="grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
             {/* 月历卡片 */}
-            <section aria-label="月份日历" className="app-surface p-5 lg:sticky lg:top-8">
+            <div className="space-y-4 lg:sticky lg:top-8">
+            <section aria-label="月份日历" className="app-surface p-5">
               <div className="flex items-center justify-between gap-2">
                 <button
                   type="button"
@@ -333,6 +335,8 @@ export default function CalendarPage() {
                 <span>多</span>
               </div>
             </section>
+            <MemoryReviewPanel />
+            </div>
 
             {/* 当日记录列表 */}
             <section aria-label="当日记录" className="min-w-0 space-y-4">

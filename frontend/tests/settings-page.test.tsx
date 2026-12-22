@@ -62,6 +62,7 @@ describe('navigation', () => {
   it('links to every settings section and back to the feed', () => {
     render(<SettingsPage />);
     const destinations: Array<[string, string]> = [
+      ['记录提醒', '/settings/reminders'],
       ['防窥设置', '/settings/privacy'],
       ['存储设置', '/settings/storage'],
       ['数据管理', '/settings/data'],

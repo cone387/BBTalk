@@ -9,9 +9,7 @@
 `cb_email_codes` 存储 6 位数字验证码的 HMAC-SHA256 摘要（10 分钟有效、同 `(email, purpose)` 60 秒数据库冷却、最多 5 次错误尝试），支持多 worker 进程无 Redis 协同。
 
 API 3.0 使用字符串 `sub` 和 `purpose: access|refresh`，Cookie 为 `cb_session` / `cb_csrf`，写请求须带 `X-CSRF-Token`。旧令牌和会话必须重新登录。历史 PBKDF2/scrypt 密码在版本迁移中无损转换为原生 JSON 编码，原密码不变。
-
 ## Requirements
-
 ### Requirement: 认证策略查询
 系统 SHALL 提供 `GET /api/v1/bbtalk/auth/policy`（`Cache-Control: no-store`），返回 `{ registration_enabled, email_code_enabled, email_verification_required, password_recovery_enabled }`。
 
@@ -39,23 +37,11 @@ API 3.0 使用字符串 `sub` 和 `purpose: access|refresh`，Cookie 为 `cb_ses
 - **THEN** 返回 HTTP 400（`code='email_already_exists'`）
 
 ### Requirement: 用户注册
-系统 SHALL 提供 `POST /api/v1/bbtalk/auth/register`，接受 `{ email, password, code?, display_name? }`，创建 User（不透明 `username`）与密码 Identity，返回 201 `{ access, refresh, user }`。
-
-#### Scenario: 开启邮箱验证注册
-- **WHEN** `email_verification_required=true` 且提交合法邮箱、强密码与有效 6 位 `register` 验证码
-- **THEN** 消费验证码并创建已验证账号，返回 `{ access, refresh, user }`，HTTP 201
-
-#### Scenario: 无 SMTP 自托管注册
-- **WHEN** `email_verification_required=false` 且提交合法邮箱与强密码
-- **THEN** 无需验证码即可创建账号（`Identity.is_verified=false`），返回 `{ access, refresh, user }`，HTTP 201
-
-#### Scenario: 邮箱冲突或验证码错误
-- **WHEN** 邮箱已存在或验证码无效
-- **THEN** 系统返回 HTTP 400；验证码错误时持久化累计 `attempts`（达到 5 次即作废）
+系统 SHALL 提供 `POST /api/v1/bbtalk/auth/register` 接口，接受 `username` + `password`（可选 `email`、`display_name`），执行与修改密码一致的密码复杂度校验（至少 8 位、非纯数字、拒绝常见弱口令且不得与用户名相同），创建 User + 密码 Identity，并直接返回 JWT token 对。
 
 #### Scenario: 弱密码拒绝
-- **WHEN** password 长度不在 8..128 之间、为纯数字、在弱密码列表中或与邮箱/邮箱前缀相同
-- **THEN** 系统返回 HTTP 400 与具体原因
+- **WHEN** 注册提交的 `password` 长度小于 8、为纯数字、命中常见弱口令或与 `username` 相同
+- **THEN** 系统返回 400 与明确中文原因，不创建用户
 
 ### Requirement: 邮箱密码与验证码登录
 系统 SHALL 提供 `POST /api/v1/bbtalk/auth/token`（`{ email, password }`）、`POST /api/v1/bbtalk/auth/token/code`（`{ email, code }`）与 `POST /auth/login`（Cookie+CSRF），按规范化小写邮箱认证用户。
@@ -109,25 +95,46 @@ API 3.0 使用字符串 `sub` 和 `purpose: access|refresh`，Cookie 为 `cb_ses
 - **THEN** 在同一事务内更新 `User.email` 与 `Identity(password).identifier`，旧邮箱立即不可登录
 
 ### Requirement: 删除账户
-系统 SHALL 提供 `POST /api/v1/bbtalk/user/delete-account`，要求二次密码确认（按 `user.id` 校验），删除该用户及其所有数据（BBTalk、Tag、Comment、Attachment 元数据、StorageSettings、EmailCode 等）并返回 200。
+系统 SHALL 提供 `POST /api/v1/bbtalk/user/delete-account`，要求二次密码确认，删除该用户在数据库中的所有数据（BBTalk、Tag、Comment、Attachment 元数据、StorageSettings、Token 与会话），并在提交后彻底清理该用户的本地/S3 物理附件文件及服务端账号备份目录。
 
-#### Scenario: 密码正确
-- **WHEN** 用户提交正确密码
-- **THEN** 系统级联删除该用户所有数据并返回 200
+#### Scenario: 注销同步清理物理附件与备份
+- **WHEN** 用户提交正确密码确认注销，且其名下存在本地/S3 附件与服务器备份文件
+- **THEN** 系统删除数据库记录后同步移除对应的物理附件文件与 `BACKUP_ROOT` 下该账号备份目录，并返回成功响应
 
-#### Scenario: 密码错误
-- **WHEN** 用户提交错误密码
-- **THEN** 返回 400，提示「密码错误」
+#### Scenario: 远程 S3 清理异常不阻断注销
+- **WHEN** 注销期间某个外部 S3 对象删除因网络原因失败
+- **THEN** 系统记录脱敏告警日志并继续清理其余本地附件与备份，不回滚已确认的账号注销
 
 ### Requirement: 桌面端 PKCE 交换
 系统 SHALL 提供 `POST /api/v1/bbtalk/auth/desktop/authorize` 与 `POST /api/v1/bbtalk/auth/desktop/exchange`，换取 `{ access, refresh, email, display_name, username }`。
 
+#### Scenario: 授权码兑换成功
+- **WHEN** 桌面端提交有效的一次性授权码与匹配的 PKCE `code_verifier`
+- **THEN** 返回 `{ access, refresh, email, display_name, username }` 并立即作废该授权码
+
 ### Requirement: 移动端 token 持久化
-移动端 SHALL 使用 `expo-secure-store` 保存 access/refresh token，避免明文存储。
+
+移动端 SHALL 使用 `expo-secure-store` 保存 access/refresh token，避免明文存储；本机用户缓存与凭据 SHALL 绑定当前服务地址，恢复过程 SHALL 防止旧会话的异步结果污染新会话。
 
 #### Scenario: 应用重启后免登录
-- **WHEN** 用户上次登录后关闭 App，再次打开
-- **THEN** 客户端从 SecureStore 读取 token，自动恢复登录状态（若 token 仍有效）
+- **WHEN** 用户上次登录后关闭 App，再次打开，且当前服务地址存在合法用户缓存和凭据
+- **THEN** 客户端从 SecureStore 读取凭据并立即恢复本机会话，不等待网络；access token 过期时后台刷新
+
+#### Scenario: 网络不可用或请求挂起
+- **WHEN** 已有合法缓存用户，令牌刷新或资料查询因断网、慢网或服务无响应未完成
+- **THEN** 不阻塞进入首页与本机编辑，网络写入仍须遵守服务器认证结果
+
+#### Scenario: 没有可用用户缓存
+- **WHEN** 首次启动、缓存缺失或损坏且无法在有限等待内获取合法用户资料
+- **THEN** 不伪造用户或暴露其他账号数据，进入登录流程；不把该场景视作已支持首次离线登录
+
+#### Scenario: 后台明确拒绝刷新
+- **WHEN** 恢复本机会话后，后台刷新收到 401/403
+- **THEN** 清除该会话认证并引导重新登录，已有草稿及队列仍按原账号隔离
+
+#### Scenario: 恢复过程中切换服务或账号
+- **WHEN** 凭据恢复、资料请求或持久化期间 session generation 改变
+- **THEN** 旧恢复过程不建立新会话、不覆盖新账号资料或使用新服务发送旧凭据
 
 ### Requirement: 客户端自动续期
 Web、iOS/Android 和桌面端 SHALL 在 access token 到期前主动刷新，并在多个请求同时触发刷新时复用同一个刷新请求。
@@ -146,3 +153,7 @@ Web、iOS/Android 和桌面端 SHALL 在 access token 到期前主动刷新，�
 
 ### Requirement: Identity 扩展接口
 系统 SHALL 在 Identity 表中预留 `provider` / `provider_user_id` 字段，便于后续接入 OAuth、微信、邮箱验证码等登录方式而无需修改 User 表。
+
+#### Scenario: 扩展新登录方式不破坏已有账号
+- **WHEN** 为用户绑定新的认证方式（如 OAuth 或第三方登录）
+- **THEN** 仅新增对应的 Identity 记录而不修改 `cb_users` 表结构或已有密码 Identity

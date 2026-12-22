@@ -1,6 +1,13 @@
-# BBTalk Desktop — 悬浮球
+# BBTalk Desktop — 快捷记录桌面端
 
-一个常驻桌面的气泡入口，点一下就能记录想法。编辑框默认不置顶，可通过标题栏固定置顶。
+一个常驻系统托盘的轻量快捷记录工具，按全局快捷键或点击托盘图标即可呼出编辑框记录想法。编辑框默认不置顶，可通过标题栏固定置顶，并支持跨设备记录提醒与托盘闪烁提示。
+
+## 0.2.8 – 0.2.9 桌面体验与提醒迭代
+
+- **移除悬浮球**：全面收敛为系统托盘 + 全局快捷键入口，避免悬浮球覆盖层与全屏应用、鼠标转发产生干扰。
+- **跨设备记录提醒与托盘闪烁**：接入后端提醒轮询与稍后提醒（snooze），在线时触发系统通知并支持微信风格托盘图标闪烁；在设置页可同步开关、时段与每日次数。
+- **窗口尺寸与位置记忆**：记住编辑框、设置和登录窗口的尺寸与坐标，跨屏/重启后约束在可见工作区内恢复。
+- **Microsoft Store 打包与安全更新器**：新增 `package:msstore`（AppX 打包）及商店版安全的更新/开机自启行为。
 
 ## 0.2.0 桌面优化
 
@@ -94,11 +101,11 @@ npm run package:win
 
 ## 进度与里程碑
 
-已实现悬浮球与菜单、编辑发布、附件上传、登录、设置、托盘、全局快捷键和打包配置。
+已实现系统托盘与全局快捷键、编辑发布、附件上传、浏览器 PKCE 登录、设置、跨设备提醒与托盘闪烁、窗口尺寸/位置记忆，以及 Windows NSIS / Microsoft Store AppX / macOS 打包配置。
 
-Windows 安装版支持自动检查和下载更新，以及保存草稿后重启安装。
+Windows 安装版支持自动检查和下载更新，以及保存草稿后重启安装；商店版由 Microsoft Store 托管更新与自启。
 
-后续：多显示器/DPI 与全屏行为真机验收，签名安装包、macOS 自动更新及目标设备安装升级验收；AI 另行迭代。
+后续：多显示器/DPI 与全屏行为真机验收，macOS 签名公证与自动更新，以及 AI 能力另行迭代。
 
 ## 目录结构
 
@@ -111,26 +118,15 @@ desktop/
 │   ├── main/                    # Electron 主进程
 │   │   ├── index.ts             # 入口
 │   │   ├── store.ts             # electron-store 封装
-│   │   ├── windows/
-│   │   │   └── ballWindow.ts    # Ball 窗口创建
-│   │   ├── ball/
-│   │   │   ├── snap.ts          # 吸边 + 偏好吸附点（纯函数）
-│   │   │   ├── animate.ts       # Spring 动画
-│   │   │   └── __tests__/       # 属性测试
-│   │   └── ipc/
-│   │       └── ballIpc.ts       # Ball 相关 IPC handler
+│   │   ├── auth.ts / browserAuth.ts / credentials.ts
+│   │   ├── hotkey.ts / tray.ts / reminders.ts / updater.ts
+│   │   ├── submissions.ts / uploads.ts
+│   │   ├── windows/             # 编辑、登录、设置、预览窗口
+│   │   └── ipc/                 # IPC handlers
 │   ├── preload/
 │   │   └── index.ts             # contextBridge 白名单
-│   ├── renderer/
-│   │   └── ball/                # Ball 渲染进程
-│   │       ├── index.html
-│   │       ├── main.tsx
-│   │       ├── Ball.tsx
-│   │       ├── useBallDrag.ts
-│   │       └── ball.css
-│   └── shared/                  # 主进程 / 渲染进程共用
-│       ├── constants.ts         # 视觉 + 行为常量
-│       └── ipc-types.ts         # IPC 类型契约
+│   ├── renderer/                # 渲染进程（compose / login / settings / preview）
+│   └── shared/                  # 主进程 / 渲染进程共用（constants / ipc-types）
 ```
 
 ## 设计决策速记

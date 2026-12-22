@@ -5,9 +5,7 @@
 ## Purpose
 
 附件是 BBTalk 的重要载体（图片、音频、视频、文件）。系统通过原生 `storage/` 模块、SQLAlchemy 附件模型与 boto3，允许用户在本地存储与 S3 兼容存储之间运行时切换，并支持已存在附件的批量迁移。以下存储配置路径相对于 `/api/v1/bbtalk`；只接受无尾斜杠规范路径，旧操作别名已移除。
-
 ## Requirements
-
 ### Requirement: 附件上传
 系统 SHALL 提供 `POST /api/v1/attachments/files` 上传接口，接受 multipart/form-data，返回附件 ID、原文件名、大小、MIME 类型、权限及预览/下载 URL。客户端 SHALL 将响应转换为界面使用的附件结构。
 
@@ -20,19 +18,15 @@
 - **THEN** 使用本地存储
 
 ### Requirement: 多 S3 配置共存
-系统 SHALL 允许每个用户保存多个 `StorageConfig` 配置（如阿里云 OSS、MinIO 测试、AWS S3），但同一时刻只激活一个。
+系统 SHALL 允许每个用户保存多个 `StorageConfig` 配置，但在保存、修改、测试连接与读写访问前 SHALL 校验 `s3_endpoint_url` 以阻断 SSRF：默认仅允许 `https://` 且拒绝解析到回环、私网、链路本地、保留段或云元数据 IP 的地址；局域网自托管场景仅在显式配置 `S3_ALLOW_PRIVATE_ENDPOINTS=true` / `S3_ALLOW_HTTP_ENDPOINT=true` 时放行。
 
-#### Scenario: 添加新配置
-- **WHEN** 用户提交 `{ name, s3_access_key_id, s3_secret_access_key, s3_bucket_name, s3_region_name, s3_endpoint_url }`
-- **THEN** 系统持久化配置（密钥以 `enc:v1:` 格式加密存储），返回完整对象；读取接口不得返回密钥明文
+#### Scenario: 拒绝内网或元数据 S3 Endpoint
+- **WHEN** `S3_ALLOW_PRIVATE_ENDPOINTS=false`（默认），用户提交 `s3_endpoint_url` 为 `http://169.254.169.254`、`http://127.0.0.1:9000` 或解析到私网 IP 的域名
+- **THEN** 创建、编辑与测试连接接口均返回 400，不发起出站 S3 请求
 
-#### Scenario: 回填旧密钥
-- **WHEN** 管理员执行 `python -m cli encrypt-storage-secrets` 命令
-- **THEN** 系统将历史明文密钥加密，已加密记录保持不变，命令可重复执行
-
-#### Scenario: 列出所有配置
-- **WHEN** 用户请求 `GET /settings/storage`
-- **THEN** 返回该用户的所有配置列表，标记其中 `is_active` 项
+#### Scenario: 自托管局域网 MinIO 显式放行
+- **WHEN** 管理员在 `.env` 显式配置 `S3_ALLOW_PRIVATE_ENDPOINTS=true` 与 `S3_ALLOW_HTTP_ENDPOINT=true`
+- **THEN** 用户可正常配置并测试局域网 HTTP MinIO 地址
 
 ### Requirement: 配置激活
 系统 SHALL 支持将某个 S3 配置设为激活，激活时同时取消其他配置的激活状态。
@@ -79,23 +73,23 @@
 - **THEN** 系统物理删除该配置
 
 ### Requirement: URL 访问控制
-系统 SHALL 对附件执行公开/私有权限检查：S3 后端在授权后重定向至限时预签名 URL，本地后端通过 FastAPI 附件路由返回文件。部署不得直接公开私有媒体目录。
+系统 SHALL 对附件执行公开/私有权限检查：S3 后端在授权后重定向至限时预签名 URL，本地后端通过 FastAPI 附件路由返回文件。所有本地附件响应 SHALL 携带 `Content-Security-Policy: sandbox` 与 `X-Content-Type-Options: nosniff`，禁止 `.svg` 以 `inline` 方式同源渲染；默认关闭新 `.svg` 文件上传（可通过 `ALLOW_SVG_UPLOAD=true` 显式开启）。部署不得直接公开私有媒体目录。
 
-#### Scenario: 私有附件需认证
-- **WHEN** 未认证用户尝试访问私有 BBTalk 中的附件
-- **THEN** 返回 401 或 404
+#### Scenario: 历史 SVG 附件强制下载与沙箱隔离
+- **WHEN** 客户端请求已有 `.svg` 附件的 `/api/v1/attachments/files/{pk}/preview`
+- **THEN** 服务端返回 `Content-Disposition: attachment` 与 `Content-Security-Policy: sandbox`，阻止浏览器在同源执行内嵌脚本
+
+#### Scenario: 默认拒绝新上传 SVG
+- **WHEN** `ALLOW_SVG_UPLOAD=false`（默认）且用户上传 `.svg` 文件
+- **THEN** 系统返回 400，提示不支持的文件类型
 
 ### Requirement: 移动草稿附件与文件请求保护
-移动端 SHALL 默认上传私有附件，文件请求 SHALL 支持一次 401 刷新、有限超时、会话切换隔离及 FastAPI 错误解析。
+移动端 SHALL 默认上传私有附件，文件请求 SHALL 支持一次 401 刷新、按媒体类型/大小区分的有限超时（视频或大文件放宽至 180 秒，其余保持 60 秒）、独立请求取消（`AbortSignal`）、会话切换隔离及 FastAPI 真实错误透出。
 
-#### Scenario: 未发布草稿
-- **WHEN** 用户上传附件但未发布记录
-- **THEN** 匿名用户不能列出或下载该附件；公开发布后按记录权限开放
+#### Scenario: 编辑页上传失败展示真实原因
+- **WHEN** 用户在编辑器添加附件并触发上传，服务端返回 400（如超过大小限制）或请求超时
+- **THEN** 编辑器保留本机附件副本，并向用户展示服务端返回或超时对应的真实错误原因，不以笼统文案吞掉原始错误
 
-#### Scenario: 请求过期或账号改变
-- **WHEN** 文件请求收到 401 或请求期间账号改变
-- **THEN** 前者只刷新重试一次，后者取消并忽略结果；网络错误不自动重放上传
-
-#### Scenario: 响应体停滞
-- **WHEN** 上传或下载响应体未在期限内读取完
-- **THEN** 请求结束并给出超时反馈，释放忙碌状态
+#### Scenario: 视频附件使用放宽超时且可中止
+- **WHEN** 移动端上传视频或超过 5MB 的附件
+- **THEN** 文件请求使用 180 秒超时窗口，并支持通过外部 `AbortSignal` 立即中止请求并释放忙碌状态

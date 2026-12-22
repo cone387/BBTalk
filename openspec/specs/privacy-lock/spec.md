@@ -5,9 +5,7 @@
 ## Purpose
 
 碎碎念内容多为私人记录，用户在公共场合或他人借用设备时希望快速隐藏内容。本能力提供基于不活动超时的自动锁屏，覆盖前台不操作、切后台、被 kill 等多种场景，确保下次回到 App 必须验证身份。
-
 ## Requirements
-
 ### Requirement: 启用与禁用
 系统 SHALL 允许用户在隐私设置页启用或禁用防偷窥模式，配置 `privacy_enabled` 持久化在 AsyncStorage。
 
@@ -116,3 +114,18 @@
 #### Scenario: 重新登录
 - **WHEN** 用户从锁屏页改用密码登录成功
 - **THEN** `privacy_locked=false`，倒计时重新开始
+
+### Requirement: Web automatic privacy preference
+Web SHALL offer an automatic privacy switch in privacy settings and persist it in localStorage as `privacy_enabled`. Missing preferences SHALL preserve the existing enabled default. Disabling SHALL stop automatic locking and hide its countdown, while preserving timeout and countdown preferences. Enabling SHALL start a fresh inactivity timer. Preference updates SHALL synchronize across mounted consumers and browser tabs without API requests.
+
+#### Scenario: Disable and revisit the feed
+- **WHEN** the user disables automatic privacy and reloads or returns to the feed
+- **THEN** inactivity SHALL NOT trigger automatic locking
+
+#### Scenario: Re-enable after disabling
+- **WHEN** the user enables automatic privacy again
+- **THEN** the saved timeout and countdown preferences SHALL remain available and the feed SHALL lock after a fresh inactivity period
+
+#### Scenario: Already locked page
+- **WHEN** another tab disables automatic privacy
+- **THEN** existing locked-page state SHALL NOT be removed by the preference change

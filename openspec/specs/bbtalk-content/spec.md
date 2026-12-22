@@ -5,9 +5,7 @@
 ## Purpose
 
 BBTalk 是本系统的核心内容实体，承载用户的 Markdown 内容、附件、标签、上下文信息等。该能力规定了 BBTalk 的数据模型、生命周期与可见性策略。
-
 ## Requirements
-
 ### Requirement: 创建 BBTalk
 系统 SHALL 允许已认证用户创建 BBTalk，必须包含非空 `content`，可选附带 `tags`、`attachments`、`context`、`visibility`。
 
@@ -42,15 +40,11 @@ BBTalk 是本系统的核心内容实体，承载用户的 Markdown 内容、附
 - **THEN** 系统物理删除该 BBTalk 及其评论与标签关系，返回 204
 
 ### Requirement: 可见性控制
-系统 SHALL 支持 `public` 与 `private` 两种可见性，默认为 `private`。
+系统 SHALL 支持 `public` 与 `private` 两种可见性，默认为 `private`；当实例配置 `PUBLIC_FEED_ENABLED=false` 时，系统 SHALL 关闭匿名公开记录列表与单条公开接口。
 
-#### Scenario: 公开列表只展示 public
-- **WHEN** 未认证用户请求 `/api/v1/bbtalk/public`
-- **THEN** 仅返回 `visibility=public` 的 BBTalk
-
-#### Scenario: 作者可见所有自己的内容
-- **WHEN** 作者请求自己的列表
-- **THEN** 返回 public + private 全部内容
+#### Scenario: 关闭公开流后拒绝匿名读取
+- **WHEN** `PUBLIC_FEED_ENABLED=false` 且未认证访客请求 `/api/v1/bbtalk/public` 或 `/api/v1/bbtalk/public/{uid}`
+- **THEN** 系统返回 404，不影响作者登录后访问自己的所有记录
 
 ### Requirement: 置顶
 系统 SHALL 支持作者将 BBTalk 标记为置顶，置顶项在列表中优先于普通项展示。
@@ -60,11 +54,11 @@ BBTalk 是本系统的核心内容实体，承载用户的 Markdown 内容、附
 - **THEN** 排序规则为 `(-is_pinned, -update_time)`，置顶项始终在顶部
 
 ### Requirement: 上下文信息
-系统 SHALL 在 `context` JSON 字段中保存可选的位置（GPS）、天气、设备信息，用于丰富展示。
+系统 SHALL 在 `context` JSON 字段中保存可选的位置（GPS）、天气、设备信息，但在面向未认证访客的公开接口（`/api/v1/bbtalk/public`、`/api/v1/bbtalk/public/{uid}`）返回前，SHALL 剥离 `context.device`（包括客户端 `ip` 与 `ua`），防止泄露作者隐私信息。
 
-#### Scenario: 携带位置信息
-- **WHEN** 移动端用户发布时启用了「附加位置」
-- **THEN** `context.location = { latitude, longitude }` 被持久化，前端可在卡片中渲染地图链接
+#### Scenario: 公开记录接口脱敏设备信息
+- **WHEN** 未认证访客请求 `GET /api/v1/bbtalk/public` 或 `GET /api/v1/bbtalk/public/{uid}`
+- **THEN** 返回的 `context` 中不包含 `device` 字段（不暴露作者 `ip` 与 `ua`），而作者通过已认证接口读取自己的记录时仍可查看完整上下文
 
 ### Requirement: Markdown 渲染
 客户端 SHALL 将 `content` 视为 Markdown 渲染，支持代码块、列表、链接、加粗、斜体等基础语法。

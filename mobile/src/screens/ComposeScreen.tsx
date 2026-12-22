@@ -44,6 +44,7 @@ import { isScopedDraftKey, isUnchangedEditDraft, readDraft, writeDraft } from '.
 import { retainMedia, pruneRetainedMedia, resolvePendingMediaUri, type PendingMedia } from '../services/pendingMedia';
 import { COMPOSE_TOOLBAR_LABELS } from '../utils/composeToolbarLabels';
 import { formatSharedPayload, type SharedPayload } from '../services/shareExtension';
+import { consumeLockedComposeIntent, subscribeLockedComposeIntent } from '../services/deepLink';
 
 import { useAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
@@ -373,6 +374,40 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
 
     return () => { cancelled = true; s1.remove(); s2.remove(); };
   }, []);
+
+  // 复用锁屏态下的同一个防窥编辑器实例，避免再叠加弹出第二个编辑页
+  useEffect(() => {
+    if (!lockedCapture) return;
+    const applyIntent = () => {
+      const intent = consumeLockedComposeIntent();
+      if (!intent) return;
+      if (intent.sharedPayload && handledShareIdRef.current !== intent.sharedPayload.id) {
+        handledShareIdRef.current = intent.sharedPayload.id;
+        const formatted = formatSharedPayload(intent.sharedPayload);
+        if (formatted.content) {
+          setContent(prev => {
+            if (!prev.trim()) {
+              if (formatted.cursorAtStart) pendingSelection.current = { start: 0, end: 0 };
+              return formatted.content;
+            }
+            return `${prev.trimEnd()}\n\n${formatted.content.trimStart()}`;
+          });
+        }
+        if (formatted.files.length > 0) {
+          void addMedia(formatted.files);
+        }
+      }
+      if (intent.autoStartVoice) {
+        Keyboard.dismiss();
+        setVoiceRecording(true);
+      } else if (intent.focusInput) {
+        setVoiceRecording(false);
+        setTimeout(() => inputRef.current?.focus(), 60);
+      }
+    };
+    applyIntent();
+    return subscribeLockedComposeIntent(applyIntent);
+  }, [lockedCapture]);
 
   // 来自锁屏/桌面语音小组件的一键语音录入
   useEffect(() => {

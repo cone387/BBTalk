@@ -1,4 +1,9 @@
-import { parseBBTalkUrl } from '../../src/services/deepLink';
+import {
+  parseBBTalkUrl,
+  emitLockedComposeIntent,
+  consumeLockedComposeIntent,
+  subscribeLockedComposeIntent,
+} from '../../src/services/deepLink';
 
 describe('parseBBTalkUrl', () => {
   it('parses bbtalk://compose as text mode by default', () => {
@@ -30,5 +35,15 @@ describe('parseBBTalkUrl', () => {
     expect(parseBBTalkUrl('https://bbtalk.space/compose')).toBeNull();
     expect(parseBBTalkUrl('bbtalk://unknown')).toBeNull();
     expect(parseBBTalkUrl('bbtalk://')).toBeNull();
+  });
+
+  it('queues and delivers locked compose intents once to reuse the existing locked editor', () => {
+    const listener = jest.fn();
+    const unsub = subscribeLockedComposeIntent(listener);
+    emitLockedComposeIntent({ autoStartVoice: true, nonce: 101 });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(consumeLockedComposeIntent()).toEqual({ autoStartVoice: true, nonce: 101 });
+    expect(consumeLockedComposeIntent()).toBeNull();
+    unsub();
   });
 });

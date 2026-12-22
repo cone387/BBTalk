@@ -160,9 +160,13 @@ struct QuickComposeWidgetView: View {
   var body: some View {
     ZStack {
       AccessoryWidgetBackground()
-      Image(systemName: "square.and.pencil")
-        .font(.system(size: 22, weight: .semibold))
-        .widgetAccentable()
+      Circle()
+        .strokeBorder(.white.opacity(0.28), lineWidth: 1)
+      VStack(spacing: 1) {
+        Image(systemName: "square.and.pencil")
+          .font(.system(size: 20, weight: .semibold))
+          .widgetAccentable()
+      }
     }
     .widgetURL(URL(string: "bbtalk://compose"))
     .lockScreenWidgetBackground()
@@ -187,8 +191,10 @@ struct QuickVoiceWidgetView: View {
   var body: some View {
     ZStack {
       AccessoryWidgetBackground()
+      Circle()
+        .strokeBorder(.white.opacity(0.28), lineWidth: 1)
       Image(systemName: "mic.fill")
-        .font(.system(size: 22, weight: .semibold))
+        .font(.system(size: 20, weight: .semibold))
         .widgetAccentable()
     }
     .widgetURL(URL(string: "bbtalk://compose?mode=voice"))
@@ -209,7 +215,7 @@ struct BBTalkQuickVoiceWidget: Widget {
   }
 }
 
-// MARK: - 3. 最近碎碎念（锁屏矩形 / 锁屏单行 / 桌面小号 & 中号）
+// MARK: - 3. 最近碎碎念（锁屏矩形卡片 / 锁屏单行 / 桌面小号 & 中号）
 struct LatestWidgetView: View {
   @Environment(\.widgetFamily) private var family
   @Environment(\.colorScheme) private var colorScheme
@@ -257,57 +263,65 @@ struct LatestWidgetView: View {
   }
 
   private var lockScreenRectangularView: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      if isLocked {
+    ZStack {
+      RoundedRectangle(cornerRadius: 12, style: .continuous)
+        .fill(.white.opacity(0.12))
+      RoundedRectangle(cornerRadius: 12, style: .continuous)
+        .strokeBorder(.white.opacity(0.24), lineWidth: 0.8)
+
+      VStack(alignment: .leading, spacing: 4) {
         HStack(spacing: 4) {
-          Image(systemName: "lock.fill")
-            .font(.caption2)
-          Text("BBTalk")
-            .font(.caption2.weight(.semibold))
-        }
-        Text("防窥保护中 · 点击快速记录")
-          .font(.caption)
-          .lineLimit(2)
-      } else if !isAuthenticated {
-        Text("BBTalk")
-          .font(.caption2.weight(.semibold))
-        Text("登录查看最近碎碎念")
-          .font(.caption)
-          .lineLimit(2)
-      } else if let first = items.first {
-        HStack(spacing: 4) {
-          if let tag = first.tags.first {
+          Image(systemName: isLocked ? "lock.fill" : "square.and.pencil")
+            .font(.system(size: 10, weight: .semibold))
+            .widgetAccentable()
+          if !isLocked, isAuthenticated, let tag = items.first?.tags.first {
             Text("#\(tag.name)")
-              .font(.caption2.weight(.semibold))
+              .font(.system(size: 11, weight: .semibold))
               .lineLimit(1)
           } else {
             Text("BBTalk")
-              .font(.caption2.weight(.semibold))
+              .font(.system(size: 11, weight: .semibold))
           }
           Spacer(minLength: 4)
-          Text(formatRelativeTime(first.updatedAt))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
+          if !isLocked, isAuthenticated, let first = items.first {
+            Text(formatRelativeTime(first.updatedAt))
+              .font(.system(size: 10))
+              .foregroundStyle(.secondary)
+          }
         }
-        Text(cleanPreviewText(first.content))
-          .font(.caption)
-          .lineLimit(2)
-      } else {
-        Text("BBTalk")
-          .font(.caption2.weight(.semibold))
-        Text(payload?.placeholder ?? "点击记录一条碎碎念")
-          .font(.caption)
-          .lineLimit(2)
+
+        if isLocked {
+          Text("记下此刻想法")
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        } else if !isAuthenticated {
+          Text("打开 BBTalk 登录")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        } else if let first = items.first {
+          Text(cleanPreviewText(first.content))
+            .font(.system(size: 12, weight: .regular))
+            .lineLimit(2)
+        } else {
+          Text("记下此刻想法")
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+        }
       }
+      .padding(.horizontal, 10)
+      .padding(.vertical, 8)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .widgetURL(primaryDestinationURL)
   }
 
   private var lockScreenInlineView: some View {
     Group {
       if isLocked {
-        Label("BBTalk · 快速记录", systemImage: "lock.fill")
+        Label("BBTalk", systemImage: "lock.fill")
       } else if let first = items.first, isAuthenticated {
         Label(cleanPreviewText(first.content), systemImage: "square.and.pencil")
       } else {
@@ -327,7 +341,11 @@ struct LatestWidgetView: View {
           .font(.caption.weight(.bold))
           .foregroundStyle(primaryText)
         Spacer()
-        if let first = items.first, isAuthenticated, !isLocked {
+        if isLocked {
+          Image(systemName: "lock.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(secondaryText)
+        } else if let first = items.first, isAuthenticated {
           Text(formatRelativeTime(first.updatedAt))
             .font(.system(size: 10, weight: .medium))
             .foregroundStyle(secondaryText)
@@ -336,24 +354,16 @@ struct LatestWidgetView: View {
 
       if isLocked {
         VStack(alignment: .leading, spacing: 6) {
-          HStack(spacing: 5) {
-            Image(systemName: "lock.shield.fill")
-              .font(.caption)
-              .foregroundStyle(accentColor)
-            Text("防窥保护中")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(primaryText)
-          }
-          Text("点下方按钮直接记录，不暴露历史内容")
-            .font(.system(size: 11))
+          Text("此刻，有什么想记下来的？")
+            .font(.system(size: 12, weight: .medium))
             .foregroundStyle(secondaryText)
-            .lineLimit(2)
+            .lineLimit(3)
         }
-        .padding(9)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(10)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
-        Spacer(minLength: 0)
+
         HStack(spacing: 8) {
           Link(destination: URL(string: "bbtalk://compose")!) {
             Label("记录", systemImage: "square.and.pencil")
@@ -418,7 +428,7 @@ struct LatestWidgetView: View {
         }
       } else {
         Spacer(minLength: 0)
-        Text(payload?.placeholder ?? "还没有记录，点右下角写一条")
+        Text("还没有记录，点右下角写一条")
           .font(.caption)
           .foregroundStyle(secondaryText)
         Spacer(minLength: 0)
@@ -446,6 +456,11 @@ struct LatestWidgetView: View {
         Text("BBTalk")
           .font(.subheadline.weight(.bold))
           .foregroundStyle(primaryText)
+        if isLocked {
+          Image(systemName: "lock.fill")
+            .font(.system(size: 11, weight: .semibold))
+            .foregroundStyle(secondaryText)
+        }
         Spacer()
         Link(destination: URL(string: "bbtalk://compose?mode=voice")!) {
           Label("语音", systemImage: "mic.fill")
@@ -467,21 +482,16 @@ struct LatestWidgetView: View {
 
       if isLocked {
         HStack(spacing: 10) {
-          Image(systemName: "lock.shield.fill")
+          Image(systemName: "square.and.pencil")
             .font(.title3)
             .foregroundStyle(accentColor)
-          VStack(alignment: .leading, spacing: 2) {
-            Text("防窥保护中")
-              .font(.caption.weight(.semibold))
-              .foregroundStyle(primaryText)
-            Text("历史记录已隐藏，点击右上角「记录」或「语音」可直接录入")
-              .font(.system(size: 11))
-              .foregroundStyle(secondaryText)
-              .lineLimit(2)
-          }
+          Text("此刻，有什么想记下来的？")
+            .font(.subheadline)
+            .foregroundStyle(secondaryText)
+            .lineLimit(2)
           Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background(cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
@@ -493,7 +503,7 @@ struct LatestWidgetView: View {
         Spacer(minLength: 0)
       } else if items.isEmpty {
         Spacer(minLength: 0)
-        Text(payload?.placeholder ?? "还没有记录，点右上角记一条吧")
+        Text("还没有记录，点右上角记一条吧")
           .font(.caption)
           .foregroundStyle(secondaryText)
         Spacer(minLength: 0)

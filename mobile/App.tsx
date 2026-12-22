@@ -53,7 +53,7 @@ import {
   setWidgetAuthState,
   clearWidget,
 } from './src/services/widget';
-import { parseBBTalkUrl, type BBTalkDeepLink } from './src/services/deepLink';
+import { parseBBTalkUrl, emitLockedComposeIntent, type BBTalkDeepLink } from './src/services/deepLink';
 import { consumePendingShare } from './src/services/shareExtension';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import AppBackgroundBlur from './src/components/AppBackgroundBlur';
@@ -105,6 +105,11 @@ function ThemedNavigator({ isAuthenticated, onLoginSuccess, onLogout }: {
       return;
     }
     if (link.type === 'compose') {
+      if (historyIsLocked()) {
+        if (nav.current.getCurrentRoute()?.name !== 'Home') nav.current.navigate('Home');
+        emitLockedComposeIntent(link.mode === 'voice' ? { autoStartVoice: true } : { focusInput: true });
+        return;
+      }
       nav.current.navigate('Compose', link.mode === 'voice'
         ? { autoStartVoice: true, launchNonce: Date.now() }
         : { launchNonce: Date.now() });
@@ -120,6 +125,11 @@ function ThemedNavigator({ isAuthenticated, onLoginSuccess, onLogout }: {
       const payload = await consumePendingShare();
       if (!payload || payload.id === lastShareIdRef.current) return;
       lastShareIdRef.current = payload.id;
+      if (historyIsLocked()) {
+        if (nav.current.getCurrentRoute()?.name !== 'Home') nav.current.navigate('Home');
+        emitLockedComposeIntent({ sharedPayload: payload, focusInput: true });
+        return;
+      }
       nav.current.navigate('Compose', { sharedPayload: payload, launchNonce: Date.now() });
     }
   }, [isAuthenticated, navigationReady]);
@@ -151,6 +161,11 @@ function ThemedNavigator({ isAuthenticated, onLoginSuccess, onLogout }: {
       void consumePendingShare().then(payload => {
         if (!payload || payload.id === lastShareIdRef.current) return;
         lastShareIdRef.current = payload.id;
+        if (historyIsLocked()) {
+          if (nav.current?.getCurrentRoute()?.name !== 'Home') nav.current?.navigate('Home');
+          emitLockedComposeIntent({ sharedPayload: payload, focusInput: true });
+          return;
+        }
         nav.current?.navigate('Compose', { sharedPayload: payload, launchNonce: Date.now() });
       });
     };

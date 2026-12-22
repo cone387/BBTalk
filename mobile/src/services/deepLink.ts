@@ -13,6 +13,34 @@ export type BBTalkDeepLink =
   | { type: 'record'; uid: string }
   | { type: 'share' };
 
+export interface LockedComposeIntent {
+  nonce: number;
+  autoStartVoice?: boolean;
+  focusInput?: boolean;
+  sharedPayload?: import('./shareExtension').SharedPayload;
+}
+
+let pendingLockedComposeIntent: LockedComposeIntent | null = null;
+const lockedComposeListeners = new Set<() => void>();
+
+export function emitLockedComposeIntent(intent: Omit<LockedComposeIntent, 'nonce'> & { nonce?: number }): void {
+  pendingLockedComposeIntent = { ...intent, nonce: intent.nonce ?? Date.now() };
+  lockedComposeListeners.forEach((listener) => listener());
+}
+
+export function consumeLockedComposeIntent(): LockedComposeIntent | null {
+  const current = pendingLockedComposeIntent;
+  pendingLockedComposeIntent = null;
+  return current;
+}
+
+export function subscribeLockedComposeIntent(listener: () => void): () => void {
+  lockedComposeListeners.add(listener);
+  return () => {
+    lockedComposeListeners.delete(listener);
+  };
+}
+
 export function parseBBTalkUrl(rawUrl: string | null | undefined): BBTalkDeepLink | null {
   if (!rawUrl || typeof rawUrl !== 'string') return null;
   const trimmed = rawUrl.trim();

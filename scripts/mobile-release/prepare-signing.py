@@ -1,5 +1,6 @@
 """Install one app's existing distribution credentials in an ephemeral macOS runner."""
 import base64
+import gzip
 import json
 import hashlib
 import os
@@ -41,7 +42,10 @@ def security(*args):
     return result.stdout
 
 
-credentials = json.loads(os.environ.pop('IOS_SIGNING_BUNDLE'))
+raw_bundle = os.environ.pop('IOS_SIGNING_BUNDLE')
+if raw_bundle.startswith('gz:'):
+    raw_bundle = gzip.decompress(base64.b64decode(raw_bundle[3:], validate=True)).decode('utf-8')
+credentials = json.loads(raw_bundle)
 if credentials['bundleIdentifier'] != BUNDLE or credentials['teamId'] != TEAM:
     raise RuntimeError('Credentials do not match the production application')
 work.mkdir(mode=0o700)

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: 'Unused App Store Connect build number (reserve through EAS first)'
+        description: 'Unused App Store Connect build number (e.g. 48)'
         required: true
         type: string
 permissions:
@@ -62,6 +62,8 @@ jobs:
           xcodebuild -workspace ios/BBTalk.xcworkspace -scheme BBTalk -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/release -archivePath build/BBTalk.xcarchive archive > test-results/ios-release/archive.log 2>&1
           xcodebuild -exportArchive -archivePath build/BBTalk.xcarchive -exportPath test-results/ios-release -exportOptionsPlist "$RUNNER_TEMP/bbtalk-signing/ExportOptions.plist" > test-results/ios-release/export.log 2>&1
           test -f test-results/ios-release/BBTalk.ipa
+          test -d build/BBTalk.xcarchive/Products/Applications/BBTalk.app/PlugIns/BBTalkWidgetExtension.appex
+          test -d build/BBTalk.xcarchive/Products/Applications/BBTalk.app/PlugIns/BBTalkShareExtension.appex
       - name: Remove signing material
         if: always()
         run: |

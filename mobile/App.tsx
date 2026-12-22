@@ -7,7 +7,7 @@ import OutboxScreen from './src/screens/OutboxScreen';
 import PasswordRecoveryScreen from './src/screens/PasswordRecoveryScreen';
 import { getSession, onSessionChange } from './src/services/session';
 import React, { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
-import { ActivityIndicator, View, Platform, AppState, useColorScheme } from 'react-native';
+import { ActivityIndicator, View, Platform, AppState, Linking, useColorScheme } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -53,6 +53,8 @@ import {
   setWidgetAuthState,
   clearWidget,
 } from './src/services/widget';
+import { parseBBTalkUrl, type BBTalkDeepLink } from './src/services/deepLink';
+import { consumePendingShare } from './src/services/shareExtension';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import AppBackgroundBlur from './src/components/AppBackgroundBlur';
 import ScreenCaptureProtection from './src/components/ScreenCaptureProtection';
@@ -94,6 +96,70 @@ function ThemedNavigator({ isAuthenticated, onLoginSuccess, onLogout }: {
 
   const nav = React.useRef<import('@react-navigation/native').NavigationContainerRef<any>>(null);
   const [navigationReady, setNavigationReady] = useState(false);
+  const pendingDeepLinkRef = React.useRef<BBTalkDeepLink | null>(null);
+  const lastShareIdRef = React.useRef<string | null>(null);
+
+  const dispatchDeepLink = useCallback(async (link: BBTalkDeepLink) => {
+    if (!navigationReady || !isAuthenticated || !nav.current) {
+      pendingDeepLinkRef.current = link;
+      return;
+    }
+    if (link.type === 'compose') {
+      nav.current.navigate('Compose', link.mode === 'voice'
+        ? { autoStartVoice: true, launchNonce: Date.now() }
+        : { launchNonce: Date.now() });
+      return;
+    }
+    if (link.type === 'record') {
+      if (historyIsLocked() || !historyPrivacyIsReady()) return;
+      const existing = store.getState().bbtalk.bbtalks.find(b => b.id === link.uid);
+      nav.current.navigate('RecordDetail', existing ? { uid: link.uid, item: existing } : { uid: link.uid });
+      return;
+    }
+    if (link.type === 'share') {
+      const payload = await consumePendingShare();
+      if (!payload || payload.id === lastShareIdRef.current) return;
+      lastShareIdRef.current = payload.id;
+      nav.current.navigate('Compose', { sharedPayload: payload, launchNonce: Date.now() });
+    }
+  }, [isAuthenticated, navigationReady]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let active = true;
+    const handleUrl = (url: string | null | undefined) => {
+      const parsed = parseBBTalkUrl(url);
+      if (parsed && active) void dispatchDeepLink(parsed);
+    };
+    void Linking.getInitialURL().then(handleUrl).catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => handleUrl(url));
+    return () => { active = false; sub.remove(); };
+  }, [dispatchDeepLink]);
+
+  useEffect(() => {
+    if (!navigationReady || !isAuthenticated) return;
+    const queued = pendingDeepLinkRef.current;
+    if (queued) {
+      pendingDeepLinkRef.current = null;
+      void dispatchDeepLink(queued);
+    }
+  }, [dispatchDeepLink, isAuthenticated, navigationReady]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios' || !navigationReady || !isAuthenticated) return;
+    const checkShareOnForeground = () => {
+      void consumePendingShare().then(payload => {
+        if (!payload || payload.id === lastShareIdRef.current) return;
+        lastShareIdRef.current = payload.id;
+        nav.current?.navigate('Compose', { sharedPayload: payload, launchNonce: Date.now() });
+      });
+    };
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'active') checkShareOnForeground();
+    });
+    return () => sub.remove();
+  }, [isAuthenticated, navigationReady]);
+
   useEffect(() => {
     if (Platform.OS !== 'ios' || !navigationReady || !isAuthenticated) return;
     const { listenForReminders } = require('./src/services/reminderLifecycle') as typeof import('./src/services/reminderLifecycle');

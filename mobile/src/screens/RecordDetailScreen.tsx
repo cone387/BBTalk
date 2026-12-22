@@ -29,7 +29,8 @@ export default function RecordDetailScreen() {
   const navigation = useNavigation<any>();
   const { params } = useRoute<any>();
   const original = params?.item as BBTalk | undefined;
-  const item = useAppSelector(s => s.bbtalk.bbtalks.find(b => b.id === original?.id)) || original;
+  const targetId = original?.id ?? (typeof params?.uid === 'string' ? params.uid : undefined);
+  const item = useAppSelector(s => targetId ? s.bbtalk.bbtalks.find(b => b.id === targetId) : undefined) || original;
   const { theme } = useTheme(); const c = theme.colors;
   const { reduceMotion } = useGlassPreferences();
   const mediaTheme = THEMES.find(t => t.key === 'dark')!;

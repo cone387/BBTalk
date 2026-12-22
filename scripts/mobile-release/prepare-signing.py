@@ -21,10 +21,11 @@ profile_roots = [Path.home() / 'Library/MobileDevice/Provisioning Profiles',
 if '--cleanup' in sys.argv:
     manifest = work / 'profile-id.txt'
     if manifest.exists():
-        uid = manifest.read_text().strip()
-        if re.fullmatch(r'[A-Fa-f0-9-]{36}', uid):
-            for folder in profile_roots:
-                (folder / f'{uid}.mobileprovision').unlink(missing_ok=True)
+        for raw_uid in manifest.read_text().splitlines():
+            uid = raw_uid.strip()
+            if re.fullmatch(r'[A-Fa-f0-9-]{36}', uid):
+                for folder in profile_roots:
+                    (folder / f'{uid}.mobileprovision').unlink(missing_ok=True)
     if work.exists():
         if work.is_symlink() or work.resolve().parent != temporary:
             raise RuntimeError('Unexpected signing directory')
@@ -59,7 +60,30 @@ if (not re.fullmatch(r'[A-Fa-f0-9-]{36}', uid)
         or decoded.get('ProvisionedDevices') or decoded.get('ProvisionsAllDevices')
         or TEAM not in decoded['TeamIdentifier']):
     raise RuntimeError('Expected this app\'s App Store distribution profile')
-(work / 'profile-id.txt').write_text(uid)
+installed_uids = [uid]
+extension_profiles = {}
+for ext_bundle, ext_profile_b64 in (credentials.get('extensionProvisioningProfiles') or {}).items():
+    if not ext_bundle.startswith(f'{BUNDLE}.'):
+        raise RuntimeError(f'Unexpected extension bundle identifier: {ext_bundle}')
+    ext_path = work / f'{ext_bundle}.mobileprovision'
+    ext_path.write_bytes(base64.b64decode(ext_profile_b64, validate=True))
+    ext_path.chmod(0o600)
+    ext_decoded = plistlib.loads(security('cms', '-D', '-i', str(ext_path)))
+    ext_uid = ext_decoded['UUID']
+    ext_entitlements = ext_decoded['Entitlements']
+    if (not re.fullmatch(r'[A-Fa-f0-9-]{36}', ext_uid)
+            or ext_entitlements.get('application-identifier') != f'{TEAM}.{ext_bundle}'
+            or ext_entitlements.get('get-task-allow')
+            or ext_decoded.get('ProvisionedDevices') or ext_decoded.get('ProvisionsAllDevices')
+            or TEAM not in ext_decoded['TeamIdentifier']):
+        raise RuntimeError(f'Expected App Store distribution profile for {ext_bundle}')
+    installed_uids.append(ext_uid)
+    extension_profiles[ext_bundle] = ext_uid
+    for folder in profile_roots:
+        folder.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ext_path, folder / f'{ext_uid}.mobileprovision')
+
+(work / 'profile-id.txt').write_text('\n'.join(installed_uids))
 for folder in profile_roots:
     folder.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(profile, folder / f'{uid}.mobileprovision')
@@ -80,8 +104,9 @@ if len(matches) != 1:
 identity = matches.pop()
 export_options = {'method': 'app-store-connect', 'teamID': TEAM, 'signingStyle': 'manual',
                   'signingCertificate': identity, 'manageAppVersionAndBuildNumber': False,
-                  'provisioningProfiles': {BUNDLE: uid}}
+                  'provisioningProfiles': {BUNDLE: uid, **extension_profiles}}
 (work / 'ExportOptions.plist').write_bytes(plistlib.dumps(export_options))
 with open(os.environ['GITHUB_ENV'], 'a') as output:
     output.write(f'IOS_PROFILE_UUID={uid}\nIOS_SIGNING_IDENTITY={identity}\n')
+    output.write(f'IOS_EXTENSION_PROFILES={json.dumps(extension_profiles)}\n')
 print('Production signing credentials imported into the temporary keychain.')

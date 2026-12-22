@@ -43,6 +43,7 @@ import { useDraftAutosave } from '../hooks/useDraftAutosave';
 import { isScopedDraftKey, isUnchangedEditDraft, readDraft, writeDraft } from '../services/drafts';
 import { retainMedia, pruneRetainedMedia, resolvePendingMediaUri, type PendingMedia } from '../services/pendingMedia';
 import { COMPOSE_TOOLBAR_LABELS } from '../utils/composeToolbarLabels';
+import { formatSharedPayload, type SharedPayload } from '../services/shareExtension';
 
 import { useAudioPlayer, setAudioModeAsync } from 'expo-audio';
 
@@ -261,6 +262,8 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
   const [locationNameDraft, setLocationNameDraft] = useState('');
   const [keyboardH, setKeyboardH] = useState(0);
   const [voiceRecording, setVoiceRecording] = useState(false);
+  const handledVoiceNonceRef = useRef<unknown>(null);
+  const handledShareIdRef = useRef<string | null>(null);
   const holdRecording = useHoldToRecord(() => { Keyboard.dismiss(); setVoiceRecording(true); }, voiceRecording || uploading || submitting, () => { Keyboard.dismiss(); setVoiceRecording(true); });
   const [editMode, setEditMode] = useState<'edit' | 'preview'>('edit');
   const publishedRef = useRef(false);
@@ -370,6 +373,38 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
 
     return () => { cancelled = true; s1.remove(); s2.remove(); };
   }, []);
+
+  // 来自锁屏/桌面语音小组件的一键语音录入
+  useEffect(() => {
+    if (isEditing || !route.params?.autoStartVoice) return;
+    if ((!historyReady || historyLocked) && !lockedCapture) return;
+    const nonce = route.params?.launchNonce ?? 'auto-voice';
+    if (handledVoiceNonceRef.current === nonce) return;
+    handledVoiceNonceRef.current = nonce;
+    Keyboard.dismiss();
+    setVoiceRecording(true);
+  }, [isEditing, route.params?.autoStartVoice, route.params?.launchNonce, historyReady, historyLocked, lockedCapture]);
+
+  // 来自 iOS 分享扩展的预填内容与附件
+  useEffect(() => {
+    if (isEditing || !draftReady) return;
+    const shared = route.params?.sharedPayload as SharedPayload | undefined;
+    if (!shared || !shared.id || handledShareIdRef.current === shared.id) return;
+    handledShareIdRef.current = shared.id;
+    const formatted = formatSharedPayload(shared);
+    if (formatted.content) {
+      setContent(prev => {
+        if (!prev.trim()) {
+          if (formatted.cursorAtStart) pendingSelection.current = { start: 0, end: 0 };
+          return formatted.content;
+        }
+        return `${prev.trimEnd()}\n\n${formatted.content.trimStart()}`;
+      });
+    }
+    if (formatted.files.length > 0) {
+      void addMedia(formatted.files);
+    }
+  }, [isEditing, draftReady, route.params?.sharedPayload]);
 
   usePreventRemove(!lockedCapture && (submitting || uploading || hasUnsavedChanges()), ({ data }) => {
     if (publishedRef.current || leavingRef.current || !isCurrentSession(session)) { navigation.dispatch(data.action); return; }

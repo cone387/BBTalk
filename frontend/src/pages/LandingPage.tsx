@@ -317,7 +317,10 @@ export default function LandingPage() {
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面端 · 随手记一笔</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过悬浮球、托盘或全局快捷键唤起小窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
           <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>Windows 桌面端实际界面 · 示例内容 · 点击图片查看大图</p>
-          <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center min-h-11 mt-3 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>下载 Windows 桌面端 →</a>
+          <div className="mt-3 flex flex-wrap items-center gap-4">
+            <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>从 Microsoft Store 获取 →</a>
+            <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center min-h-11 text-sm hover:underline" style={{ color: 'var(--lp-muted)' }}>直装包 (.exe)</a>
+          </div>
         </figcaption>
       </figure>
     </div>
@@ -553,10 +556,10 @@ export default function LandingPage() {
           <div className="font-semibold text-sm">Web 网页版</div>
         </div>
       </Link>
-      <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+      <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h9.5V13H2V3.5zm10.5 0H22V13h-9.5V3.5zM2 14h9.5v9.5H2V14zm10.5 0H22v9.5h-9.5V14z"/></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".8"}}>直接下载 · 自动更新</div>
+          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>Microsoft Store</div>
           <div className="font-semibold text-sm">Windows 桌面端</div>
         </div>
       </a>
@@ -576,7 +579,7 @@ export default function LandingPage() {
       </a>
     </div>
     <div className="mt-8 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-      <p><a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{ color: 'var(--lp-primary)' }}>下载 Windows 安装包</a> · 支持后台静默自动更新（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
+      <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>Microsoft Store 官方商店（推荐）</a> · 或<a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{ color: 'var(--lp-primary)' }}>下载 Windows 安装包</a>（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
       <p>iOS：TestFlight 内测 · <a href="/support/" className="underline" style={{"color": "#0A84FF"}}>咨询 iOS 内测</a></p>
       <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="underline" style={{"color": "#0A84FF"}}>下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/ChewyBBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>GitHub Releases</a>）</p>
       <p>原生端支持日历回顾、日期筛选和离线保存待提交记录，联网后可重试同步。</p>

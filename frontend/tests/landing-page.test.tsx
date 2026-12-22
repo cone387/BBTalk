@@ -18,6 +18,7 @@ it('distinguishes available clients and explains voice, offline and hosting limi
   expect(screen.getByRole('heading', { level: 1 }).querySelector('.text-gradient')?.textContent).toBe('私人碎碎念')
   expect(document.querySelector('.landing-root .glass')).toBeTruthy()
   expect(document.querySelector('.landing-root .grid-bg .anim-float')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Microsoft Store 官方商店（推荐）' }).getAttribute('href')).toBe('https://apps.microsoft.com/detail/9P3PX3SNG1LF')
   expect(screen.getByRole('link', { name: '下载 Windows 安装包' }).getAttribute('href')).toBe('/downloads/desktop/BBTalk-Setup-latest.exe')
   const releaseLinks = screen.getAllByRole('link', { name: 'GitHub Releases' }).map(el => el.getAttribute('href'))
   expect(releaseLinks).toContain('https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable')

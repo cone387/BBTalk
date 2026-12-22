@@ -9,7 +9,7 @@
 import { store } from '../../store';
 import { getSession, isCurrentSession } from '../session';
 import { getHistoryPrivacyRevision, historyIsLocked, historyPrivacyIsReady, historyPrivacyIsSuspended } from '../historyPrivacy';
-import type { WidgetConfig, WidgetPayload } from './types';
+import type { WidgetConfig, WidgetPayload, WidgetTheme } from './types';
 import {
   DEFAULT_THEME,
   DEFAULT_CONFIG,
@@ -44,6 +44,24 @@ function enqueueWrite(operation: () => Promise<void>): Promise<void> {
 }
 const MAX_RELOAD_FAILURES = 3;
 const RELOAD_COOLDOWN_MS = 5 * 60 * 1000;
+let activeWidgetTheme: WidgetTheme = DEFAULT_THEME;
+
+/** 更新小组件主题配色（由 ThemeProvider 在主题切换时同步） */
+export function setWidgetTheme(theme: WidgetTheme): void {
+  if (
+    activeWidgetTheme.primary === theme.primary &&
+    activeWidgetTheme.background === theme.background &&
+    activeWidgetTheme.text === theme.text
+  ) {
+    return;
+  }
+  activeWidgetTheme = { ...theme };
+  if (getSession().scope && !historyIsLocked() && historyPrivacyIsReady()) {
+    void syncWidget();
+  } else if (getSession().scope && historyIsLocked()) {
+    void clearWidget('locked');
+  }
+}
 
 /** 构建 payload 并按 32KB 上限做三级裁剪 */
 function buildPayload(
@@ -61,7 +79,7 @@ function buildPayload(
     configHash: computeConfigHash(config),
     locked,
     authenticated,
-    theme: DEFAULT_THEME,
+    theme: activeWidgetTheme,
     items,
     placeholder: !authenticated ? '请登录' : locked ? '已锁定' : null,
   };
@@ -192,7 +210,7 @@ export async function clearWidget(reason: ClearReason): Promise<void> {
       configHash: computeConfigHash(DEFAULT_CONFIG),
       locked: reason === 'locked',
       authenticated: reason !== 'logout',
-      theme: DEFAULT_THEME,
+      theme: activeWidgetTheme,
       items: [],
       placeholder: placeholderMap[reason],
     };

@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { THEMES, type Theme } from './themes';
 import { GlassPreferencesProvider } from './GlassPreferences';
 import { setDialogColorScheme } from './dialogTheme';
+import { setWidgetTheme } from '../services/widget';
 export { THEMES } from './themes';
 export type { Theme, ThemeColors } from './themes';
 
@@ -39,6 +40,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS === 'ios' || Platform.OS === 'android') return () => Appearance.setColorScheme?.(null);
   }, []);
   useEffect(() => { setDialogColorScheme(theme.key === 'dark' ? 'dark' : 'light'); }, [theme.key]);
+  useEffect(() => {
+    setWidgetTheme({
+      primary: theme.colors.primary,
+      background: theme.colors.cardBg,
+      text: theme.colors.text,
+    });
+  }, [theme.colors.primary, theme.colors.cardBg, theme.colors.text]);
   useEffect(() => {
     AsyncStorage.getItem(THEME_STORAGE_KEY).then(key => {
       if (key === 'system' || THEMES.some(t => t.key === key)) setPreference(key!);

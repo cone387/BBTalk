@@ -8,7 +8,7 @@ import PrivacyLockOverlay from './PrivacyLockOverlay';
 import PrivacyLoading from './PrivacyLoading';
 
 /** All authenticated stack destinations share the same in-place unlock gate. */
-export default function PrivacyBoundary({ children, preserveState = false }: React.PropsWithChildren<{ preserveState?: boolean }>) {
+export default function PrivacyBoundary({ children, preserveState = false, allowLockedCapture = false }: React.PropsWithChildren<{ preserveState?: boolean; allowLockedCapture?: boolean }>) {
   const privacy = usePrivacyController();
   const locked = useSyncExternalStore(subscribeHistoryPrivacy, historyIsLocked, historyIsLocked);
   const ready = useSyncExternalStore(subscribeHistoryPrivacy, historyPrivacyIsReady, historyPrivacyIsReady);
@@ -24,7 +24,7 @@ export default function PrivacyBoundary({ children, preserveState = false }: Rea
       {children}
     </View>}
     {privacy?.settingsError ? <PrivacyLoading onRetry={() => { void privacy.loadPrivacySettings(); }} /> : !ready ? <PrivacyLoading /> : !allowed && privacy && <PrivacyLockOverlay
-      locked biometricAvailable={privacy.biometricAvailable} allowComposeWhenLocked={false}
+      locked biometricAvailable={privacy.biometricAvailable} allowComposeWhenLocked={allowLockedCapture && privacy.allowComposeWhenLocked}
       unlockPassword={privacy.unlockPassword} unlocking={privacy.unlocking} lockKeyboardH={privacy.lockKeyboardH}
       onUnlockPasswordChange={privacy.setUnlockPassword} onUnlock={privacy.handleUnlock}
       onBiometricUnlock={privacy.handleBiometricUnlock} onCompose={() => {}} onVoiceRecord={() => {}}
@@ -32,8 +32,8 @@ export default function PrivacyBoundary({ children, preserveState = false }: Rea
   </View>;
 }
 
-export function protectScreen<P extends object>(Screen: React.ComponentType<P>, preserveState = false) {
+export function protectScreen<P extends object>(Screen: React.ComponentType<P>, preserveState = false, allowLockedCapture = false) {
   return function ProtectedScreen(props: P) {
-    return <PrivacyBoundary preserveState={preserveState}><Screen {...props} /></PrivacyBoundary>;
+    return <PrivacyBoundary preserveState={preserveState} allowLockedCapture={allowLockedCapture}><Screen {...props} /></PrivacyBoundary>;
   };
 }

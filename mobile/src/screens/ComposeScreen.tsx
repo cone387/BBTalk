@@ -734,7 +734,7 @@ export default function ComposeScreen({ lockedCapture = false, onRequestUnlock }
           <TextInput ref={inputRef} style={[styles.textInput, { color: c.text }]}
             accessibilityLabel="记录内容"
             placeholder="此刻，有什么想记下来的？" placeholderTextColor={c.textTertiary}
-            editable={!submitting && draftReady} value={content} onChangeText={value => { recordHistoryActivity(); setContent(value); }} multiline textAlignVertical="top" autoFocus={!isEditing && !lockedCapture}
+            editable={!submitting && draftReady} value={content} onChangeText={value => { recordHistoryActivity(); setContent(value); }} multiline textAlignVertical="top" autoFocus={!isEditing && !route.params?.autoStartVoice}
             onSelectionChange={(e) => { selectionRef.current = { start: e.nativeEvent.selection.start, end: e.nativeEvent.selection.end ?? e.nativeEvent.selection.start }; setCursorPos(e.nativeEvent.selection.start); }}
             scrollEnabled={true} />
         </View>

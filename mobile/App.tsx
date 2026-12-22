@@ -68,7 +68,7 @@ const PrivateDrafts = protectScreen(DraftsScreen);
 const PrivateOutbox = protectScreen(OutboxScreen);
 // Modal insets must be measured in the presented sheet, not inherited from the full screen.
 const ComposeRoute = (props: React.ComponentProps<typeof ComposeScreen>) => <SafeAreaProvider><ComposeScreen {...props} /></SafeAreaProvider>;
-const PrivateCompose = protectScreen(ComposeRoute, true);
+const PrivateCompose = protectScreen(ComposeRoute, true, true);
 const PrivateReminderSettings = protectScreen(ReminderSettingsScreen, true);
 const PrivateProfile = protectScreen(ProfileEditScreen);
 const PrivatePrivacySettings = protectScreen(PrivacySettingsScreen);

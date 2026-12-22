@@ -43,7 +43,7 @@ struct WidgetPayloadModel: Codable {
     configHash: "sample",
     locked: false,
     authenticated: true,
-    theme: WidgetThemeModel(primary: "#3B82F6", background: "#FFFFFF", text: "#1F2937"),
+    theme: WidgetThemeModel(primary: "#2563EB", background: "#FFFFFF", text: "#111827"),
     items: [
       WidgetItemModel(
         uid: "sample-1",
@@ -51,7 +51,7 @@ struct WidgetPayloadModel: Codable {
         updatedAt: ISO8601DateFormatter().string(from: Date()),
         isPinned: true,
         visibility: "private",
-        tags: [WidgetTagModel(name: "灵感", color: "#3B82F6")],
+        tags: [WidgetTagModel(name: "灵感", color: "#2563EB")],
         thumbnailUrl: nil
       ),
       WidgetItemModel(
@@ -115,7 +115,7 @@ private func formatRelativeTime(_ iso: String) -> String {
   return formatter.string(from: date)
 }
 
-private func colorFromHex(_ hex: String, fallback: Color = .blue) -> Color {
+private func colorFromHex(_ hex: String, fallback: Color = Color(red: 0.145, green: 0.388, blue: 0.922)) -> Color {
   let cleaned = hex.trimmingCharacters(in: CharacterSet.alphanumerics.inverted)
   var int: UInt64 = 0
   guard Scanner(string: cleaned).scanHexInt64(&int), cleaned.count == 6 else { return fallback }
@@ -134,11 +134,23 @@ private func cleanPreviewText(_ raw: String) -> String {
 
 private extension View {
   @ViewBuilder
-  func adaptiveWidgetBackground() -> some View {
+  func lockScreenWidgetBackground() -> some View {
     if #available(iOSApplicationExtension 17.0, *) {
-      self.containerBackground(.fill.tertiary, for: .widget)
+      self.containerBackground(for: .widget) { Color.clear }
     } else {
-      self.padding(12).background(Color(.systemBackground))
+      self
+    }
+  }
+
+  @ViewBuilder
+  func homeScreenWidgetBackground(colorScheme: ColorScheme) -> some View {
+    let bg = colorScheme == .dark
+      ? Color(red: 0.067, green: 0.075, blue: 0.094) // #111318 (BBTalk Dark)
+      : Color(red: 0.969, green: 0.976, blue: 0.988) // #F7F9FC (BBTalk Light)
+    if #available(iOSApplicationExtension 17.0, *) {
+      self.containerBackground(bg, for: .widget)
+    } else {
+      self.padding(14).background(bg)
     }
   }
 }
@@ -153,7 +165,7 @@ struct QuickComposeWidgetView: View {
         .widgetAccentable()
     }
     .widgetURL(URL(string: "bbtalk://compose"))
-    .adaptiveWidgetBackground()
+    .lockScreenWidgetBackground()
   }
 }
 
@@ -180,7 +192,7 @@ struct QuickVoiceWidgetView: View {
         .widgetAccentable()
     }
     .widgetURL(URL(string: "bbtalk://compose?mode=voice"))
-    .adaptiveWidgetBackground()
+    .lockScreenWidgetBackground()
   }
 }
 
@@ -200,6 +212,7 @@ struct BBTalkQuickVoiceWidget: Widget {
 // MARK: - 3. 最近碎碎念（锁屏矩形 / 锁屏单行 / 桌面小号 & 中号）
 struct LatestWidgetView: View {
   @Environment(\.widgetFamily) private var family
+  @Environment(\.colorScheme) private var colorScheme
   let entry: BBTalkWidgetEntry
 
   private var payload: WidgetPayloadModel? { entry.payload }
@@ -207,23 +220,40 @@ struct LatestWidgetView: View {
   private var isAuthenticated: Bool { payload?.authenticated ?? false }
   private var items: [WidgetItemModel] { payload?.items ?? [] }
   private var accentColor: Color {
-    colorFromHex(payload?.theme.primary ?? "#3B82F6")
+    colorFromHex(payload?.theme.primary ?? "#2563EB")
+  }
+  private var cardFill: Color {
+    colorScheme == .dark
+      ? Color(red: 0.125, green: 0.141, blue: 0.176) // #20242D
+      : Color.white
+  }
+  private var cardBorder: Color {
+    colorScheme == .dark
+      ? Color(red: 0.200, green: 0.255, blue: 0.333).opacity(0.6) // #334155
+      : Color(red: 0.898, green: 0.906, blue: 0.922) // #E5E7EB
+  }
+  private var primaryText: Color {
+    colorScheme == .dark
+      ? Color(red: 0.945, green: 0.961, blue: 0.976) // #F1F5F9
+      : Color(red: 0.067, green: 0.094, blue: 0.153) // #111827
+  }
+  private var secondaryText: Color {
+    colorScheme == .dark
+      ? Color(red: 0.580, green: 0.639, blue: 0.722) // #94A3B8
+      : Color(red: 0.384, green: 0.420, blue: 0.478) // #626B7A
   }
 
   var body: some View {
-    Group {
-      switch family {
-      case .accessoryRectangular:
-        lockScreenRectangularView
-      case .accessoryInline:
-        lockScreenInlineView
-      case .systemMedium:
-        homeScreenMediumView
-      default:
-        homeScreenSmallView
-      }
+    switch family {
+    case .accessoryRectangular:
+      lockScreenRectangularView.lockScreenWidgetBackground()
+    case .accessoryInline:
+      lockScreenInlineView.lockScreenWidgetBackground()
+    case .systemMedium:
+      homeScreenMediumView.homeScreenWidgetBackground(colorScheme: colorScheme)
+    default:
+      homeScreenSmallView.homeScreenWidgetBackground(colorScheme: colorScheme)
     }
-    .adaptiveWidgetBackground()
   }
 
   private var lockScreenRectangularView: some View {
@@ -277,7 +307,7 @@ struct LatestWidgetView: View {
   private var lockScreenInlineView: some View {
     Group {
       if isLocked {
-        Label("BBTalk 防窥保护中", systemImage: "lock.fill")
+        Label("BBTalk · 快速记录", systemImage: "lock.fill")
       } else if let first = items.first, isAuthenticated {
         Label(cleanPreviewText(first.content), systemImage: "square.and.pencil")
       } else {
@@ -289,61 +319,118 @@ struct LatestWidgetView: View {
 
   private var homeScreenSmallView: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack(spacing: 5) {
-        Circle()
+      HStack(spacing: 6) {
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
           .fill(accentColor)
-          .frame(width: 7, height: 7)
+          .frame(width: 4, height: 12)
         Text("BBTalk")
-          .font(.caption.weight(.semibold))
-          .foregroundStyle(.secondary)
+          .font(.caption.weight(.bold))
+          .foregroundStyle(primaryText)
         Spacer()
         if let first = items.first, isAuthenticated, !isLocked {
           Text(formatRelativeTime(first.updatedAt))
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(secondaryText)
         }
       }
 
       if isLocked {
+        VStack(alignment: .leading, spacing: 6) {
+          HStack(spacing: 5) {
+            Image(systemName: "lock.shield.fill")
+              .font(.caption)
+              .foregroundStyle(accentColor)
+            Text("防窥保护中")
+              .font(.caption.weight(.semibold))
+              .foregroundStyle(primaryText)
+          }
+          Text("点下方按钮直接记录，不暴露历史内容")
+            .font(.system(size: 11))
+            .foregroundStyle(secondaryText)
+            .lineLimit(2)
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
         Spacer(minLength: 0)
-        Label("防窥保护中", systemImage: "lock.fill")
-          .font(.subheadline.weight(.medium))
-          .foregroundStyle(.secondary)
-        Spacer(minLength: 0)
+        HStack(spacing: 8) {
+          Link(destination: URL(string: "bbtalk://compose")!) {
+            Label("记录", systemImage: "square.and.pencil")
+              .font(.system(size: 11, weight: .semibold))
+              .frame(maxWidth: .infinity)
+              .padding(.vertical, 6)
+              .background(accentColor, in: Capsule())
+              .foregroundStyle(.white)
+          }
+          Link(destination: URL(string: "bbtalk://compose?mode=voice")!) {
+            Image(systemName: "mic.fill")
+              .font(.system(size: 12, weight: .semibold))
+              .frame(width: 28, height: 26)
+              .background(accentColor.opacity(colorScheme == .dark ? 0.24 : 0.12), in: Circle())
+              .foregroundStyle(accentColor)
+          }
+        }
       } else if !isAuthenticated {
         Spacer(minLength: 0)
         Text("打开 BBTalk 登录")
-          .font(.subheadline)
-          .foregroundStyle(.secondary)
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(secondaryText)
         Spacer(minLength: 0)
       } else if let first = items.first {
-        Text(cleanPreviewText(first.content))
-          .font(.subheadline)
-          .lineLimit(4)
-          .foregroundStyle(.primary)
-        Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(cleanPreviewText(first.content))
+            .font(.system(size: 13, weight: .regular))
+            .lineSpacing(2)
+            .lineLimit(4)
+            .foregroundStyle(primaryText)
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
+
+        HStack(spacing: 6) {
+          if let tag = first.tags.first {
+            Text("#\(tag.name)")
+              .font(.system(size: 10, weight: .semibold))
+              .padding(.horizontal, 7)
+              .padding(.vertical, 3)
+              .background(colorFromHex(tag.color, fallback: accentColor).opacity(0.14), in: Capsule())
+              .foregroundStyle(colorFromHex(tag.color, fallback: accentColor))
+              .lineLimit(1)
+          }
+          Spacer()
+          Link(destination: URL(string: "bbtalk://compose?mode=voice")!) {
+            Image(systemName: "mic.fill")
+              .font(.system(size: 11, weight: .semibold))
+              .foregroundStyle(accentColor)
+              .frame(width: 24, height: 24)
+              .background(accentColor.opacity(colorScheme == .dark ? 0.22 : 0.12), in: Circle())
+          }
+          Link(destination: URL(string: "bbtalk://compose")!) {
+            Image(systemName: "plus")
+              .font(.system(size: 12, weight: .bold))
+              .foregroundStyle(.white)
+              .frame(width: 24, height: 24)
+              .background(accentColor, in: Circle())
+          }
+        }
       } else {
         Spacer(minLength: 0)
         Text(payload?.placeholder ?? "还没有记录，点右下角写一条")
           .font(.caption)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(secondaryText)
         Spacer(minLength: 0)
-      }
-
-      HStack {
-        if let tag = items.first?.tags.first, isAuthenticated, !isLocked {
-          Text("#\(tag.name)")
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(colorFromHex(tag.color, fallback: accentColor))
-            .lineLimit(1)
-        }
-        Spacer()
-        Link(destination: URL(string: "bbtalk://compose")!) {
-          Image(systemName: "plus")
-            .font(.caption.weight(.bold))
-            .foregroundStyle(.white)
-            .frame(width: 26, height: 26)
-            .background(accentColor, in: Circle())
+        HStack {
+          Spacer()
+          Link(destination: URL(string: "bbtalk://compose")!) {
+            Image(systemName: "plus")
+              .font(.system(size: 12, weight: .bold))
+              .foregroundStyle(.white)
+              .frame(width: 26, height: 26)
+              .background(accentColor, in: Circle())
+          }
         }
       }
     }
@@ -353,24 +440,25 @@ struct LatestWidgetView: View {
   private var homeScreenMediumView: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 6) {
-        Circle()
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
           .fill(accentColor)
-          .frame(width: 8, height: 8)
+          .frame(width: 4, height: 14)
         Text("BBTalk")
-          .font(.subheadline.weight(.semibold))
+          .font(.subheadline.weight(.bold))
+          .foregroundStyle(primaryText)
         Spacer()
         Link(destination: URL(string: "bbtalk://compose?mode=voice")!) {
           Label("语音", systemImage: "mic.fill")
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 9)
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(accentColor.opacity(0.14), in: Capsule())
+            .background(accentColor.opacity(colorScheme == .dark ? 0.24 : 0.12), in: Capsule())
             .foregroundStyle(accentColor)
         }
         Link(destination: URL(string: "bbtalk://compose")!) {
           Label("记录", systemImage: "square.and.pencil")
-            .font(.caption2.weight(.semibold))
-            .padding(.horizontal, 9)
+            .font(.system(size: 11, weight: .semibold))
+            .padding(.horizontal, 10)
             .padding(.vertical, 5)
             .background(accentColor, in: Capsule())
             .foregroundStyle(.white)
@@ -378,41 +466,58 @@ struct LatestWidgetView: View {
       }
 
       if isLocked {
-        Spacer(minLength: 0)
-        HStack(spacing: 6) {
-          Image(systemName: "lock.fill")
-            .foregroundStyle(.secondary)
-          Text("防窥保护中，点击右上角仍可快速记录")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+          Image(systemName: "lock.shield.fill")
+            .font(.title3)
+            .foregroundStyle(accentColor)
+          VStack(alignment: .leading, spacing: 2) {
+            Text("防窥保护中")
+              .font(.caption.weight(.semibold))
+              .foregroundStyle(primaryText)
+            Text("历史记录已隐藏，点击右上角「记录」或「语音」可直接录入")
+              .font(.system(size: 11))
+              .foregroundStyle(secondaryText)
+              .lineLimit(2)
+          }
+          Spacer(minLength: 0)
         }
-        Spacer(minLength: 0)
+        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .background(cardFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
       } else if !isAuthenticated {
         Spacer(minLength: 0)
         Text("登录 BBTalk 后在这里查看最近碎碎念")
           .font(.caption)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(secondaryText)
         Spacer(minLength: 0)
       } else if items.isEmpty {
         Spacer(minLength: 0)
         Text(payload?.placeholder ?? "还没有记录，点右上角记一条吧")
           .font(.caption)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(secondaryText)
         Spacer(minLength: 0)
       } else {
         VStack(alignment: .leading, spacing: 6) {
           ForEach(items.prefix(3)) { item in
             Link(destination: URL(string: "bbtalk://record/\(item.uid)") ?? URL(string: "bbtalk://compose")!) {
-              HStack(alignment: .firstTextBaseline, spacing: 6) {
+              HStack(alignment: .center, spacing: 8) {
+                Circle()
+                  .fill(item.tags.first.map { colorFromHex($0.color, fallback: accentColor) } ?? accentColor.opacity(0.6))
+                  .frame(width: 5, height: 5)
                 Text(cleanPreviewText(item.content))
-                  .font(.caption)
-                  .foregroundStyle(.primary)
+                  .font(.system(size: 12, weight: .regular))
+                  .foregroundStyle(primaryText)
                   .lineLimit(1)
                 Spacer(minLength: 6)
                 Text(formatRelativeTime(item.updatedAt))
-                  .font(.caption2)
-                  .foregroundStyle(.tertiary)
+                  .font(.system(size: 10, weight: .medium))
+                  .foregroundStyle(secondaryText)
               }
+              .padding(.horizontal, 10)
+              .padding(.vertical, 6)
+              .background(cardFill, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+              .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).stroke(cardBorder, lineWidth: 0.5))
             }
           }
         }

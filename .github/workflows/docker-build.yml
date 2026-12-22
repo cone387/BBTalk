@@ -68,12 +68,17 @@ jobs:
 
     - name: Log in to Aliyun ACR
       id: acr-login
-      if: github.event_name != 'pull_request' && secrets.ACR_USERNAME != '' && secrets.ACR_PASSWORD != ''
-      uses: docker/login-action@v3
-      with:
-        registry: ${{ env.ACR_REGISTRY }}
-        username: ${{ secrets.ACR_USERNAME }}
-        password: ${{ secrets.ACR_PASSWORD }}
+      if: github.event_name != 'pull_request'
+      env:
+        ACR_USERNAME: ${{ secrets.ACR_USERNAME }}
+        ACR_PASSWORD: ${{ secrets.ACR_PASSWORD }}
+      run: |
+        if [ -n "$ACR_USERNAME" ] && [ -n "$ACR_PASSWORD" ]; then
+          echo "$ACR_PASSWORD" | docker login "${{ env.ACR_REGISTRY }}" -u "$ACR_USERNAME" --password-stdin
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "enabled=false" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Extract metadata
       id: meta
@@ -81,7 +86,7 @@ jobs:
       with:
         images: |
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          ${{ steps.acr-login.outcome == 'success' && format('{0}/{1}', env.ACR_REGISTRY, env.ACR_IMAGE_NAME) || '' }}
+          ${{ steps.acr-login.outputs.enabled == 'true' && format('{0}/{1}', env.ACR_REGISTRY, env.ACR_IMAGE_NAME) || '' }}
         tags: |
           type=ref,event=branch
           type=ref,event=pr
@@ -106,7 +111,7 @@ jobs:
       id: deploy-ref
       if: github.event_name != 'pull_request'
       run: |
-        if [ "${{ steps.acr-login.outcome }}" = "success" ]; then
+        if [ "${{ steps.acr-login.outputs.enabled }}" = "true" ]; then
           echo "image=${{ env.ACR_REGISTRY }}/${{ env.ACR_IMAGE_NAME }}@${{ steps.image.outputs.digest }}" >> "$GITHUB_OUTPUT"
         else
           echo "image=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.image.outputs.digest }}" >> "$GITHUB_OUTPUT"

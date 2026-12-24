@@ -4,6 +4,7 @@ import { EventEmitter } from 'node:events';
 const mocks = vi.hoisted(() => ({
   packaged: true,
   handlers: new Map<string, Function>(),
+  powerHandlers: new Map<string, Array<() => void>>(),
   send: vi.fn(), check: vi.fn(), download: vi.fn(), install: vi.fn(), hide: vi.fn(),
   compose: null as any,
 }));
@@ -16,12 +17,17 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => [{ isDestroyed: () => false, webContents: { send: mocks.send } }] },
   ipcMain: { handle: (name: string, handler: Function) => mocks.handlers.set(name, handler) },
   Notification: { isSupported: () => false },
+  powerMonitor: {
+    on: (event: string, handler: () => void) => { mocks.powerHandlers.set(event, [...(mocks.powerHandlers.get(event) || []), handler]); },
+    off: (event: string, handler: () => void) => { mocks.powerHandlers.set(event, (mocks.powerHandlers.get(event) || []).filter(fn => fn !== handler)); },
+  },
 }));
 vi.mock('../windows/composeWindow', () => ({ getComposeWindow: () => mocks.compose, hideComposeWindow: () => mocks.hide() }));
 vi.mock('../windows/settingsWindow', () => ({ showSettingsWindow: vi.fn() }));
 
 beforeEach(() => {
   vi.resetModules(); vi.clearAllMocks(); vi.useFakeTimers();
+  mocks.powerHandlers.clear();
   vi.spyOn(process, 'platform', 'get').mockReturnValue('win32');
   events = new EventEmitter(); mocks.packaged = true; mocks.compose = null;
   mocks.check.mockResolvedValue(null); mocks.download.mockResolvedValue([]);
@@ -29,14 +35,17 @@ beforeEach(() => {
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 async function setup() { const module = await import('../updater'); module.registerUpdater(); return module; }
 
-it('checks after startup and periodically, without installing on ordinary quit', async () => {
+it('checks after startup, every 30 minutes, and on system resume without installing on ordinary quit', async () => {
   await setup();
   expect((events as any).autoInstallOnAppQuit).toBe(false);
   expect((events as any).allowDowngrade).toBe(false);
   await vi.advanceTimersByTimeAsync(15_000);
   expect(mocks.check).toHaveBeenCalledTimes(1);
-  await vi.advanceTimersByTimeAsync(6 * 60 * 60 * 1000);
+  await vi.advanceTimersByTimeAsync(30 * 60 * 1000);
   expect(mocks.check).toHaveBeenCalledTimes(2);
+  mocks.powerHandlers.get('resume')?.forEach(fn => fn());
+  await Promise.resolve();
+  expect(mocks.check).toHaveBeenCalledTimes(3);
 });
 it('deduplicates checks, automatically downloads and broadcasts progress/readiness', async () => {
   const update = await setup();

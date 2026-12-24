@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, powerMonitor } from 'electron';
 import updater from 'electron-updater';
 import { getComposeWindow, hideComposeWindow } from './windows/composeWindow';
 import { showSettingsWindow } from './windows/settingsWindow';
@@ -116,7 +116,13 @@ export function registerUpdater() {
     }
   });
   const startup = setTimeout(() => { void checkForUpdate(); }, 15_000);
-  const periodic = setInterval(() => { void checkForUpdate(); }, 6 * 60 * 60 * 1000);
+  const periodic = setInterval(() => { void checkForUpdate(); }, 30 * 60 * 1000);
   startup.unref(); periodic.unref();
-  app.once('will-quit', () => { clearTimeout(startup); clearInterval(periodic); });
+  const onResume = () => { void checkForUpdate(); };
+  powerMonitor?.on?.('resume', onResume);
+  app.once('will-quit', () => {
+    clearTimeout(startup);
+    clearInterval(periodic);
+    powerMonitor?.off?.('resume', onResume);
+  });
 }

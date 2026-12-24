@@ -1,7 +1,7 @@
 /**
  * Compose 相关 IPC：打开/关闭窗口、发布 BBTalk、草稿读写、设置与预览。
  */
-import { ipcMain, dialog, app, BrowserWindow, Notification, shell } from 'electron';
+import { ipcMain, dialog, app, BrowserWindow, shell } from 'electron';
 import { writeFileSync } from 'node:fs';
 import { showComposeWindow, hideComposeWindow, isComposeVisible, resizeComposeWindow, getComposeWindow } from '../windows/composeWindow';
 import { showLoginWindow, hideLoginWindow } from '../windows/loginWindow';
@@ -23,7 +23,7 @@ function normalizeTheme(value: unknown): ThemePreference {
 }
 
 function readPreferences(): DesktopPreferences {
-  const general = store.get('general') || { autoStart: false, notifyOnPublish: false, reminderNotificationsEnabled: true, webUrl: 'https://bbtalk.space' };
+  const general = store.get('general') || { autoStart: false, reminderNotificationsEnabled: true, webUrl: 'https://bbtalk.space' };
   const hotkey = store.get('hotkey') || DEFAULT_HOTKEYS;
   return {
     autoStart: Boolean(general.autoStart),
@@ -31,7 +31,6 @@ function readPreferences(): DesktopPreferences {
     theme: normalizeTheme(general.theme),
     submitShortcut: general.submitShortcut === 'mod+enter' ? 'mod+enter' : 'enter',
     autoHideAfterPublish: Boolean(general.autoHideAfterPublish),
-    notifyOnPublish: Boolean(general.notifyOnPublish),
     reminderNotificationsEnabled: general.reminderNotificationsEnabled !== false,
     hotkeys: {
       toggleCompose: hotkey.toggleCompose || DEFAULT_HOTKEYS.toggleCompose,
@@ -74,7 +73,7 @@ export function registerComposeIpc() {
   ipcMain.handle('settings:get-version', () => app.getVersion());
   ipcMain.handle('settings:get-preferences', () => readPreferences());
   ipcMain.handle('settings:update-preferences', (_, patch: Partial<Omit<DesktopPreferences, 'hotkeyStatus'>>) => {
-    const general = { ...(store.get('general') || { autoStart: false, notifyOnPublish: false, webUrl: getApiUrl() }) };
+    const general = { ...(store.get('general') || { autoStart: false, webUrl: getApiUrl() }) };
     if (typeof patch.autoStart === 'boolean' && !process.windowsStore) {
       general.autoStart = patch.autoStart;
       try {
@@ -93,9 +92,6 @@ export function registerComposeIpc() {
     }
     if (typeof patch.autoHideAfterPublish === 'boolean') {
       general.autoHideAfterPublish = patch.autoHideAfterPublish;
-    }
-    if (typeof patch.notifyOnPublish === 'boolean') {
-      general.notifyOnPublish = patch.notifyOnPublish;
     }
     if (typeof patch.reminderNotificationsEnabled === 'boolean') {
       general.reminderNotificationsEnabled = patch.reminderNotificationsEnabled;
@@ -161,15 +157,6 @@ export function registerComposeIpc() {
     } catch {
       return [];
     }
-  });
-
-  ipcMain.handle('compose:notify-publish', (_, message: string) => {
-    if (!store.get('general.notifyOnPublish')) return;
-    try {
-      if (Notification && typeof Notification.isSupported === 'function' && Notification.isSupported()) {
-        new Notification({ title: 'BBTalk', body: message || '碎碎念已发布' }).show();
-      }
-    } catch { /* ignore notification errors */ }
   });
 
   ipcMain.handle('compose:open-image-preview', async (_, session: SubmissionSession, id: string, title?: string) => {

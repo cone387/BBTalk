@@ -124,14 +124,15 @@ describe('routing', () => {
     if (destination === '/desktop/authorize') expect(window.location.search).toBe('?state=abc');
   });
 
-  it('keeps authenticated login redirects behind the privacy lock', async () => {
+  it('allows authenticated login redirects to desktop authorize even when privacy locked', async () => {
     localStorage.setItem('bbtalk_privacy_mode', 'true');
     history.pushState({}, '', '/login?next=%2Fdesktop%2Fauthorize%3Fstate%3Dabc');
     const view = await mountApp();
-    expect(await view.findByText('锁定页')).toBeTruthy();
-    expect(window.location.pathname).toBe('/locked');
-    expect(new URLSearchParams(window.location.search).get('next')).toBe('/desktop/authorize?state=abc');
-    expect(view.queryByText('桌面授权页')).toBeNull();
+    expect(await view.findByText('桌面授权页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/desktop/authorize');
+    expect(window.location.search).toBe('?state=abc');
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBe('true');
+    expect(view.queryByText('锁定页')).toBeNull();
   });
 
   it('serves public routes to anonymous visitors', async () => {
@@ -188,7 +189,7 @@ describe('routing', () => {
 });
 
 describe('privacy gate', () => {
-  it('redirects a locked session to the lock page, preserving desktop authorize intent', async () => {
+  it('redirects private routes when locked, while allowing desktop authorize without unlocking privacy mode', async () => {
     localStorage.setItem('bbtalk_privacy_mode', 'true');
     history.pushState({}, '', '/settings');
     const view = await mountApp();
@@ -198,9 +199,10 @@ describe('privacy gate', () => {
 
     history.pushState({}, '', '/desktop/authorize?client_id=abc');
     const second = await mountApp();
-    await waitFor(() => expect(window.location.pathname).toBe('/locked'));
-    expect(window.location.search).toContain(`next=${encodeURIComponent('/desktop/authorize?client_id=abc')}`);
-    expect(await second.findByText('锁定页')).toBeTruthy();
+    expect(await second.findByText('桌面授权页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/desktop/authorize');
+    expect(window.location.search).toBe('?client_id=abc');
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBe('true');
   });
 
   it('does not redirect when the lock page is already active', async () => {

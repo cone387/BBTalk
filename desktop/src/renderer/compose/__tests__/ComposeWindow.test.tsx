@@ -266,6 +266,7 @@ it('publishes parsed tags with cleaned content and clears local state', async ()
   expect(desktop.compose.clearDraft).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 });
   expect(desktop.compose.clearUploads).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 });
   expect(desktop.compose.forgetSubmission).toHaveBeenCalledWith({ scope: 'user:1', generation: 1 }, 'k1');
+  expect(text('.toast.success')).toBe('发布成功');
   expect(text('.web-btn.just-published span')).toBe('已发布 · 查看');
   expect(textarea().value).toBe('');
   expect(q('.char-count')).toHaveLength(0);

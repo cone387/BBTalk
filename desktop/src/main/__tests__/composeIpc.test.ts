@@ -105,3 +105,7 @@ it('handles canceled diagnostics export without writing a file', async () => {
   state.saveDialog.mockResolvedValueOnce({ canceled: true, filePath: undefined });
   expect(await call('logs:export')).toEqual({ ok: false, canceled: true });
 });
+
+it('does not register an OS publish notification handler', () => {
+  expect(state.handlers.has('compose:notify-publish')).toBe(false);
+});

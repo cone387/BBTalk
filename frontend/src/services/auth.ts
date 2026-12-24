@@ -62,6 +62,8 @@ function clearPrivacyUnlockedSession(): void {
 function enforceLaunchPrivacyLockIfNeeded(): void {
   if (typeof window === 'undefined' || window.__POWERED_BY_WUJIE__) return;
   try {
+    const pathname = window.location?.pathname || '';
+    if (pathname === '/desktop/authorize' || pathname.endsWith('/desktop/authorize')) return;
     if (localStorage.getItem('privacy_enabled') === 'false') return;
     if (sessionStorage.getItem(PRIVACY_UNLOCKED_SESSION_KEY) === '1') return;
     localStorage.setItem(PRIVACY_STATE_KEY, 'true');

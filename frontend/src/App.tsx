@@ -55,20 +55,21 @@ function LoginRoute({ authenticated }: { authenticated: boolean }) {
   if (!authenticated) return <LoginPage />
   const next = new URLSearchParams(search).get('next')
   const destination = next?.startsWith('/desktop/authorize?') ? next : '/'
+  if (destination.startsWith('/desktop/authorize?')) {
+    return <Navigate replace to={destination} />
+  }
   const locked = localStorage.getItem(PRIVACY_STATE_KEY) === 'true'
-  return <Navigate replace to={locked
-    ? '/locked' + (destination === '/' ? '' : `?next=${encodeURIComponent(destination)}`)
-    : destination} />
+  return <Navigate replace to={locked ? '/locked' : destination} />
 }
 
 // 防窥模式检查组件
 function PrivacyModeChecker({ children }: { children: React.ReactNode }) {
-  const { pathname, search } = useLocation()
+  const { pathname } = useLocation()
   // Resolve the privacy gate before rendering child redirects or private content.
+  // /desktop/authorize 不展示私有内容，允许已登录防窥态直接完成桌面端授权，同时保持网页防窥锁定。
   const isLocked = localStorage.getItem(PRIVACY_STATE_KEY) === 'true'
-  if (isLocked && pathname !== '/locked' && pathname !== '/login') {
-    const next = pathname === '/desktop/authorize' ? `?next=${encodeURIComponent(pathname + search)}` : ''
-    return <Navigate to={'/locked' + next} replace />
+  if (isLocked && pathname !== '/locked' && pathname !== '/login' && pathname !== '/desktop/authorize') {
+    return <Navigate to="/locked" replace />
   }
   return <>{children}</>
 }

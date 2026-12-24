@@ -55,7 +55,6 @@ export function ComposeWindow() {
   // Preferences
   const [submitShortcut, setSubmitShortcut] = useState<'enter' | 'mod+enter'>('enter');
   const [autoHideAfterPublish, setAutoHideAfterPublish] = useState(false);
-  const [notifyOnPublish, setNotifyOnPublish] = useState(false);
 
   // Upload / tags state
   const [uploadedFiles, setUploadedFiles] = useState<UploadItem[]>([]);
@@ -89,7 +88,6 @@ export function ComposeWindow() {
   const applyPreferences = useCallback((prefs: DesktopPreferences) => {
     setSubmitShortcut(prefs.submitShortcut === 'mod+enter' ? 'mod+enter' : 'enter');
     setAutoHideAfterPublish(Boolean(prefs.autoHideAfterPublish));
-    setNotifyOnPublish(Boolean(prefs.notifyOnPublish));
     applyTheme(prefs.theme);
   }, []);
 
@@ -475,15 +473,13 @@ export function ComposeWindow() {
       }
       snapshotRef.current = { ...snapshot, intent: undefined };
       setSnapshot(snapshotRef.current);
-      if (notifyOnPublish) {
-        void window.desktop.compose.notifyPublish?.(finalContent.slice(0, 60));
-      }
+      showToastMsg('success', '发布成功');
       if (publishedTimerRef.current != null) window.clearTimeout(publishedTimerRef.current);
       setJustPublished(true);
       publishedTimerRef.current = window.setTimeout(() => setJustPublished(false), 3500);
       setContent(''); contentRef.current = ''; setUploadedFiles([]); setTags([]);
       if (autoHideAfterPublish) {
-        window.setTimeout(() => { void window.desktop.compose.hide(); }, 450);
+        window.setTimeout(() => { void window.desktop.compose.hide(); }, 600);
       } else {
         setTimeout(() => textareaRef.current?.focus(), 100);
       }
@@ -498,7 +494,7 @@ export function ComposeWindow() {
         }
       } catch { /* Leave input untouched if persistence cannot be read. */ }
     } finally { operationRef.current = false; setSubmitting(false); }
-  }, [content, loggedIn, snapshot, uploadedFiles, isUploading, notifyOnPublish, autoHideAfterPublish]);
+  }, [content, loggedIn, snapshot, uploadedFiles, isUploading, autoHideAfterPublish]);
 
   // Textarea keydown: tag autocomplete navigation + configurable publish shortcut
   const handleTextareaKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {

@@ -19,7 +19,6 @@ const DEFAULT_PREFS: DesktopPreferences = {
   theme: 'system',
   submitShortcut: 'enter',
   autoHideAfterPublish: false,
-  notifyOnPublish: false,
   reminderNotificationsEnabled: true,
   hotkeys: {
     toggleCompose: 'Alt+B',

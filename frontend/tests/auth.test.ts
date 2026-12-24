@@ -329,3 +329,23 @@ it('keeps the deprecated callback disabled', async () => {
   const auth = await import('../src/services/auth')
   expect(await auth.handleCallback('code', 'state')).toBe(false)
 })
+
+it('does not alter privacy lock state during initAuth on desktop authorize route', async () => {
+  seed()
+  history.pushState({}, '', '/desktop/authorize?state=abc')
+  try {
+    const auth = await import('../src/services/auth')
+    fetchMock.mockResolvedValueOnce(response(user))
+    expect(await auth.initAuth()).toBe(true)
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull()
+
+    localStorage.setItem('bbtalk_privacy_mode', 'true')
+    vi.resetModules()
+    const authLocked = await import('../src/services/auth')
+    fetchMock.mockResolvedValueOnce(response(user))
+    expect(await authLocked.initAuth()).toBe(true)
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBe('true')
+  } finally {
+    history.pushState({}, '', '/')
+  }
+})

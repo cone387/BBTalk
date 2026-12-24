@@ -22,7 +22,6 @@ export interface DesktopPreferences {
   theme: ThemePreference;
   submitShortcut: 'enter' | 'mod+enter';
   autoHideAfterPublish: boolean;
-  notifyOnPublish: boolean;
   reminderNotificationsEnabled: boolean;
   hotkeys: HotkeyConfig;
   hotkeyStatus: HotkeyStatus;
@@ -138,7 +137,6 @@ export interface ComposeApi {
   setVisibility(visibility: 'public' | 'private'): Promise<void>;
   openFileDialog(): Promise<string[]>;
   listTags(): Promise<string[]>;
-  notifyPublish(message: string): Promise<void>;
   openImagePreview(session: SubmissionSession, id: string, title?: string): Promise<void>;
 }
 

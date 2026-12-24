@@ -61,7 +61,6 @@ const api: DesktopApi = {
       ipcRenderer.invoke('compose:set-visibility', visibility),
     openFileDialog: () => ipcRenderer.invoke('compose:open-file-dialog'),
     listTags: () => ipcRenderer.invoke('compose:list-tags'),
-    notifyPublish: (message: string) => ipcRenderer.invoke('compose:notify-publish', message),
     openImagePreview: (session, id, title) => ipcRenderer.invoke('compose:open-image-preview', session, id, title),
   },
   auth: {

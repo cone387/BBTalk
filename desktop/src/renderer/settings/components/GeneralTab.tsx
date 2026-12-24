@@ -149,18 +149,6 @@ export function GeneralTab({
               ariaLabel="发布后自动收起编辑框"
             />
           </label>
-
-          <label className="settings-row settings-row-interactive">
-            <div className="settings-row-info">
-              <span className="settings-row-title">发布成功系统通知</span>
-              <span className="settings-row-desc">发布完成时在系统通知中心弹出提示</span>
-            </div>
-            <ToggleSwitch
-              checked={prefs.notifyOnPublish}
-              onChange={(v) => onUpdatePref({ notifyOnPublish: v })}
-              ariaLabel="发布成功系统通知"
-            />
-          </label>
         </div>
       </section>
 

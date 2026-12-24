@@ -27,7 +27,6 @@ export interface SettingsSchema {
   general: {
     autoStart: boolean;
     theme?: ThemePreference;
-    notifyOnPublish: boolean;
     reminderNotificationsEnabled?: boolean;
     webUrl: string;
     submitShortcut?: 'enter' | 'mod+enter';
@@ -56,7 +55,6 @@ const DEFAULTS: SettingsSchema = {
   general: {
     autoStart: false,
     theme: 'system',
-    notifyOnPublish: false,
     reminderNotificationsEnabled: true,
     webUrl: 'https://bbtalk.space',
   },

@@ -33,7 +33,7 @@ if [[ -n "$CONTAINER" ]]; then
     exit 1
   fi
 else
-  for candidate in chewy-bbtalk chewybbtalk chewybbtalk-backend; do
+  for candidate in bbtalk bbtalk-backend chewy-bbtalk chewybbtalk chewybbtalk-backend; do
     if is_running "$candidate"; then
       CONTAINER="$candidate"
       break

@@ -1,8 +1,8 @@
-# BBTalk
+# BBTalk — 你的私人碎碎念
 
-一个现代化的个人微博/碎碎念系统，支持 Markdown、文件上传、标签管理等功能。
+开源、私密、可自托管的个人微博与碎碎念记录应用（Self-hosted private microblog & notes），支持 Markdown、图音视频附件、智能标签、防偷窥锁屏与 Web / Windows / iOS / Android 多端同步。
 
-产品展示名统一为 **BBTalk**。GitHub 仓库、镜像地址、应用标识和历史数据存储名称保留兼容名称，避免影响已有部署、应用升级和草稿读取。
+官方网站：[https://bbtalk.space](https://bbtalk.space) · Windows 官方商店：[Microsoft Store](https://apps.microsoft.com/detail/9P3PX3SNG1LF) · 源码仓库：[github.com/cone387/BBTalk](https://github.com/cone387/BBTalk)
 
 ## Web 入口与端归属
 
@@ -39,7 +39,7 @@
 一条命令即可启动，无需任何配置文件：
 
 ```bash
-docker run -d --name chewybbtalk -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/chewy-bbtalk:latest
+docker run -d --name bbtalk -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/bbtalk:latest
 ```
 
 启动后访问 http://localhost:4010 ，管理员用户名默认为 `admin`，初始密码见下方说明。
@@ -55,8 +55,8 @@ bash deploy.sh pull
 ### 方式二：Docker Compose 部署
 
 ```bash
-git clone https://github.com/cone387/ChewyBBTalk.git
-cd ChewyBBTalk
+git clone https://github.com/cone387/BBTalk.git
+cd BBTalk
 docker compose up -d
 ```
 
@@ -66,8 +66,8 @@ docker compose up -d
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/cone387/ChewyBBTalk.git
-cd ChewyBBTalk
+git clone https://github.com/cone387/BBTalk.git
+cd BBTalk
 
 # 2. 启动后端服务
 cp .env.example .env
@@ -94,7 +94,7 @@ ALLOWED_HOSTS=*
 # 数据库配置（支持 SQLite、PostgreSQL、MySQL）
 # 不配置时使用当前运行环境的默认 SQLite 路径
 # DATABASE_URL=sqlite:////app/data/db/db.sqlite3
-# DATABASE_URL=postgresql://user:pass@host:5432/chewybbtalk
+# DATABASE_URL=postgresql://user:pass@host:5432/bbtalk
 
 # 系统管理员账号（首次启动时创建，登录统一使用邮箱）
 ADMIN_EMAIL=admin@example.com
@@ -124,10 +124,10 @@ VITE_SITE_COPYRIGHT=© 2024 BBTalk
 
 项目提供多种 Docker 镜像，支持 `linux/amd64` 和 `linux/arm64` 架构：
 
-- **单容器镜像**（推荐）: `ghcr.io/cone387/chewy-bbtalk:latest`
-  - 包含前端、后端、Nginx，开箱即用
-- **后端镜像**: `ghcr.io/cone387/chewybbtalk-backend:latest`
-- **前端镜像**: `ghcr.io/cone387/chewybbtalk-frontend:latest`
+- **单容器镜像**（推荐）: `ghcr.io/cone387/bbtalk:latest`
+  - 包含前端、后端、Nginx，开箱即用（过渡期同步推送旧镜像标签 `ghcr.io/cone387/chewy-bbtalk:latest`）
+- **后端镜像**: `ghcr.io/cone387/bbtalk-backend:latest`
+- **前端镜像**: `ghcr.io/cone387/bbtalk-frontend:latest`
 
 ## 🌐 访问地址
 
@@ -146,7 +146,7 @@ VITE_SITE_COPYRIGHT=© 2024 BBTalk
 
 首次登录后修改初始密码并移除凭据文件。升级不会覆盖已有账号密码。
 
-容器管理员可执行 `docker exec chewy-bbtalk cat /app/data/credentials/initial-admin.json` 获取初始凭据。Compose 容器名为 `chewybbtalk-backend`。本地运行（包括根目录启动脚本）的初始凭据默认保存在 `backend/var/data/credentials/`；旧本地数据按[后端升级说明](backend/README.md#已有实例升级)迁移。可通过根目录 `.env` 的 `DATA_DIR` 指定数据目录。
+容器管理员可执行 `docker exec bbtalk cat /app/data/credentials/initial-admin.json` 获取初始凭据。Compose 容器名为 `bbtalk-backend`。本地运行（包括根目录启动脚本）的初始凭据默认保存在 `backend/var/data/credentials/`；旧本地数据按[后端升级说明](backend/README.md#已有实例升级)迁移。可通过根目录 `.env` 的 `DATA_DIR` 指定数据目录。
 
 也可通过环境变量提供 `ADMIN_EMAIL` 和 `ADMIN_PASSWORD`。仅明确设置 `CREATE_DEMO_USER=true` 时才会新建固定凭据的演示账号；现有演示账号不会自动删除。
 
@@ -255,7 +255,7 @@ startApp({
 ### 项目结构
 
 ```
-ChewyBBTalk/
+BBTalk/
 ├── frontend/                # React 前端应用
 │   ├── src/
 │   │   ├── components/      # 组件
@@ -357,7 +357,7 @@ git push origin v1.0.0
 
 ## 📝 更新日志
 
-查看 [Releases](https://github.com/cone387/ChewyBBTalk/releases) 页面获取详细的更新日志。
+查看 [Releases](https://github.com/cone387/BBTalk/releases) 页面获取详细的更新日志。
 
 ## 🤝 贡献
 

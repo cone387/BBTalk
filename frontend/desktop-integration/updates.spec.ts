@@ -6,11 +6,11 @@ import { createRequire } from 'node:module'
 const executablePath = createRequire(import.meta.url)('../../desktop/node_modules/electron') as string
 
 test('update settings show development guard, download progress and install readiness', async ({}, testInfo) => {
-  const profile = await mkdtemp(join(tmpdir(), 'chewy-update-ui-'))
+  const profile = await mkdtemp(join(tmpdir(), 'bbtalk-update-ui-'))
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile },
   })
   try {
     const compose = await application.firstWindow()

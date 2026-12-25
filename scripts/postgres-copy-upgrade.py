@@ -17,7 +17,7 @@ import sys
 import time
 from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 
-IMAGE_RE = r'ghcr\.io/cone387/chewy-bbtalk@sha256:[a-f0-9]{64}'
+IMAGE_RE = r'ghcr\.io/cone387/(bbtalk|chewy-bbtalk)@sha256:[a-f0-9]{64}'
 RUN_RE = r'[a-z0-9][a-z0-9_]{5,35}'
 BOOT = r'''set -eu
 cd /app/backend

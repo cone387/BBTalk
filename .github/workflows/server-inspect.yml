@@ -14,7 +14,7 @@ jobs:
       group: production-inspection
       cancel-in-progress: false
     env:
-      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/ChewyBBTalk' }}
+      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/BBTalk' }}
     steps:
       - name: Read production container and data locations
         uses: appleboy/ssh-action@v1.0.3
@@ -27,12 +27,15 @@ jobs:
           envs: DEPLOY_DIR
           script: |
             set -eu
+            if [ ! -d "$DEPLOY_DIR" ] && [ -d '/home/bzl/projects/ChewyBBTalk' ]; then
+              DEPLOY_DIR='/home/bzl/projects/ChewyBBTalk'
+            fi
             cd "$DEPLOY_DIR"
             printf 'DEPLOY_DIRECTORY=%s\n' "$PWD"
             df -Pk .
             docker --version
-            docker ps -a --filter name=chewy --format 'PROJECT_CONTAINER={{.Names}} STATUS={{.Status}} IMAGE={{.Image}}'
-            docker images --filter reference=ghcr.io/cone387/chewy-bbtalk --format 'PROJECT_IMAGE={{.ID}} {{.Repository}}:{{.Tag}} {{.Size}}'
+            docker ps -a --filter name=bbtalk --format 'PROJECT_CONTAINER={{.Names}} STATUS={{.Status}} IMAGE={{.Image}}'
+            docker images --filter reference=ghcr.io/cone387/bbtalk --filter reference=ghcr.io/cone387/chewy-bbtalk --format 'PROJECT_IMAGE={{.ID}} {{.Repository}}:{{.Tag}} {{.Size}}'
             printf 'REGISTRY_CONNECTIVITY='
             curl --connect-timeout 8 --max-time 15 --silent --output /dev/null --write-out '%{http_code}\n' https://ghcr.io/v2/ || true
             python3 - <<'PY'
@@ -101,7 +104,7 @@ jobs:
             print(json.dumps({'host_attachment_search':{'missing_unique_filenames':len(missing), 'matching_files':len(found), 'matched_records':len({item['id'] for item in found}), 'directories_checked':visited}}))
             PY
 
-            for name in chewy-bbtalk chewybbtalk chewybbtalk-backend chewy-bbtalk-previous; do
+            for name in bbtalk bbtalk-backend bbtalk-previous chewy-bbtalk chewybbtalk chewybbtalk-backend chewy-bbtalk-previous; do
               if docker container inspect "$name" >/dev/null 2>&1; then
                 docker inspect --format 'NAME={{.Name}} IMAGE={{.Config.Image}} IMAGE_ID={{.Image}} STATUS={{.State.Status}} MOUNTS={{json .Mounts}}' "$name"
                 if test "$(docker inspect --format '{{.State.Running}}' "$name")" = true; then

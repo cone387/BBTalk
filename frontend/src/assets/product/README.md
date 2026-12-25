@@ -4,7 +4,7 @@
 
 | 文件 | 来源 | 尺寸 |
 | --- | --- | --- |
-| `ios-home.png` | iOS 1.3.17 原生 Release 应用，iPhone 16 模拟器；[产品截图 39196495349](https://github.com/cone387/ChewyBBTalk/actions/runs/39196495349) 的 `product-home.png` | 1178 × 2556 |
+| `ios-home.png` | iOS 1.3.17 原生 Release 应用，iPhone 16 模拟器；[产品截图 39196495349](https://github.com/cone387/BBTalk/actions/runs/39196495349) 的 `product-home.png` | 1178 × 2556 |
 | `workspace.png` | 2026-10-19，当前 `frontend/`，Chromium + 隔离 E2E 后端 | 1360 × 980 |
 | `desktop-compose.png` | 2026-10-19，当前 `desktop/` 0.2.5，Windows Electron 真实编辑窗口，2 倍像素密度 | 880 × 398 |
 | `promo-16x9.mp4` | 2026-12-13，基于真机 1.3.20 (47) 隔离示例截图与 Web/桌面素材合成的 21.5s 产品宣传片（Web 优化 H.264 faststart） | 1920 × 1080 |

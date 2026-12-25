@@ -11,7 +11,7 @@ cd backend
 uv run python -m cli seed-demo
 ```
 
-单容器：`docker exec -w /app/backend chewy-bbtalk python -m cli seed-demo`。
+单容器：`docker exec -w /app/backend bbtalk python -m cli seed-demo`。
 Compose：`docker compose exec backend uv run --frozen --no-dev python -m cli seed-demo`。
 
 该命令显式创建或补充 demo，不依赖自动初始化开关。账号已存在时保留其密码。

@@ -42,7 +42,7 @@ test('public product page is styled locally, responsive, and navigates to the ap
   await expect(page.getByText(/Web 支持上传和播放音频附件，暂不提供内置录音/)).toBeVisible()
   await page.locator('#download').evaluate(el => el.scrollIntoView({ block: 'start' }))
   await expect(page.getByRole('heading', { name: '现在就开始记录' })).toBeInViewport()
-  await expect(page.getByRole('link', { name: '查看 Windows 安装包' })).toHaveAttribute('href', 'https://github.com/cone387/ChewyBBTalk/releases/tag/desktop-stable')
+  await expect(page.getByRole('link', { name: '查看 Windows 安装包' })).toHaveAttribute('href', 'https://github.com/cone387/BBTalk/releases/tag/desktop-stable')
   await page.getByRole('link', { name: '立即开始', exact: true }).click()
   await expect(page.getByRole('heading', { name: '登录 BBTalk' })).toBeVisible()
   await page.getByRole('link', { name: '了解 BBTalk · 产品介绍' }).click()

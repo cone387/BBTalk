@@ -28,43 +28,43 @@ systemctl status docker           # 应为 active (running)
 备份由宿主机负责调度，实际导出在 BBTalk 容器内执行。先确保脚本路径和容器名符合当前部署：
 
 ```bash
-sudo cp deploy/chewybbtalk-backup.service /etc/systemd/system/
-sudo cp deploy/chewybbtalk-backup.timer /etc/systemd/system/
-sudo cp scripts/backup-host.sh /opt/chewybbtalk/scripts/backup-host.sh
-sudo cp scripts/deploy-env.sh /opt/chewybbtalk/scripts/deploy-env.sh
-sudo chmod +x /opt/chewybbtalk/scripts/backup-host.sh
+sudo cp deploy/bbtalk-backup.service /etc/systemd/system/
+sudo cp deploy/bbtalk-backup.timer /etc/systemd/system/
+sudo cp scripts/backup-host.sh /opt/bbtalk/scripts/backup-host.sh
+sudo cp scripts/deploy-env.sh /opt/bbtalk/scripts/deploy-env.sh
+sudo chmod +x /opt/bbtalk/scripts/backup-host.sh
 ```
 
-如使用 Compose 后端容器，在部署根目录 `/opt/chewybbtalk/.env` 中设置：
+如使用 Compose 后端容器，在部署根目录 `/opt/bbtalk/.env` 中设置：
 
 ```bash
-BACKUP_CONTAINER=chewybbtalk-backend
+BACKUP_CONTAINER=bbtalk-backend
 BACKUP_KEEP=7
 ```
 
-单容器部署可将 `BACKUP_CONTAINER` 设置为 `chewy-bbtalk`（`deploy.sh` 默认名称）或 `chewybbtalk`。
+单容器部署可将 `BACKUP_CONTAINER` 设置为 `bbtalk`（`deploy.sh` 默认名称；脚本也自动兼容旧容器名）。
 
-备份脚本自动读取同一份根 `.env`；升级时将原 `/etc/chewybbtalk/backup.env` 的配置合并到该文件，并重新安装 service。部署路径不同需同步调整 service 的 `WorkingDirectory` 和 `ExecStart`。
+备份脚本自动读取同一份根 `.env`；部署路径不同需同步调整 service 的 `WorkingDirectory` 和 `ExecStart`。
 
 启用并立即运行一次：
 
 ```bash
 sudo systemctl daemon-reload
-sudo systemctl enable --now chewybbtalk-backup.timer
-sudo systemctl start chewybbtalk-backup.service
-sudo systemctl status chewybbtalk-backup.timer
+sudo systemctl enable --now bbtalk-backup.timer
+sudo systemctl start bbtalk-backup.service
+sudo systemctl status bbtalk-backup.timer
 ```
 
 查看日志：
 
 ```bash
-journalctl -u chewybbtalk-backup.service -n 100 --no-pager
+journalctl -u bbtalk-backup.service -n 100 --no-pager
 ```
 
 备份文件保存在容器持久化卷的 `DATA_DIR/backups/<user-id>/`。卸载定时任务：
 
 ```bash
-sudo systemctl disable --now chewybbtalk-backup.timer
+sudo systemctl disable --now bbtalk-backup.timer
 ```
 
 ### Cron 替代方案
@@ -72,7 +72,7 @@ sudo systemctl disable --now chewybbtalk-backup.timer
 没有 systemd 时，可使用宿主机 cron（每天 03:30）：
 
 ```cron
-30 3 * * * cd /opt/chewybbtalk && ./scripts/backup-host.sh >> /var/log/chewybbtalk-backup.log 2>&1
+30 3 * * * cd /opt/bbtalk && ./scripts/backup-host.sh >> /var/log/bbtalk-backup.log 2>&1
 ```
 
 部署并启动容器（任选其一）：
@@ -112,7 +112,7 @@ docker ps
 
 ## 验证清单
 
-- `docker inspect chewybbtalk-backend --format '{{.HostConfig.RestartPolicy.Name}}'` 返回 `unless-stopped`
+- `docker inspect bbtalk-backend --format '{{.HostConfig.RestartPolicy.Name}}'` 返回 `unless-stopped`
 - `systemctl is-enabled docker`（Linux）返回 `enabled`
 - `reboot` 后 `docker ps` 能看到容器在运行
 

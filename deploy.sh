@@ -11,13 +11,13 @@ cd "$ROOT"
 source "$ROOT/scripts/deploy-env.sh"
 load_deploy_env "$ROOT/.env"
 
-IMAGE_NAME="chewy-bbtalk"
-CONTAINER_NAME="chewy-bbtalk"
+IMAGE_NAME="bbtalk"
+CONTAINER_NAME="bbtalk"
 PORT="${PORT:-4010}"
 HOST_DATA_DIR="${HOST_DATA_DIR:-./data}"
 [[ "$PORT" =~ ^[1-9][0-9]{0,4}$ && "$PORT" -le 65535 ]] || { echo 'Invalid PORT' >&2; exit 1; }
 DOCKERFILE="Dockerfile"  # 默认使用普通版，可改为 Dockerfile.cn
-REMOTE_IMAGE="ghcr.io/cone387/chewy-bbtalk:latest"  # GitHub Container Registry 镜像
+REMOTE_IMAGE="ghcr.io/cone387/bbtalk:latest"  # GitHub Container Registry 镜像
 
 # 颜色输出
 RED='\033[0;31m'
@@ -162,8 +162,8 @@ update() {
     
     # 停止并删除旧容器
     log_info "停止旧容器..."
-    docker stop chewy-bbtalk chewybbtalk 2>/dev/null || true
-    docker rm chewy-bbtalk chewybbtalk 2>/dev/null || true
+    docker stop bbtalk chewy-bbtalk chewybbtalk 2>/dev/null || true
+    docker rm bbtalk chewy-bbtalk chewybbtalk 2>/dev/null || true
     
     # 启动新容器
     start

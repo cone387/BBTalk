@@ -12,7 +12,7 @@
 
 - 发布前本地 102 套 / 1240 项单测、8 套 / 61 项界面集成、TypeScript 检查通过。
 - 下载实际签名 IPA 核对：Bundle ID `com.chewy.bbtalk`、版本 `1.3.6`、构建号 `17`、runtimeVersion `1.3.6`、`UIUserInterfaceStyle=Automatic` 均正确。
-- [本次 GitHub CI](https://github.com/cone387/ChewyBBTalk/actions/runs/38374279900) 的移动端 1240 项测试通过，但覆盖率检查失败：行 94.31% / 要求 99%，分支 86.86% / 要求 93%，函数 86.82% / 要求 95%；部分文件也未达到原有覆盖率门槛。未降低基线，不能将 CI 标记为全绿。
+- [本次 GitHub CI](https://github.com/cone387/BBTalk/actions/runs/38374279900) 的移动端 1240 项测试通过，但覆盖率检查失败：行 94.31% / 要求 99%，分支 86.86% / 要求 93%，函数 86.82% / 要求 95%；部分文件也未达到原有覆盖率门槛。未降低基线，不能将 CI 标记为全绿。
 - EAS CLI 确认安装包已成功上传；GraphQL 返回提交及 jobRun 均为 `FINISHED`、错误列表为空。Expo 的 `appStoreConnectBuildUpload` 仍为空，后续状态已直接通过 App Store Connect API 验证。本次未提交 App Store 正式发布。
 
 ## 2026-10-14 测试分发复核

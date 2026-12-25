@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
   setPath: vi.fn(),
   setName: vi.fn(),
   getPath: vi.fn(() => '/existing-app-data'),
+  existsSync: vi.fn((_target: string) => false),
+  renameSync: vi.fn(),
+  cpSync: vi.fn(),
   mkdir: vi.fn(),
   windows: [] as unknown[],
   powerHandlers: new Map<string, Array<() => void>>(),
@@ -38,7 +41,12 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => state.windows },
   powerMonitor: { on: (event: string, handler: () => void) => { state.powerHandlers.set(event, [...(state.powerHandlers.get(event) || []), handler]); } },
 }));
-vi.mock('node:fs', () => ({ mkdirSync: state.mkdir }));
+vi.mock('node:fs', () => ({
+  existsSync: state.existsSync,
+  renameSync: state.renameSync,
+  cpSync: state.cpSync,
+  mkdirSync: state.mkdir,
+}));
 vi.mock('../ipc/composeIpc', () => ({ registerComposeIpc: state.registerCompose }));
 vi.mock('../ipc/authIpc', () => ({ registerAuthIpc: state.registerAuth }));
 vi.mock('../auth', () => ({ tryRestoreSession: state.tryRestore }));
@@ -66,6 +74,7 @@ beforeEach(() => {
   state.handlers.clear(); state.powerHandlers.clear(); state.windows = [];
   state.lock = true; state.compose = null;
   state.packaged = true;
+  state.existsSync.mockReturnValue(false);
   state.tryRestore.mockImplementation(() => Promise.resolve(true));
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -77,11 +86,15 @@ async function boot() {
   await Promise.resolve();
 }
 
-it('keeps the installed app profile before startup so renaming preserves sessions and drafts', async () => {
+it('sets the packaged userData profile to bbtalk-desktop and migrates legacy profiles when present', async () => {
+  const legacyDir = join('/existing-app-data', 'chewybbtalk-desktop');
+  const nextDir = join('/existing-app-data', 'bbtalk-desktop');
+  state.existsSync.mockImplementation((target: string) => target === legacyDir);
   await boot();
   expect(state.getPath).toHaveBeenCalledWith('appData');
-  expect(state.mkdir).toHaveBeenCalledWith(join('/existing-app-data', 'chewybbtalk-desktop'), { recursive: true });
-  expect(state.setPath).toHaveBeenCalledWith('userData', join('/existing-app-data', 'chewybbtalk-desktop'));
+  expect(state.renameSync).toHaveBeenCalledWith(legacyDir, nextDir);
+  expect(state.mkdir).toHaveBeenCalledWith(nextDir, { recursive: true });
+  expect(state.setPath).toHaveBeenCalledWith('userData', nextDir);
   expect(state.setName).toHaveBeenCalledWith('BBTalk');
   expect(state.showCompose).not.toHaveBeenCalled();
 });
@@ -106,7 +119,7 @@ it('wires up every subsystem once the app is ready', async () => {
   expect(state.quit).not.toHaveBeenCalled();
   state.ready.resolve(undefined);
   await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
-  expect(state.setAppUserModelId).toHaveBeenCalledWith('com.chewybbtalk.desktop');
+  expect(state.setAppUserModelId).toHaveBeenCalledWith('com.bbtalk.desktop');
   expect(state.setupCsp).toHaveBeenCalledTimes(1);
   expect(state.registerCompose).toHaveBeenCalledTimes(1);
   expect(state.registerAuth).toHaveBeenCalledTimes(1);

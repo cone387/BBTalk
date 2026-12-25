@@ -16,7 +16,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: cone387/chewy-bbtalk
+  IMAGE_NAME: cone387/bbtalk
+  LEGACY_IMAGE_NAME: cone387/chewy-bbtalk
   ACR_REGISTRY: registry.cn-hangzhou.aliyuncs.com
   ACR_IMAGE_NAME: chewy-bbtalk/chewy-bbtalk
 
@@ -86,6 +87,7 @@ jobs:
       with:
         images: |
           ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}
           ${{ steps.acr-login.outputs.enabled == 'true' && format('{0}/{1}', env.ACR_REGISTRY, env.ACR_IMAGE_NAME) || '' }}
         tags: |
           type=ref,event=branch
@@ -131,8 +133,8 @@ jobs:
     env:
       DEPLOY_COMMIT: ${{ github.sha }}
       DEPLOY_IMAGE: ${{ needs.build.outputs.deploy_image }}
-      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/ChewyBBTalk' }}
-    
+      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/BBTalk' }}
+
     steps:
     - name: Deploy to server via SSH
       uses: appleboy/ssh-action@v1.0.3
@@ -145,6 +147,9 @@ jobs:
         envs: DEPLOY_COMMIT,DEPLOY_IMAGE,DEPLOY_DIR
         script: |
           set -eu
+          if [ ! -d "$DEPLOY_DIR" ] && [ -d '/home/bzl/projects/ChewyBBTalk' ]; then
+            DEPLOY_DIR='/home/bzl/projects/ChewyBBTalk'
+          fi
           cd "$DEPLOY_DIR"
           latest=$(timeout --kill-after=5 30 git ls-remote origin refs/heads/master | cut -f1)
           if [ -z "$latest" ]; then

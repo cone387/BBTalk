@@ -21,7 +21,7 @@ Apple 构建 ID：`e1d52346-ad56-4376-8d72-ecef8e9372df`；最低 iOS 15.1，未
 - 实际签名 IPA 在内存中核对：Bundle ID `com.chewy.bbtalk`、版本 `1.3.9`、构建 `20`、RuntimeVersion `1.3.9`、`UIUserInterfaceStyle=Automatic` 均正确。
 - 使用真实拖动组件及模拟原生布局/手势，验证跨多行移动、未移动松手、长列表边缘自动滚动及停止、手势中断、失败回退、账号切换后的旧响应隔离。没有增加原生依赖。
 - 本轮浏览器控制连接不可用，没有连接 iPhone；尚未完成截图与真机触摸验收，自动化测试不能替代实际拖动手感、大字体、深色模式和键盘遮挡检查。详见 [移动端验收说明](../mobile/RELEASE_READINESS.md)。
-- [源码 CI](https://github.com/cone387/ChewyBBTalk/actions/runs/38520350337) 的移动端覆盖率步骤 `Check mobile coverage baseline` 失败；原有覆盖率门槛未调整，不能称为 CI 全绿。
+- [源码 CI](https://github.com/cone387/BBTalk/actions/runs/38520350337) 的移动端覆盖率步骤 `Check mobile coverage baseline` 失败；原有覆盖率门槛未调整，不能称为 CI 全绿。
 
 ## 真机复验
 

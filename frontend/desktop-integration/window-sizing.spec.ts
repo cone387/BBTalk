@@ -7,7 +7,7 @@ const executablePath = createRequire(import.meta.url)('../../desktop/node_module
 
 async function removeSizingProfile(profile: string) {
   const target = resolve(profile)
-  if (dirname(target) !== resolve(tmpdir()) || !basename(target).startsWith('chewy-window-sizing-')) {
+  if (dirname(target) !== resolve(tmpdir()) || !basename(target).startsWith('bbtalk-window-sizing-')) {
     throw new Error('Unexpected test profile path')
   }
   await rm(target, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
@@ -15,11 +15,11 @@ async function removeSizingProfile(profile: string) {
 
 for (const scale of [1, 1.25, 1.5]) {
 test(`compose size stays stable at ${scale * 100}% scaling`, async () => {
-  const profile = await mkdtemp(join(tmpdir(), 'chewy-window-sizing-'))
+  const profile = await mkdtemp(join(tmpdir(), 'bbtalk-window-sizing-'))
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox', `--force-device-scale-factor=${scale}`],
-    env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile },
   })
   try {
     const page = await application.firstWindow()

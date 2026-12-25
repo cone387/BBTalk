@@ -17,11 +17,11 @@
 
 应用源码 `6b3d7cd`。本地验证：109 套 / 1,452 项单测、14 套 / 104 项集成测试、TypeScript 和 iOS Hermes 导出通过；新增用例涵盖开屏去重、断网、换账号、文案管理、预览、冲突及锁定/后台请求恢复。独立复查的两个生命周期问题已修复。
 
-[原生专项验收 39234936702](https://github.com/cone387/ChewyBBTalk/actions/runs/39234936702) 在 iPhone 16 / iOS 26.0 模拟器运行实际 Release 应用，登录服务选择、欢迎页、换句、进入记录、设置预览和深色冷启动全部通过，逐项日志与浅深色、预览、设置截图已核对。证据位于 `mobile/test-results/native-welcome-39234936702/`。本轮执行登录与欢迎页两组专项，其余六组原生流程未重跑，没有实体 iPhone 验收。
+[原生专项验收 39234936702](https://github.com/cone387/BBTalk/actions/runs/39234936702) 在 iPhone 16 / iOS 26.0 模拟器运行实际 Release 应用，登录服务选择、欢迎页、换句、进入记录、设置预览和深色冷启动全部通过，逐项日志与浅深色、预览、设置截图已核对。证据位于 `mobile/test-results/native-welcome-39234936702/`。本轮执行登录与欢迎页两组专项，其余六组原生流程未重跑，没有实体 iPhone 验收。
 
 首轮 `39230986137` 在应用安装前遇到模拟器启动超时；第二轮 `39233208076` 的欢迎页测试因按钮的原生无障碍名称包含图标而未匹配，工作流的 Bash 条件链又错误报告成功，不能作为通过证据。测试修复 `a463f07` 使用按钮文字前缀匹配，并以显式非零退出严格验证每个必需结果；故障/成功分支和构建配置不变检查已验证，独立复查通过。最终验收复用经应用源码、依赖及构建配置校验的同一模拟器二进制。
 
-[正式签名构建 39231000799](https://github.com/cone387/ChewyBBTalk/actions/runs/39231000799) 产出 `1.3.18 (37)`，包内源码标识、生产 API、runtime、iOS 26.2 SDK 与签名文件核对通过。IPA SHA-256：`439f2c9b3b7727b223578b87aea5348135e0e96458d8919e6fb8da1b6d730f18`。临时签名 Secret 与 runner 凭据均已清理。
+[正式签名构建 39231000799](https://github.com/cone387/BBTalk/actions/runs/39231000799) 产出 `1.3.18 (37)`，包内源码标识、生产 API、runtime、iOS 26.2 SDK 与签名文件核对通过。IPA SHA-256：`439f2c9b3b7727b223578b87aea5348135e0e96458d8919e6fb8da1b6d730f18`。临时签名 Secret 与 runner 凭据均已清理。
 
 [TestFlight 提交 abf017d4](https://expo.dev/accounts/cone387/projects/mobile/submissions/abf017d4-cfd0-4d6f-8568-255fab09c97c) 已完成。2026-10-19 18:20（北京时间）回读确认：Apple 构建 `a3b558d9-87b5-4037-b7fc-0df164cc9a3f` 为 `VALID / IN_BETA_TESTING`，`bbtalk` 内部测试组包含 37；中文测试说明写入并回读一致。最终平台状态保存在 `mobile/test-results/testflight-37/apple-status.json`。
 
@@ -33,11 +33,11 @@ CI 单测通过；移动端覆盖率为行 91.23%、分支 81.61%、函数 83.28
 
 列表选中的标签与正文分开保存，支持包含空格、`#` 的完整标签名，不修改正文或唤起键盘。草稿、附件快照及失败同步的恢复链路保留选中标签，兼容旧草稿；取消手打的内联标签时映射并恢复原生光标选区。108 套 / 1,449 项单测、13 套 / 98 项集成、TypeScript 和三平台导出通过；390 浅深色与 320 浅色浏览器操作及截图检查通过，证据位于 `mobile/test-results/mobile-compact-editor/`。
 
-应用源码 `04fb6cc`。[原生验收 38852294885](https://github.com/cone387/ChewyBBTalk/actions/runs/38852294885) 在 iPhone 16 / iOS 26.0 实际 Release 应用上运行，主页面、二级页面、大字体键盘、媒体、录音和返回手势六组通过；编辑器单行工具、常驻标签、六点手柄、无键盘直接编辑及图片预览安全区截图已核对。证据位于 `mobile/test-results/native-visual-38852294885/`。首轮 38850637808 在安装应用前遇到模拟器启动超时，重跑复用经源码校验的同一二进制。
+应用源码 `04fb6cc`。[原生验收 38852294885](https://github.com/cone387/BBTalk/actions/runs/38852294885) 在 iPhone 16 / iOS 26.0 实际 Release 应用上运行，主页面、二级页面、大字体键盘、媒体、录音和返回手势六组通过；编辑器单行工具、常驻标签、六点手柄、无键盘直接编辑及图片预览安全区截图已核对。证据位于 `mobile/test-results/native-visual-38852294885/`。首轮 38850637808 在安装应用前遇到模拟器启动超时，重跑复用经源码校验的同一二进制。
 
 登录组未通过：提交登录后已进入首页，但 60 秒内容断言超时时仍显示加载骨架；后续主流程重新启动应用后正常加载。当前证据尚不足以确定加载停滞原因，不能归因为上一轮 Safari 层级读取故障，也不能把原生工作流记为全部通过。没有连接实体 iPhone。CI 单测通过，但移动端覆盖率为行 93.28%、分支 84.72%、函数 85.10%，仍低于 99% / 93% / 95% 的既有门槛；未调整门槛，其余 CI 作业通过。
 
-[正式签名构建 38850634670](https://github.com/cone387/ChewyBBTalk/actions/runs/38850634670) 已产出 `1.3.17 (36)`，包内源码标识、生产 API、runtime、iOS 26.2 SDK 与签名文件核对通过。IPA SHA-256：`a876947ab734163b52d3f0fe7e4fed43697e605cbbd98aeb179847078378caae`。临时签名 Secret 与 runner 凭据均已清理。[TestFlight 提交 4e972a39](https://expo.dev/accounts/cone387/projects/mobile/submissions/4e972a39-4362-4bbb-979c-fedcfef88ca6) 为 `FINISHED`；Apple 构建 `4fa73524-10ed-42c7-8271-4813b04c42b1` 已确认 `VALID / IN_BETA_TESTING`，`bbtalk` 内部测试组包含 36，中文测试说明写入并回读一致。本轮没有服务端或 Web 部署内容变更。
+[正式签名构建 38850634670](https://github.com/cone387/BBTalk/actions/runs/38850634670) 已产出 `1.3.17 (36)`，包内源码标识、生产 API、runtime、iOS 26.2 SDK 与签名文件核对通过。IPA SHA-256：`a876947ab734163b52d3f0fe7e4fed43697e605cbbd98aeb179847078378caae`。临时签名 Secret 与 runner 凭据均已清理。[TestFlight 提交 4e972a39](https://expo.dev/accounts/cone387/projects/mobile/submissions/4e972a39-4362-4bbb-979c-fedcfef88ca6) 为 `FINISHED`；Apple 构建 `4fa73524-10ed-42c7-8271-4813b04c42b1` 已确认 `VALID / IN_BETA_TESTING`，`bbtalk` 内部测试组包含 36，中文测试说明写入并回读一致。本轮没有服务端或 Web 部署内容变更。
 
 ## v2 截图交互反馈（2026-10-16，1.3.16）
 
@@ -45,11 +45,11 @@ CI 单测通过；移动端覆盖率为行 91.23%、分支 81.61%、函数 83.28
 
 应用源码 `bb09781`：108 套 / 1,444 项单测、13 套 / 97 项集成、TypeScript 及 iOS/Android/Web 导出通过。390 浅/深色、320 浅色页面检查及卡片空白、子控件、直接编辑、可见性和工具栏操作通过，截图位于 `mobile/test-results/mobile-v2-interactions/`。CI 覆盖率门槛仍未达标，未降低门槛，不能称为 CI 全绿。
 
-[原生运行 38846129906](https://github.com/cone387/ChewyBBTalk/actions/runs/38846129906) 使用 iPhone 16 / iOS 26.0 的实际 Release 应用，主页面、二级页面、大字体键盘、媒体、录音和返回手势六组通过。登录实际成功，但 Maestro 在读取系统密码服务的 Safari WebView 层级时发生 `kAXErrorServerNotFound`，XCTest 中断；该组及整个工作流保留失败状态。GitHub 的 `continue-on-error` 步骤结论不等于实际测试通过，最终验收以 `steps.*.outcome` 和日志为准。登录服务选择截图、其余六组截图及无障碍树保存于 `mobile/test-results/native-visual-38846129906/`。
+[原生运行 38846129906](https://github.com/cone387/BBTalk/actions/runs/38846129906) 使用 iPhone 16 / iOS 26.0 的实际 Release 应用，主页面、二级页面、大字体键盘、媒体、录音和返回手势六组通过。登录实际成功，但 Maestro 在读取系统密码服务的 Safari WebView 层级时发生 `kAXErrorServerNotFound`，XCTest 中断；该组及整个工作流保留失败状态。GitHub 的 `continue-on-error` 步骤结论不等于实际测试通过，最终验收以 `steps.*.outcome` 和日志为准。登录服务选择截图、其余六组截图及无障碍树保存于 `mobile/test-results/native-visual-38846129906/`。
 
 逐张核对了原生工具栏、无键盘直接编辑、标签管理和图片预览。编辑器全屏图片采用主题底色及独立顶部安全区遮层，避免浅色状态栏文字在黑底或放大图片上丢失对比度。测试环境未连接实体 iPhone，不将模拟器结果表述为真机验收。
 
-正式包 [构建 38846133612](https://github.com/cone387/ChewyBBTalk/actions/runs/38846133612) 使用 Xcode 26.2 与现有分发证书，产出 `1.3.16 (35)`；包内版本、生产 API、签名文件和运行时版本已核对。IPA SHA-256：`c7f0d5256ca726ed0561d4e2c2ad91bb7fb57173c5c94bff4f0e66fa16ef1e65`。EAS 云构建额度不足时采用仓库中的 macOS 签名流程，临时签名 Secret 及 runner 凭据均已清理。
+正式包 [构建 38846133612](https://github.com/cone387/BBTalk/actions/runs/38846133612) 使用 Xcode 26.2 与现有分发证书，产出 `1.3.16 (35)`；包内版本、生产 API、签名文件和运行时版本已核对。IPA SHA-256：`c7f0d5256ca726ed0561d4e2c2ad91bb7fb57173c5c94bff4f0e66fa16ef1e65`。EAS 云构建额度不足时采用仓库中的 macOS 签名流程，临时签名 Secret 及 runner 凭据均已清理。
 
 Apple 已确认构建 35 为 `VALID / IN_BETA_TESTING`，已加入 `bbtalk` 内部测试组；提交 ID 为 `18772c4b-097a-499d-b08a-9efe5e55fe96`。发现图片预览状态栏问题的构建 34 已标记 `EXPIRED`，保留上一版本 33。本轮没有服务端或网页部署内容变更，线上 `/healthz` 返回 200 / `ok`。
 
@@ -57,7 +57,7 @@ Apple 已确认构建 35 为 `VALID / IN_BETA_TESTING`，已加入 `bbtalk` 内�
 
 修正用户截图中的编辑器顶部空洞、重复胶囊、底栏贴边和选中块形状、卡片间距及头像空白；进一步处理评论键盘与关闭入口、录音时的导航遮挡、滚动头部重叠、图片预览对比度和状态栏恢复。手动深浅色同步原生键盘，iOS 26 的边缘与内容返回手势随 `react-native-screens` 4.19.0 的原生构建恢复。完整范围和逐轮证据见 [组件核对表](../docs/mobile-liquid-glass.md)。
 
-应用源码 `03b8aa0`：108 套 / 1,440 项单测、13 套 / 97 项集成、TypeScript、三平台导出通过；390px 浅深色与 320px 浅色共享布局已检查。iPhone 16 / iOS 26.0 模拟器实际运行 Release 应用，最终 [原生验收 38740710027](https://github.com/cone387/ChewyBBTalk/actions/runs/38740710027) 的登录、主页面、二级页面、大字体键盘、媒体、录音和两种返回手势七项全部通过，截图与无障碍树经人工及独立复核。该轮测试源码 `74f6130` 只调整测试模拟器密码服务和控件匹配，未更改应用包。
+应用源码 `03b8aa0`：108 套 / 1,440 项单测、13 套 / 97 项集成、TypeScript、三平台导出通过；390px 浅深色与 320px 浅色共享布局已检查。iPhone 16 / iOS 26.0 模拟器实际运行 Release 应用，最终 [原生验收 38740710027](https://github.com/cone387/BBTalk/actions/runs/38740710027) 的登录、主页面、二级页面、大字体键盘、媒体、录音和两种返回手势七项全部通过，截图与无障碍树经人工及独立复核。该轮测试源码 `74f6130` 只调整测试模拟器密码服务和控件匹配，未更改应用包。
 
 远端代码回归的移动单测全部通过，但既有覆盖率门槛仍未满足：行 93.39%、分支 84.70%、函数 85.55%，要求为 99% / 93% / 95%；没有降低门槛，CI 不能称全绿。其他 CI 作业通过。本次没有连接物理 iPhone，原生证据来自模拟器；旧 iOS、Android 真机体验仍未验证。
 

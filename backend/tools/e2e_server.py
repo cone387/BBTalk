@@ -6,7 +6,7 @@ from pathlib import Path
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix='chewybbtalk-e2e-') as directory:
+    with tempfile.TemporaryDirectory(prefix='bbtalk-e2e-') as directory:
         root = Path(directory)
         os.environ.update(
             {

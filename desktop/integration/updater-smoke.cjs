@@ -5,7 +5,7 @@ const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
-const directory = process.env.CHEWY_UPDATE_TEST_PROFILE;
+const directory = process.env.BBTALK_UPDATE_TEST_PROFILE;
 if (!directory) throw Error('Isolated test profile is required');
 app.setPath('userData', directory);
 app.setPath('cache', directory);
@@ -41,7 +41,7 @@ app.whenReady().then(async () => {
   const configPath = join(directory, 'dev-app-update.yml');
   updater.updateConfigPath = configPath;
   Object.defineProperty(updater.app, 'baseCachePath', { value: directory });
-  require('node:fs').writeFileSync(configPath, `provider: generic\nurl: http://127.0.0.1:${server.address().port}\nupdaterCacheDirName: chewy-update-smoke\n`);
+  require('node:fs').writeFileSync(configPath, `provider: generic\nurl: http://127.0.0.1:${server.address().port}\nupdaterCacheDirName: bbtalk-update-smoke\n`);
   const result = await updater.checkForUpdates();
   assert.equal(result.updateInfo.version, version);
   const files = await updater.downloadUpdate();

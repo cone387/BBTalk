@@ -1,4 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
+import { join } from 'node:path';
+
+const fsState = vi.hoisted(() => ({
+  userData: '/mock-user-data',
+  existsSync: vi.fn((_target: string) => false),
+  renameSync: vi.fn(),
+  copyFileSync: vi.fn(),
+  unlinkSync: vi.fn(),
+}));
 
 const state = vi.hoisted(() => {
   class FakeStore {
@@ -19,10 +28,19 @@ const state = vi.hoisted(() => {
   return { FakeStore, options: undefined as any };
 });
 
+vi.mock('electron', () => ({ app: { getPath: () => fsState.userData } }));
+vi.mock('node:fs', () => ({
+  existsSync: fsState.existsSync,
+  renameSync: fsState.renameSync,
+  copyFileSync: fsState.copyFileSync,
+  unlinkSync: fsState.unlinkSync,
+}));
 vi.mock('electron-store', () => ({ default: state.FakeStore }));
 
 beforeEach(() => {
   vi.resetModules();
+  vi.clearAllMocks();
+  fsState.existsSync.mockReturnValue(false);
   state.FakeStore.lastOptions = undefined;
   state.FakeStore.savedCompose = undefined;
 });
@@ -50,9 +68,13 @@ it('migrates historical submissions on load without losing drafts, accounts, key
   expect((await import('../store')).store.get('compose')).toEqual(compose);
 });
 
-it('creates the store with the app name and schema defaults', async () => {
+it('creates the store with bbtalk name, schema defaults, and migrates legacy store file', async () => {
+  const legacyPath = join('/mock-user-data', 'chewybbtalk.json');
+  const nextPath = join('/mock-user-data', 'bbtalk.json');
+  fsState.existsSync.mockImplementation((target: string) => target === legacyPath);
   const { store } = await import('../store');
-  expect(state.FakeStore.lastOptions).toMatchObject({ name: 'chewybbtalk' });
+  expect(fsState.renameSync).toHaveBeenCalledWith(legacyPath, nextPath);
+  expect(state.FakeStore.lastOptions).toMatchObject({ name: 'bbtalk' });
   const defaults = (state.FakeStore.lastOptions as any).defaults;
   expect(defaults).toMatchObject({
     auth: { apiUrl: 'https://bbtalk.space', email: '', displayName: '' },

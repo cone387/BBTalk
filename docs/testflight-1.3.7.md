@@ -23,7 +23,7 @@ Apple 构建 ID：`94f89552-269b-42d2-9ded-994cb9df56bd`；最低 iOS 15.1，未
 
 - 本地 102 套 / 1271 项单测、8 套 / 70 项界面集成、TypeScript 和 iOS/Android/Web 导出全部通过。
 - 下载实际签名 IPA 并在内存中检查：Bundle ID `com.chewy.bbtalk`、版本 `1.3.7`、构建 `18`、runtimeVersion `1.3.7`、`UIUserInterfaceStyle=Automatic` 均正确。
-- [GitHub CI](https://github.com/cone387/ChewyBBTalk/actions/runs/38505992840) 移动端覆盖率门槛未通过；本地行覆盖率 94.20% / 要求 99%，分支 86.33% / 要求 93%，函数 87.20% / 要求 95%。未降低基线，不能称为 CI 全绿。
+- [GitHub CI](https://github.com/cone387/BBTalk/actions/runs/38505992840) 移动端覆盖率门槛未通过；本地行覆盖率 94.20% / 要求 99%，分支 86.33% / 要求 93%，函数 87.20% / 要求 95%。未降低基线，不能称为 CI 全绿。
 - 当前未连接 iPhone，不能以自动化测试代替实际帧率、原生键盘和视觉验收。具体复验步骤见 [移动端验收说明](../mobile/RELEASE_READINESS.md)。
 
 ## 真机测试重点

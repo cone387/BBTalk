@@ -1,4 +1,4 @@
-import { openDB, type DBSchema } from 'idb'
+import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type { Attachment } from '../types'
 import type { UploadItem } from '../hooks/useAttachmentUploads'
 import type { SubmissionIntent } from './submissions'
@@ -37,13 +37,73 @@ export function draftKey(server: string, userId: number, recordId?: string | num
   return JSON.stringify([url.origin, url.pathname.replace(/\/+$/, ''), userId, recordId == null ? 'new' : `edit:${recordId}`])
 }
 
-export function openDraftDatabase() {
-  return openDB<DraftDatabase>('ChewyBBTalkDrafts', 2, {
+export const DRAFT_DB_NAME = 'BBTalkDrafts'
+export const LEGACY_DRAFT_DB_NAME = 'ChewyBBTalkDrafts'
+
+let legacyMigrationPromise: Promise<void> | null = null
+
+export function resetDraftMigrationForTests() {
+  legacyMigrationPromise = null
+}
+
+function openTargetDraftDatabase(): Promise<IDBPDatabase<DraftDatabase>> {
+  return openDB<DraftDatabase>(DRAFT_DB_NAME, 2, {
     upgrade(db, oldVersion) {
       if (oldVersion < 1) db.createObjectStore('drafts')
       if (oldVersion < 2) db.createObjectStore('intents')
     },
   })
+}
+
+async function legacyDatabaseExists(): Promise<boolean> {
+  if (typeof indexedDB === 'undefined') return false
+  if (typeof indexedDB.databases === 'function') {
+    try {
+      const list = await indexedDB.databases()
+      return list.some(item => item.name === LEGACY_DRAFT_DB_NAME)
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
+async function migrateLegacyDraftDatabase(): Promise<void> {
+  if (!await legacyDatabaseExists()) return
+  let legacyDb: IDBPDatabase<DraftDatabase> | null = null
+  let targetDb: IDBPDatabase<DraftDatabase> | null = null
+  try {
+    legacyDb = await openDB<DraftDatabase>(LEGACY_DRAFT_DB_NAME)
+    targetDb = await openTargetDraftDatabase()
+    for (const storeName of ['drafts', 'intents'] as const) {
+      if (!legacyDb.objectStoreNames.contains(storeName)) continue
+      const keys = await legacyDb.getAllKeys(storeName)
+      for (const key of keys) {
+        const existing = await targetDb.get(storeName, key)
+        if (existing !== undefined) continue
+        const value = await legacyDb.get(storeName, key)
+        if (value !== undefined) {
+          await targetDb.put(storeName, value as never, key)
+        }
+      }
+    }
+    legacyDb.close()
+    legacyDb = null
+    await deleteDB(LEGACY_DRAFT_DB_NAME)
+  } catch {
+    // Best-effort migration: never block current draft operations.
+  } finally {
+    legacyDb?.close()
+    targetDb?.close()
+  }
+}
+
+export async function openDraftDatabase() {
+  if (!legacyMigrationPromise) {
+    legacyMigrationPromise = migrateLegacyDraftDatabase()
+  }
+  await legacyMigrationPromise
+  return openTargetDraftDatabase()
 }
 
 export async function readDraft(key: string): Promise<DraftRecord | undefined> {

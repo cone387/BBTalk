@@ -4,9 +4,9 @@ set -euo pipefail
 source "$(dirname -- "${BASH_SOURCE[0]}")/deploy-env.sh"
 load_deploy_env .env
 
-image="${1:-ghcr.io/cone387/chewy-bbtalk:latest}"
-container=chewy-bbtalk
-previous=chewy-bbtalk-previous
+image="${1:-ghcr.io/cone387/bbtalk:latest}"
+container=bbtalk
+previous=bbtalk-previous
 pull_attempts="${DEPLOY_PULL_ATTEMPTS:-2}"
 pull_timeout="${DEPLOY_PULL_TIMEOUT:-900}"
 health_attempts="${DEPLOY_HEALTH_ATTEMPTS:-60}"
@@ -17,7 +17,7 @@ data_directory="${HOST_DATA_DIR:-./data}"
 
 fail() { printf '[ERROR] %s\n' "$*" >&2; exit 1; }
 [[ "$port" =~ ^[1-9][0-9]{0,4}$ && "$port" -le 65535 ]] || fail 'PORT 必须是 1 到 65535 的整数'
-[[ "$image" =~ ^(ghcr\.io/cone387/chewy-bbtalk|registry\.cn-hangzhou\.aliyuncs\.com/chewy-bbtalk/chewy-bbtalk)(:[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})$ ]] || fail '无效的镜像引用'
+[[ "$image" =~ ^(ghcr\.io/cone387/(bbtalk|chewy-bbtalk)|registry\.cn-hangzhou\.aliyuncs\.com/(bbtalk/bbtalk|chewy-bbtalk/chewy-bbtalk))(:[A-Za-z0-9_.-]+|@sha256:[a-f0-9]{64})$ ]] || fail '无效的镜像引用'
 [[ "$pull_attempts" =~ ^[1-9][0-9]*$ && "$health_attempts" =~ ^[1-9][0-9]*$ ]] || fail '检查次数必须为正整数'
 [[ "$retry_delay" =~ ^[0-9]+$ && "$health_interval" =~ ^[0-9]+$ ]] || fail '等待时间必须为非负整数'
 [[ "$pull_timeout" =~ ^[1-9][0-9]*$ ]] || fail '镜像拉取超时必须为正整数秒'
@@ -32,9 +32,11 @@ trap 'flock -u 9' EXIT
 docker() { command docker "$@" 9>&-; }
 
 exists() { docker container inspect "$1" >/dev/null 2>&1; }
-exists "$previous" && fail "存在 $previous，请先检查上次失败部署并处理保留容器"
+for retained in "$previous" chewy-bbtalk-previous; do
+  exists "$retained" && fail "存在 $retained，请先检查上次失败部署并处理保留容器"
+done
 old=''
-for name in "$container" chewybbtalk; do
+for name in "$container" chewy-bbtalk chewybbtalk; do
   if exists "$name"; then
     [[ -z "$old" ]] || fail '两个旧容器名称同时存在，请先确认正在使用的服务'
     old="$name"

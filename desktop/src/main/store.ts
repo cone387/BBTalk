@@ -2,6 +2,9 @@
  * electron-store 封装 + 类型约束。
  */
 import Store from 'electron-store';
+import { app } from 'electron';
+import { copyFileSync, existsSync, renameSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
 import { migrateComposeV1 } from './migrations/composeV1';
 import type { SubmissionIntent, ThemePreference, UploadItem } from '../shared/ipc-types';
 
@@ -66,9 +69,32 @@ const DEFAULTS: SettingsSchema = {
   ai: { provider: 'noop', openaiApiKey: '', customEndpoint: '' },
 };
 
-// electron-store 默认路径 = app.getPath('userData')/config.json
+export const STORE_NAME = 'bbtalk';
+export const LEGACY_STORE_NAME = 'chewybbtalk';
+
+function migrateLegacyStoreFile(): void {
+  try {
+    const userData = app?.getPath?.('userData');
+    if (!userData) return;
+    const legacyPath = join(userData, `${LEGACY_STORE_NAME}.json`);
+    const nextPath = join(userData, `${STORE_NAME}.json`);
+    if (!existsSync(legacyPath) || existsSync(nextPath)) return;
+    try {
+      renameSync(legacyPath, nextPath);
+    } catch {
+      copyFileSync(legacyPath, nextPath);
+      try { unlinkSync(legacyPath); } catch { /* ignore locked legacy file */ }
+    }
+  } catch {
+    // Ignore when running under mocked/headless test environments without electron app.
+  }
+}
+
+migrateLegacyStoreFile();
+
+// electron-store 路径 = app.getPath('userData')/bbtalk.json
 export const store = new Store<SettingsSchema>({
-  name: 'chewybbtalk',
+  name: STORE_NAME,
   defaults: DEFAULTS,
 });
 

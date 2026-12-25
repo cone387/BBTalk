@@ -8,7 +8,7 @@ BBTalk 是一个**自托管的个人微博/碎碎念系统**，主打 Markdown �
 ## 2. 仓库结构
 
 ```
-ChewyBBTalk/
+BBTalk/
 ├── backend/                 # FastAPI 后端，没有 src 或项目名包裹
 │   ├── main.py              # ASGI 入口
 │   ├── application.py       # 应用工厂
@@ -134,9 +134,9 @@ cd mobile && npm install && npm start
 # 进入交互后按: i (iOS) / a (Android) / w (Web)
 
 # Docker 单容器部署
-docker run -d --name chewybbtalk -p 4010:4010 \
+docker run -d --name bbtalk -p 4010:4010 \
   -v bbtalk_data:/app/data \
-  ghcr.io/cone387/chewybbtalk:latest
+  ghcr.io/cone387/bbtalk:latest
 ```
 
 ## 9. OpenSpec 工作流

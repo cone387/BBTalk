@@ -7,11 +7,11 @@ const executablePath = createRequire(import.meta.url)('../../desktop/node_module
 
 test('real ball overlay suspends during editing; rounded corners and moved position survive reopening', async ({}, testInfo) => {
   test.setTimeout(30_000)
-  const profile = await mkdtemp(join(tmpdir(), 'chewy-window-input-'))
+  const profile = await mkdtemp(join(tmpdir(), 'bbtalk-window-input-'))
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile, CHEWY_INTEGRATION_WITH_BALL: '1' },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_WITH_BALL: '1' },
   })
   try {
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
@@ -63,7 +63,7 @@ test('real ball overlay suspends during editing; rounded corners and moved posit
     // The renderer can be destroyed before page.evaluate delivers its return value.
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.close())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(false)
-    expect(JSON.parse(await readFile(join(profile, 'chewybbtalk.json'), 'utf8')).windows.compose).toEqual(saved)
+    expect(JSON.parse(await readFile(join(profile, 'bbtalk.json'), 'utf8')).windows.compose).toEqual(saved)
     await ball.evaluate(() => window.desktop.compose.show())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
     const reopened = application.windows().find(page => page.url().includes('/compose/'))!

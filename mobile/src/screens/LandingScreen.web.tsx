@@ -110,7 +110,7 @@ const LANDING_HTML = `
           立即开始
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style="background:#fff;color:#1C1C1E;">
+        <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style="background:#fff;color:#1C1C1E;">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>
           GitHub 开源
         </a>
@@ -300,7 +300,7 @@ const LANDING_HTML = `
         所有数据归你所有。
       </p>
       <div class="mt-6 flex flex-wrap gap-3">
-        <a href="https://github.com/cone387/ChewyBBTalk#readme" target="_blank" rel="noopener" class="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style="color:#0A84FF;">
+        <a href="https://github.com/cone387/BBTalk#readme" target="_blank" rel="noopener" class="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style="color:#0A84FF;">
           部署文档
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
@@ -317,7 +317,7 @@ const LANDING_HTML = `
       <div class="ml-2" style="color:rgba(255,255,255,0.85);">--name bbtalk \\</div>
       <div class="ml-2" style="color:rgba(255,255,255,0.85);">-p 4010:4010 \\</div>
       <div class="ml-2" style="color:rgba(255,255,255,0.85);">-v bbtalk_data:/app/data \\</div>
-      <div class="ml-2" style="color:rgba(255,255,255,0.85);">ghcr.io/cone387/chewybbtalk:latest</div>
+      <div class="ml-2" style="color:rgba(255,255,255,0.85);">ghcr.io/cone387/bbtalk:latest</div>
       <div class="mt-3" style="color:rgba(255,255,255,0.4);"># 打开 http://localhost:4010</div>
       <div style="color:rgba(255,255,255,0.4);"># 默认账号：admin / admin123</div>
     </div>
@@ -345,7 +345,7 @@ const LANDING_HTML = `
           <div class="font-semibold text-base">App Store</div>
         </div>
       </a>
-      <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener" class="inline-flex items-center gap-3 px-6 py-4 rounded-2xl border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style="background:#fff;color:#1C1C1E;">
+      <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener" class="inline-flex items-center gap-3 px-6 py-4 rounded-2xl border border-black/10 hover:border-[#0A84FF] hover:text-[#0A84FF] transition" style="background:#fff;color:#1C1C1E;">
         <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"/></svg>
         <div class="text-left">
           <div class="text-[10px] uppercase tracking-wider" style="opacity:.7;">查看</div>
@@ -392,7 +392,7 @@ const LANDING_HTML = `
       <span class="text-xs" style="color:rgba(28,28,30,0.4);">· © 2024-2026 cone387</span>
     </div>
     <div class="flex items-center gap-6 text-xs" style="color:rgba(28,28,30,0.6);">
-      <a href="https://github.com/cone387/ChewyBBTalk" target="_blank" rel="noopener" class="hover:text-[#0A84FF]">GitHub</a>
+      <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener" class="hover:text-[#0A84FF]">GitHub</a>
       <a data-nav-login class="hover:text-[#0A84FF]">登录</a>
     </div>
   </div>

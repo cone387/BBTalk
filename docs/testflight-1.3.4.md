@@ -19,7 +19,7 @@
 
 - 211 项单元测试、18 项界面集成测试通过。
 - TypeScript 检查和 iOS 生产 JS/Hermes 包导出通过。
-- [发布提交 CI](https://github.com/cone387/ChewyBBTalk/actions/runs/35332844265)：移动端、后端通过；桌面和 Web 任务失败，全仓 CI 未全绿。此前失败背景见 [1.3.3 发布记录](testflight-1.3.3.md)。
+- [发布提交 CI](https://github.com/cone387/BBTalk/actions/runs/35332844265)：移动端、后端通过；桌面和 Web 任务失败，全仓 CI 未全绿。此前失败背景见 [1.3.3 发布记录](testflight-1.3.3.md)。
 
 ## 真机测试重点
 

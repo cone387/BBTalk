@@ -11,7 +11,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: chewybbtalk-backend
+    container_name: bbtalk-backend
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8020/healthz', timeout=2)"]
       interval: 10s
@@ -92,7 +92,7 @@ services:
       dockerfile: Dockerfile
       args:
         VITE_BASE_PATH: ${VITE_BASE_PATH:-/}
-    container_name: chewybbtalk-frontend
+    container_name: bbtalk-frontend
     environment:
       NGINX_CLIENT_MAX_BODY_SIZE: ${NGINX_CLIENT_MAX_BODY_SIZE:-513M}
     volumes:

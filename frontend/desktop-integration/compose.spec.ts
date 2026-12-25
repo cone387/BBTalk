@@ -10,7 +10,7 @@ const backend = 'http://127.0.0.1:18020'
 const password = 'desktop-integration-only-2026'
 
 test('real Electron restart, lost response retry and wake account isolation', async ({ request }, testInfo) => {
-  const profile = await mkdtemp(resolve(tmpdir(), 'chewy-electron-integration-'))
+  const profile = await mkdtemp(resolve(tmpdir(), 'bbtalk-electron-integration-'))
   let application: ElectronApplication | undefined
   let dropResponse = true
   let hideReceipt = true
@@ -48,7 +48,7 @@ test('real Electron restart, lost response retry and wake account isolation', as
   expect((await request.post(backend + '/api/v1/bbtalk/auth/register', { data: { email: otherEmail, password } })).status()).toBe(201)
   const launch = async () => {
     application = await electron.launch({ executablePath, args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-      env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile } })
+      env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile } })
     return application.firstWindow()
   }
   const capture = async (name: string) => {

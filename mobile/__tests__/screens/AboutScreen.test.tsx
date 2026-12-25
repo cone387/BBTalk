@@ -115,7 +115,7 @@ describe('AboutScreen external links', () => {
   it('opens the github repository', async () => {
     await mount();
     await act(async () => { void card('GitHub 仓库').props.onPress(); });
-    expect(Linking.openURL).toHaveBeenCalledWith('https://github.com/cone387/ChewyBBTalk');
+    expect(Linking.openURL).toHaveBeenCalledWith('https://github.com/cone387/BBTalk');
   });
 
   it('alerts when a link cannot be opened', async () => {

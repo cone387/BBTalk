@@ -7,7 +7,8 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  IMAGE_NAME: cone387/bbtalk
+  LEGACY_IMAGE_NAME: cone387/chewy-bbtalk
 
 jobs:
   create-release:
@@ -36,11 +37,13 @@ jobs:
 
     - name: Build and push release images
       run: |
-        # Build single container image
+        # Build single container image (dual-push legacy tag during transition)
         docker buildx build \
           --platform linux/amd64,linux/arm64 \
           --tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.version.outputs.VERSION }} \
           --tag ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
+          --tag ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:${{ steps.version.outputs.VERSION }} \
+          --tag ${{ env.REGISTRY }}/${{ env.LEGACY_IMAGE_NAME }}:latest \
           --push \
           .
 
@@ -70,7 +73,7 @@ jobs:
         services:
           backend:
             image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-backend:${{ steps.version.outputs.VERSION }}
-            container_name: chewybbtalk-backend
+            container_name: bbtalk-backend
             env_file: .env
             environment:
               DATABASE_URL: \${DATABASE_URL:-sqlite:////app/data/db/db.sqlite3}
@@ -86,7 +89,7 @@ jobs:
 
           frontend:
             image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-frontend:${{ steps.version.outputs.VERSION }}
-            container_name: chewybbtalk-frontend
+            container_name: bbtalk-frontend
             environment:
               NGINX_CLIENT_MAX_BODY_SIZE: \${NGINX_CLIENT_MAX_BODY_SIZE:-513M}
             ports:
@@ -123,7 +126,7 @@ jobs:
           
           # 3. 启动服务
           docker run -d \
-            --name chewybbtalk \
+            --name bbtalk \
             -p 4010:4010 \
             -v ./data:/app/data \
             --env-file .env \

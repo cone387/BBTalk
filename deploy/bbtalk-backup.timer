@@ -5,7 +5,7 @@ Description=Run BBTalk backup daily
 OnCalendar=*-*-* 03:30:00
 Persistent=true
 RandomizedDelaySec=15m
-Unit=chewybbtalk-backup.service
+Unit=bbtalk-backup.service
 
 [Install]
 WantedBy=timers.target

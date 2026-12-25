@@ -1,4 +1,4 @@
-appId: com.chewybbtalk.desktop
+appId: com.bbtalk.desktop
 productName: BBTalk
 directories:
   buildResources: resources

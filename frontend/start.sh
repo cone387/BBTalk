@@ -12,7 +12,7 @@ echo ""
 # 检查是否在正确的目录
 if [ ! -f "package.json" ]; then
     echo "❌ 错误: 请在 frontend 目录下运行此脚本"
-    echo "   cd chewy_bbtalk/frontend && ./start.sh"
+    echo "   cd BBTalk/frontend && ./start.sh"
     exit 1
 fi
 

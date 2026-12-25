@@ -10,7 +10,7 @@ on:
         default: rehearse
         required: true
       image:
-        description: 'Verified image: ghcr.io/cone387/chewy-bbtalk@sha256:...'
+        description: 'Verified image: ghcr.io/cone387/bbtalk@sha256:...'
         type: string
         required: true
       run_id:
@@ -35,7 +35,7 @@ jobs:
       group: production-deployment
       cancel-in-progress: false
     env:
-      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/ChewyBBTalk' }}
+      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/BBTalk' }}
       OPS_COMMIT: ${{ github.sha }}
       OPS_PHASE: ${{ inputs.phase }}
       OPS_IMAGE: ${{ inputs.image }}
@@ -54,6 +54,9 @@ jobs:
           script: |
             set -eu
             umask 077
+            if [ ! -d "$DEPLOY_DIR" ] && [ -d '/home/bzl/projects/ChewyBBTalk' ]; then
+              DEPLOY_DIR='/home/bzl/projects/ChewyBBTalk'
+            fi
             cd "$DEPLOY_DIR"
             timeout --kill-after=5 60 git fetch origin "$OPS_COMMIT"
             ops_dir=$(mktemp -d)

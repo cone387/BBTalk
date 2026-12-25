@@ -7,11 +7,11 @@ const executablePath = createRequire(import.meta.url)('../../desktop/node_module
 
 test('opens ready to type and restores a docked ball without replaying hover animation', async () => {
   test.setTimeout(40_000)
-  const profile = await mkdtemp(join(tmpdir(), 'chewy-focus-ball-'))
+  const profile = await mkdtemp(join(tmpdir(), 'bbtalk-focus-ball-'))
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile, CHEWY_INTEGRATION_WITH_BALL: '1', CHEWY_INTEGRATION_FOCUS: '1' },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_WITH_BALL: '1', BBTALK_INTEGRATION_FOCUS: '1' },
   })
   try {
     // Closing destroys the renderer, so its IPC promise can lose the race with

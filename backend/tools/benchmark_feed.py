@@ -36,7 +36,7 @@ def main():
         },
         'samples': [],
     }
-    with tempfile.TemporaryDirectory(prefix='chewy-feed-benchmark-') as directory:
+    with tempfile.TemporaryDirectory(prefix='bbtalk-feed-benchmark-') as directory:
         root = Path(directory)
         config = Settings(
             database_url='sqlite:///' + (root / 'db.sqlite3').as_posix(),

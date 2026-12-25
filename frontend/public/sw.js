@@ -1,4 +1,4 @@
-/* Retirement worker for previously installed ChewyBBTalk clients.
+/* Retirement worker for previously installed BBTalk clients.
  * Keep this URL available with no-cache headers. No fetch handler, no reload.
  */
 self.addEventListener('install', event => {

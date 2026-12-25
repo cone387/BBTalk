@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       image:
-        description: 'Immutable image: ghcr.io/cone387/chewy-bbtalk@sha256:...'
+        description: 'Immutable image: ghcr.io/cone387/bbtalk@sha256:...'
         type: string
         required: true
       run_id:
@@ -24,7 +24,7 @@ jobs:
       group: production-deployment
       cancel-in-progress: false
     env:
-      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/ChewyBBTalk' }}
+      DEPLOY_DIR: ${{ secrets.DEPLOY_PATH || '/home/bzl/projects/BBTalk' }}
       STAGE_IMAGE: ${{ inputs.image }}
       STAGE_RUN_ID: ${{ inputs.run_id }}
     steps:
@@ -35,7 +35,7 @@ jobs:
           umask 077
           python3 - <<'PY'
           import os, re
-          if not re.fullmatch(r'ghcr\.io/cone387/chewy-bbtalk@sha256:[a-f0-9]{64}', os.environ['STAGE_IMAGE']):
+          if not re.fullmatch(r'ghcr\.io/cone387/(bbtalk|chewy-bbtalk)@sha256:[a-f0-9]{64}', os.environ['STAGE_IMAGE']):
               raise SystemExit('Invalid immutable application image')
           if not re.fullmatch(r'[a-z0-9][a-z0-9_]{5,35}', os.environ['STAGE_RUN_ID']):
               raise SystemExit('Invalid staging run ID')
@@ -128,7 +128,7 @@ jobs:
             run, reference = os.environ['STAGE_RUN_ID'], os.environ['STAGE_IMAGE']
             if not re.fullmatch(r'[a-z0-9][a-z0-9_]{5,35}', run):
                 raise SystemExit('Invalid staging run ID')
-            if not re.fullmatch(r'ghcr\.io/cone387/chewy-bbtalk@sha256:[a-f0-9]{64}', reference):
+            if not re.fullmatch(r'ghcr\.io/cone387/(bbtalk|chewy-bbtalk)@sha256:[a-f0-9]{64}', reference):
                 raise SystemExit('Invalid immutable application image')
             root = pathlib.Path(os.environ['DEPLOY_DIR']).resolve(strict=True)
             target = (root / '.tmp' / 'migration-images' / run).resolve(strict=True)

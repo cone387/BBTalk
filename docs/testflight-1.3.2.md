@@ -14,8 +14,8 @@
 - ComposeScreen / HomeScreen 界面集成测试：6 项通过。
 - TypeScript 类型检查通过，iOS 生产 JS/Hermes 包导出通过。
 - Expo Doctor：17/18 项通过；唯一保留提示为现有 `@react-native-voice/voice` 停止维护。本次未迁移语音库，需真机验证。
-- [发布提交 CI](https://github.com/cone387/ChewyBBTalk/actions/runs/34126047771)：全部通过。
-- [服务端镜像及部署](https://github.com/cone387/ChewyBBTalk/actions/runs/34126047744)：成功。
+- [发布提交 CI](https://github.com/cone387/BBTalk/actions/runs/34126047771)：全部通过。
+- [服务端镜像及部署](https://github.com/cone387/BBTalk/actions/runs/34126047744)：成功。
 
 补齐 `expo-font`、`expo-asset` 原生依赖并对齐 SDK 54 补丁版本，解决重复原生模块；移除 Expo 不支持的 `ios.privacyUrl` 字段。
 

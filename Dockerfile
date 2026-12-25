@@ -2,7 +2,7 @@
 # 单容器部署：FastAPI + 前端 + Nginx
 # ================================
 # Quickstart:
-#   docker run -d -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/chewybbtalk
+#   docker run -d -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/bbtalk:latest
 #
 # 管理员: admin；初始随机密码见 /app/data/credentials/initial-admin.json
 # 访问: http://localhost:4010

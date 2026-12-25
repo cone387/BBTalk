@@ -21,7 +21,7 @@
 - 版本配置确认：1.3.5、跟随系统外观、生产 API 地址；Expo Doctor 18/18 项通过。
 - 已下载实际签名 IPA，核对 Bundle ID `com.chewy.bbtalk`、版本 `1.3.5`、构建号 `16`、运行时 `1.3.5` 及 `UIUserInterfaceStyle=Automatic` 均正确。
 - 后端 100 项测试通过；发布镜像的 16 项认证测试通过；生产 PostgreSQL 迁移、修改密码及令牌失效验证通过，临时测试账号已事务回滚。
-- [功能提交 CI](https://github.com/cone387/ChewyBBTalk/actions/runs/35484827411)：后端与移动端通过；Web lint 和桌面端 Linux 更新器测试的原有失败仍存在，全仓 CI 未全绿。
+- [功能提交 CI](https://github.com/cone387/BBTalk/actions/runs/35484827411)：后端与移动端通过；Web lint 和桌面端 Linux 更新器测试的原有失败仍存在，全仓 CI 未全绿。
 - EAS 自动填写 TestFlight 测试说明需要 Enterprise 套餐，因此改为不附带测试说明提交同一个构建，测试重点记录如下。
 - 本地 Apple API 查询返回 401；不以 EAS 提交成功推断 Apple 已处理完成或测试者可安装。
 

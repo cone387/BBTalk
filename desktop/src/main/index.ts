@@ -54,7 +54,9 @@ app.on('second-instance', () => {
 
 app.whenReady().then(() => {
   initPersistentLogger();
-  if (process.platform === 'win32') app.setAppUserModelId('com.chewybbtalk.desktop');
+  if (process.platform === 'win32') {
+    app.setAppUserModelId(process.windowsStore ? 'com.chewybbtalk.desktop' : 'com.bbtalk.desktop');
+  }
   setupCsp();
   registerComposeIpc();
   registerAuthIpc();

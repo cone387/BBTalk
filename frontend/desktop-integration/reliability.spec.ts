@@ -10,7 +10,7 @@ const server = 'http://127.0.0.1:14175'
 test('browser authorization, screenshots, partial retry, close/restart drafts, IME and settings', async ({ page: web, request }, testInfo) => {
   test.setTimeout(120000)
   const png = await readFile(resolve('../desktop/resources/icon.png'))
-  const profile = await mkdtemp(resolve(tmpdir(), 'chewy-reliability-'))
+  const profile = await mkdtemp(resolve(tmpdir(), 'bbtalk-reliability-'))
   let application: ElectronApplication | undefined
   const email = `reliability_${Date.now()}@example.com`
   const password = 'isolated-desktop-password'
@@ -19,7 +19,7 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
   const owner = await registration.json()
   const launch = async (offline = false) => {
     application = await electron.launch({ executablePath, args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-      env: { ...process.env, CHEWY_INTEGRATION_USER_DATA: profile, CHEWY_INTEGRATION_OFFLINE: offline ? '1' : '0' } })
+      env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_OFFLINE: offline ? '1' : '0' } })
     return application.firstWindow()
   }
   try {
@@ -99,7 +99,7 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
     await writeFile(testInfo.outputPath('desktop-attachments.png'), Buffer.from(image, 'base64'))
     const persistent = await compose.evaluate(() => (window as any).desktop.auth.getState().then((state: any) => state.persistent))
     await application!.close(); application = undefined
-    const config = JSON.parse(await readFile(resolve(profile, 'chewybbtalk.json'), 'utf8'))
+    const config = JSON.parse(await readFile(resolve(profile, 'bbtalk.json'), 'utf8'))
     expect(config.auth.refreshToken).toBeUndefined()
     if (persistent) expect(config.auth.encryptedRefreshToken).toBeTruthy()
     else expect(config.auth.encryptedRefreshToken).toBeUndefined()

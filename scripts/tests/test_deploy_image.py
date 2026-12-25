@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BASH = os.environ.get("BASH_BIN") or shutil.which("bash")
-IMAGE = "ghcr.io/cone387/chewy-bbtalk@sha256:" + "a" * 64
+IMAGE = "ghcr.io/cone387/bbtalk@sha256:" + "a" * 64
 MOCK_DOCKER = r'''#!/usr/bin/env bash
 set -eu
 if { true >&9; } 2>/dev/null; then printf 'lock-inherited\n' >> "$MOCK_LOG"; fi
@@ -28,10 +28,12 @@ case "$1" in
     ;;
   container)
     name="$3"
-    [[ "$name" != chewy-bbtalk-previous || "$MOCK_MODE" == previous ]] && [[ "$name" == chewy-bbtalk-previous ]] && exit 0
+    [[ "$name" != bbtalk-previous || "$MOCK_MODE" == previous ]] && [[ "$name" == bbtalk-previous ]] && exit 0
+    [[ "$name" != chewy-bbtalk-previous || "$MOCK_MODE" == legacy_previous ]] && [[ "$name" == chewy-bbtalk-previous ]] && exit 0
     [[ "$MOCK_MODE" != fresh ]] || exit 1
     [[ "$MOCK_MODE" != legacy || "$name" == chewybbtalk ]] || exit 1
-    [[ "$name" == chewy-bbtalk || ( "$name" == chewybbtalk && ( "$MOCK_MODE" == legacy || "$MOCK_MODE" == both ) ) ]] || exit 1
+    [[ "$MOCK_MODE" != legacy_hyphen || "$name" == chewy-bbtalk ]] || exit 1
+    [[ "$name" == bbtalk || ( "$name" == chewy-bbtalk && "$MOCK_MODE" == legacy_hyphen ) || ( "$name" == chewybbtalk && ( "$MOCK_MODE" == legacy || "$MOCK_MODE" == both ) ) ]] || exit 1
     ;;
   image) [[ "$MOCK_MODE" != image_fail ]] || exit 1 ;;
   run) [[ "$MOCK_MODE" != run_fail ]] || exit 1 ;;
@@ -78,8 +80,8 @@ class DeployImageTests(unittest.TestCase):
     def test_success_pulls_before_stop_and_checks_before_removal(self):
         result, calls = self.run_deploy()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertLess(calls.index("pull " + IMAGE), calls.index("stop chewy-bbtalk"))
-        self.assertLess(calls.index("exec chewy-bbtalk"), calls.index("rm chewy-bbtalk-previous"))
+        self.assertLess(calls.index("pull " + IMAGE), calls.index("stop bbtalk"))
+        self.assertLess(calls.index("exec bbtalk"), calls.index("rm bbtalk-previous"))
         run = next(call for call in calls if call.startswith("run "))
         self.assertIn("--env-file .env", run)
         self.assertIn("/deployment directory/data:/app/data", run.replace("\\", "/"))
@@ -115,7 +117,12 @@ class DeployImageTests(unittest.TestCase):
     def test_legacy_container_is_preserved(self):
         result, calls = self.run_deploy("legacy")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("rename chewybbtalk chewy-bbtalk-previous", calls)
+        self.assertIn("rename chewybbtalk bbtalk-previous", calls)
+
+    def test_legacy_hyphen_container_is_migrated(self):
+        result, calls = self.run_deploy("legacy_hyphen")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("rename chewy-bbtalk bbtalk-previous", calls)
 
     def test_pull_failure_never_changes_old_container(self):
         result, calls = self.run_deploy("pull_fail")
@@ -139,12 +146,12 @@ class DeployImageTests(unittest.TestCase):
             with self.subTest(mode=mode):
                 result, calls = self.run_deploy(mode)
                 self.assertNotEqual(result.returncode, 0)
-                self.assertIn("rename chewy-bbtalk chewy-bbtalk-previous", calls)
-                self.assertNotIn("rm chewy-bbtalk-previous", calls)
+                self.assertIn("rename bbtalk bbtalk-previous", calls)
+                self.assertNotIn("rm bbtalk-previous", calls)
                 self.assertFalse(any(call.startswith("start ") for call in calls))
 
     def test_preflight_conflicts_and_lock_fail_before_switch(self):
-        for mode in ("previous", "both", "locked", "image_fail"):
+        for mode in ("previous", "legacy_previous", "both", "locked", "image_fail"):
             with self.subTest(mode=mode):
                 result, calls = self.run_deploy(mode)
                 self.assertNotEqual(result.returncode, 0)
@@ -157,11 +164,16 @@ class DeployImageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(any(call.startswith("pull ") for call in calls))
 
-    def test_aliyun_acr_image_is_accepted(self):
-        acr_image = "registry.cn-hangzhou.aliyuncs.com/chewy-bbtalk/chewy-bbtalk@sha256:" + "b" * 64
-        result, calls = self.run_deploy(image=acr_image)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("pull " + acr_image, calls)
+    def test_legacy_ghcr_and_aliyun_acr_images_are_accepted(self):
+        for candidate in (
+            "ghcr.io/cone387/chewy-bbtalk@sha256:" + "c" * 64,
+            "registry.cn-hangzhou.aliyuncs.com/bbtalk/bbtalk@sha256:" + "d" * 64,
+            "registry.cn-hangzhou.aliyuncs.com/chewy-bbtalk/chewy-bbtalk@sha256:" + "b" * 64,
+        ):
+            with self.subTest(image=candidate):
+                result, calls = self.run_deploy(image=candidate)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("pull " + candidate, calls)
 
 
 if __name__ == "__main__":

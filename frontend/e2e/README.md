@@ -16,7 +16,7 @@ CI/Linux 首次安装浏览器可使用 `npx playwright install --with-deps --no
 - 断言刷新后的持久状态。正常 feed/undo 截图保存在 `test-results/`，失败时另外保留 trace 和截图。
 - 查看报告：`npx playwright show-report`；CI 保留报告 7 天。
 - 测试通过 Vite 开发服务器访问 Web，生产构建由独立 `npm run build` 检查；不替代 Nginx 部署、真机键盘和原生功能验收。
-- 正常退出清理临时数据；Windows 强制结束进程可能留下 `chewybbtalk-e2e-*` 临时目录，可按系统临时文件策略清理。
+- 正常退出清理临时数据；Windows 强制结束进程可能留下 `bbtalk-e2e-*` 临时目录，可按系统临时文件策略清理。
 
 ## 附件与 UI 回归补充
 

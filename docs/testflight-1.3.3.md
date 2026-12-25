@@ -19,7 +19,7 @@
 - 211 项移动端单元测试、11 项界面集成测试通过。
 - TypeScript 检查、iOS 生产 JS/Hermes 包导出通过。
 - Expo Doctor 18/18 项检查通过。
-- [发布提交 CI](https://github.com/cone387/ChewyBBTalk/actions/runs/35324631042)：移动端、后端通过；整体未全绿。桌面更新器测试在 Linux 上收到 `unsupported`；Web lint 的测试文件存在两处 `no-empty-pattern`。两部分均不在本次修改范围，未将全仓 CI 描述为通过。
+- [发布提交 CI](https://github.com/cone387/BBTalk/actions/runs/35324631042)：移动端、后端通过；整体未全绿。桌面更新器测试在 Linux 上收到 `unsupported`；Web lint 的测试文件存在两处 `no-empty-pattern`。两部分均不在本次修改范围，未将全仓 CI 描述为通过。
 - 界面测试存在 VirtualizedList 的 act 提示，不影响断言通过。
 
 ## 真机测试重点

@@ -49,7 +49,7 @@ context: |
   - 后端迁移:   uv run python -m cli migrate
   - Web 前端:   cd frontend && npm run dev
   - 移动端:     cd mobile && npm start  （iOS: i / Android: a / Web: w）
-  - 单容器部署: docker run -d -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/chewybbtalk:latest
+  - 单容器部署: docker run -d -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/bbtalk:latest
 
 # 全局规则 — 所有工件都会遵守
 rules:

@@ -71,7 +71,7 @@ export default function AboutScreen() {
       icon: 'logo-github',
       title: 'GitHub 仓库',
       subtitle: '查看源代码和提交反馈',
-      onPress: () => Linking.openURL('https://github.com/cone387/ChewyBBTalk').catch(() => xAlert('无法打开仓库', '请检查网络后重试')),
+      onPress: () => Linking.openURL('https://github.com/cone387/BBTalk').catch(() => xAlert('无法打开仓库', '请检查网络后重试')),
     },
   ];
 

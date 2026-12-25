@@ -11,7 +11,7 @@
 
 ## 本轮最终验收（2026-09-07）
 
-运行代码提交为 `64c6b8e`，包含草稿、备份和搜索迭代。CI [34097343528](https://github.com/cone387/ChewyBBTalk/actions/runs/34097343528) 全部成功；镜像部署 [34097343536](https://github.com/cone387/ChewyBBTalk/actions/runs/34097343536) 成功。后续验收记录提交仅更新文档，运行代码保持该已验证版本。
+运行代码提交为 `64c6b8e`，包含草稿、备份和搜索迭代。CI [34097343528](https://github.com/cone387/BBTalk/actions/runs/34097343528) 全部成功；镜像部署 [34097343536](https://github.com/cone387/BBTalk/actions/runs/34097343536) 成功。后续验收记录提交仅更新文档，运行代码保持该已验证版本。
 
 - 草稿：当前 CI 的 drafts 浏览器用例验证真实 IndexedDB、刷新/导航、账号/记录隔离、文件恢复及清除冲突。
 - 备份：后端真实文件恢复、缺件/损坏预检、权限/并发保护及浏览器创建—下载—跨账号导入均通过。

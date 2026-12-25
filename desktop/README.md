@@ -23,9 +23,9 @@
 
 后端使用原生 FastAPI 附件接口及 boto3。私密附件预览需要认证，Web 和移动端应一起更新对应鉴权加载逻辑；Web 私密视频在用户点击后加载。
 
-草稿位于 Electron 用户数据目录的 `chewybbtalk.json` 和 `draft-files/`。上传成功不等于发布成功，发布确认后才清理当前附件草稿。
+草稿位于 Electron 用户数据目录的 `bbtalk.json` 和 `draft-files/`（启动时自动兼容迁移历史 `chewybbtalk.json` 与 `chewybbtalk-desktop` 目录）。上传成功不等于发布成功，发布确认后才清理当前附件草稿。
 
-产品展示名和安装包统一为 **BBTalk**。为兼容已有安装，保留 `com.chewybbtalk.desktop` 应用标识、内部包名 `chewybbtalk-desktop` 对应的用户数据目录及 `chewybbtalk.json` 文件名；启动时在初始化存储前固定该目录，并将运行时名称设为 BBTalk。开发和集成测试继续使用各自的隔离目录。仓库和自动更新地址保持现有地址。
+产品展示名、内部包名（`bbtalk-desktop`）、用户数据目录（`bbtalk-desktop`）、配置文件（`bbtalk.json`）和安装包统一为 **BBTalk**；独立安装版应用标识为 `com.bbtalk.desktop`，Microsoft Store 上架包保留底层包标识 `com.chewybbtalk.desktop` 以保持商店更新连续性。开发和集成测试继续使用各自的隔离目录。
 
 API 3.0 升级后需重新登录，账号与草稿仍保留。启动加载时执行版本化草稿迁移，将历史 `post_tags` 转为 `tags` 数组；运行时仅发送数组契约。未确认的历史提交保留原 key，先查询服务器回执，明确不存在才重新提交，避免响应丢失后重复发布。JWT 账号范围使用 `sub`，与历史账号 ID 保持一致。
 

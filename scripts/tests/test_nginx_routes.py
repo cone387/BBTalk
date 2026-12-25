@@ -28,7 +28,7 @@ class NginxRoutesTests(unittest.TestCase):
                 template = (ROOT / relative).read_text(encoding='utf8')
                 template = template.replace('${NGINX_CLIENT_MAX_BODY_SIZE}', '513M')
                 template = template.replace('user www-data;', 'user nginx;')
-                template = template.replace('http://chewybbtalk-backend:8020', 'http://127.0.0.1:8020')
+                template = template.replace('http://backend:8020', 'http://127.0.0.1:8020')
                 upstream = '''
 server {
     listen 8020;

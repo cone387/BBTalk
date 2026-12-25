@@ -42,7 +42,9 @@ export function subscribeAuthSession(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-window.addEventListener('storage', event => {
-  if (event.key === null || event.key === SESSION_KEY ||
-    (event.key === 'bbtalk_user_info' && userIdentity(event.oldValue) !== userIdentity(event.newValue))) notify();
-});
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', event => {
+    if (event.key === null || event.key === SESSION_KEY ||
+      (event.key === 'bbtalk_user_info' && userIdentity(event.oldValue) !== userIdentity(event.newValue))) notify();
+  });
+}

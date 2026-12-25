@@ -1,2 +1,10 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /admin/
+Disallow: /login
+Disallow: /locked
+Disallow: /settings
+Disallow: /desktop/
+
+Sitemap: https://bbtalk.space/sitemap.xml

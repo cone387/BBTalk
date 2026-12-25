@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { Provider } from 'react-redux'
 import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { store } from './store'
@@ -34,6 +34,70 @@ interface AppProps {
 let authPromise: Promise<{ ready: boolean; authenticated: boolean; error: string | null }> | null = null;
 
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode'
+
+function RouteSeoSync() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    const isPrivateOrUtility =
+      pathname === '/login' ||
+      pathname === '/locked' ||
+      pathname === '/app' ||
+      pathname === '/calendar' ||
+      pathname === '/desktop/authorize' ||
+      pathname === '/settings' ||
+      pathname.startsWith('/settings/')
+
+    const isKnownPublic =
+      pathname === '/' ||
+      pathname === '/about' ||
+      pathname === '/public' ||
+      pathname.startsWith('/detail/') ||
+      pathname.startsWith('/bbtalk/')
+
+    const robotsContent = isPrivateOrUtility || !isKnownPublic ? 'noindex, nofollow' : 'index, follow'
+    let robotsMeta = document.querySelector<HTMLMetaElement>('meta[name="robots"]')
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta')
+      robotsMeta.setAttribute('name', 'robots')
+      document.head.appendChild(robotsMeta)
+    }
+    robotsMeta.setAttribute('content', robotsContent)
+
+    const canonicalLink = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
+    if (canonicalLink && isKnownPublic) {
+      try {
+        const origin = new URL(canonicalLink.href).origin
+        canonicalLink.href = `${origin}${pathname === '/' ? '/' : pathname}`
+      } catch {
+        // ignore invalid canonical href
+      }
+    }
+  }, [pathname])
+  return null
+}
+
+function NotFoundPage() {
+  useEffect(() => {
+    const previousTitle = document.title
+    document.title = '页面未找到 · BBTalk'
+    return () => { document.title = previousTitle }
+  }, [])
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
+      <p className="text-sm font-medium text-blue-600">404</p>
+      <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">页面不存在</h1>
+      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">你访问的地址可能已移动或不存在。</p>
+      <div className="mt-6 flex items-center gap-3">
+        <Link to="/" className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-blue-600">
+          返回首页
+        </Link>
+        <Link to="/about" className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+          了解 BBTalk
+        </Link>
+      </div>
+    </main>
+  )
+}
 
 function RouteViewport({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation()
@@ -79,6 +143,7 @@ export default function App({ basename = '/' }: AppProps) {
     <ThemeProvider>
       <Provider store={store}>
         <BrowserRouter basename={basename} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <RouteSeoSync />
           <RouteViewport>
             <Suspense fallback={<RouteLoading />}>
               <Routes>
@@ -264,6 +329,7 @@ function ApplicationRoutes() {
             <Route path="/settings/appearance" element={isAuthenticated ? <AppearanceSettingsPage /> : <Navigate to="/login" replace />} />
             <Route path="/settings/tags" element={isAuthenticated ? <TagManagementPage /> : <Navigate to="/login" replace />} />
             <Route path="/calendar" element={isAuthenticated ? <CalendarPage /> : <Navigate to="/login" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
           </Suspense>
   )

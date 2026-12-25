@@ -6,11 +6,109 @@
     <meta name="theme-color" content="#F8F9FB" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FB" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181B22" />
-    <meta name="description" content="BBTalk - 你的私人碎碎念，多端同步、防窥保护" />
-    
+    <title>BBTalk · 你的私人碎碎念 — 开源自托管个人微博与多端笔记</title>
+    <meta name="description" content="BBTalk 是一款开源、私密、可自托管的个人微博与碎碎念记录应用，支持 Markdown、图片与音视频附件、智能标签、防偷窥锁屏、Docker 一键部署及 Web / Windows / iOS / Android 多端同步。" />
+    <meta name="keywords" content="BBTalk, 私人碎碎念, 个人微博, 碎碎念记录, 开源自托管, 自部署笔记, Markdown 笔记, 防偷窥锁屏, Docker 自部署, 多端同步笔记, self-hosted microblog" />
+    <meta name="robots" content="index, follow" />
+    <meta name="application-name" content="BBTalk" />
+    <link rel="canonical" href="https://bbtalk.space/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BBTalk" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content="BBTalk · 你的私人碎碎念" />
+    <meta property="og:description" content="开源、私密、可自托管的个人微博与碎碎念应用：支持 Markdown、图音视频附件、智能标签、防偷窥锁屏与多端同步。" />
+    <meta property="og:url" content="https://bbtalk.space/" />
+    <meta property="og:image" content="https://bbtalk.space/og-cover.jpg" />
+    <meta property="og:image:width" content="1920" />
+    <meta property="og:image:height" content="1080" />
+    <meta property="og:image:alt" content="BBTalk 多端私人碎碎念产品预览" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BBTalk · 你的私人碎碎念" />
+    <meta name="twitter:description" content="开源、私密、可自托管的个人微博与碎碎念应用，支持 Markdown、附件、标签、防偷窥锁屏与多端同步。" />
+    <meta name="twitter:image" content="https://bbtalk.space/og-cover.jpg" />
+
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    
-    <title>BBTalk</title>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://bbtalk.space/#website",
+            "name": "BBTalk",
+            "alternateName": ["BBTalk 碎碎念", "BBTalk 私人碎碎念"],
+            "url": "https://bbtalk.space/",
+            "inLanguage": "zh-CN",
+            "description": "BBTalk 是一款开源、私密、可自托管的个人微博与碎碎念记录应用。"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "@id": "https://bbtalk.space/#app",
+            "name": "BBTalk",
+            "alternateName": "BBTalk 私人碎碎念",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "Web, Windows, iOS, Android",
+            "url": "https://bbtalk.space/",
+            "downloadUrl": "https://apps.microsoft.com/detail/9P3PX3SNG1LF",
+            "softwareHelp": "https://bbtalk.space/support/",
+            "screenshot": "https://bbtalk.space/og-cover.jpg",
+            "inLanguage": "zh-CN",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "CNY"
+            },
+            "featureList": [
+              "Markdown 个人微博与碎碎念记录",
+              "图片、音频、视频与文件附件管理",
+              "智能标签与关键词搜索",
+              "防偷窥锁屏与生物识别保护",
+              "Web / Windows / iOS / Android 多端同步",
+              "Docker 单容器开源自托管与 S3 存储"
+            ],
+            "sameAs": [
+              "https://apps.microsoft.com/detail/9P3PX3SNG1LF",
+              "https://github.com/cone387/BBTalk"
+            ]
+          },
+          {
+            "@type": "FAQPage",
+            "@id": "https://bbtalk.space/#faq",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "BBTalk 收费吗？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "BBTalk 源码开放，可自行部署使用。自托管的服务器、域名与存储费用由你承担；在线服务的开放注册与使用政策以对应站点说明为准。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "我的数据存在哪里？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "已发布内容保存在所连接的服务器，附件可使用服务器本地存储或 S3 兼容存储。支持导出 JSON 或包含附件的完整 ZIP 备份。"
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "BBTalk 支持哪些设备？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "正式 Web 支持现代桌面和手机浏览器，无需安装；同时提供 Windows 桌面客户端（Microsoft Store 及直装包）、Android 原生客户端与 iOS 原生客户端。"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
+
     <script>
       (function () {
         try {

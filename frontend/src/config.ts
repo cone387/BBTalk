@@ -18,6 +18,6 @@ declare global {
 }
 
 export function getPublicSetting(key: PublicSetting): string {
-  const runtime = window.__BBTALK_CONFIG__?.[key]
+  const runtime = typeof window !== 'undefined' ? window.__BBTALK_CONFIG__?.[key] : undefined
   return typeof runtime === 'string' ? runtime : defaults[key]()
 }

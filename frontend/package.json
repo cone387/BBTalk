@@ -1,12 +1,12 @@
 {
-  "name": "chewy-bbtalk",
+  "name": "bbtalk-web",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite --mode dev",
     "dev:prod": "vite --mode production",
-    "build": "tsc && vite build",
-    "build:dev": "tsc && vite build --mode dev",
+    "build": "tsc && vite build && node tools/prerender.mjs",
+    "build:dev": "tsc && vite build --mode dev && node tools/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "test": "vitest run",

@@ -26,3 +26,20 @@ def test_public_config_is_unauthenticated_uncached_and_allowlisted(client, monke
     monkeypatch.setenv('VITE_SITE_NAME', 'Updated site')
     assert 'Updated site' in client.get('/api/public-config').text
     assert client.head('/api/public-config').status_code == 200
+
+
+def test_static_pages_render_optional_icp_filing_link(client, monkeypatch):
+    client.headers.pop('Authorization', None)
+    monkeypatch.delenv('VITE_SITE_ICP', raising=False)
+    for route in ('/privacy-policy/', '/support/'):
+        res = client.get(route)
+        assert res.status_code == 200
+        assert 'https://beian.miit.gov.cn/' not in res.text
+
+    monkeypatch.setenv('VITE_SITE_ICP', '皖ICP备19000876号-4<test>')
+    for route in ('/privacy-policy/', '/support/'):
+        res = client.get(route)
+        assert res.status_code == 200
+        assert 'https://beian.miit.gov.cn/' in res.text
+        assert '皖ICP备19000876号-4&lt;test&gt;' in res.text
+        assert '<test>' not in res.text

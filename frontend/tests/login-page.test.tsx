@@ -507,3 +507,15 @@ it('ignores late sendEmailCode, register, and resetPassword results after unmoun
   view3.unmount();
   await act(async () => finishReset({ success: true }));
 });
+
+it('displays an optional ICP filing link pointing to MIIT when configured', async () => {
+  window.__BBTALK_CONFIG__ = { VITE_SITE_ICP: '皖ICP备19000876号-4' };
+  try {
+    await page();
+    const icpLink = screen.getByRole('link', { name: '皖ICP备19000876号-4' });
+    expect(icpLink.getAttribute('href')).toBe('https://beian.miit.gov.cn/');
+    expect(icpLink.getAttribute('target')).toBe('_blank');
+  } finally {
+    delete window.__BBTALK_CONFIG__;
+  }
+});

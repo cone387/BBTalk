@@ -25,7 +25,9 @@ const { Linking } = require('react-native');
 const { xAlert } = require('../../src/utils/crossAlert');
 const { checkForUpdates } = require('../../src/utils/versionChecker');
 
-const mockConstantsState: { expoConfig: { version?: string; ios?: { buildNumber?: string } } | null } = { expoConfig: null };
+const mockConstantsState: {
+  expoConfig: { version?: string; ios?: { buildNumber?: string }; extra?: { appIcpNumber?: string } } | null;
+} = { expoConfig: null };
 
 let tree: any;
 const childText = (children: any): string =>
@@ -123,5 +125,22 @@ describe('AboutScreen external links', () => {
     await mount();
     await act(async () => { void card('GitHub 仓库').props.onPress(); });
     expect(xAlert).toHaveBeenCalledWith('无法打开仓库', '请检查网络后重试');
+  });
+
+  it('displays the App ICP filing number and opens the MIIT portal on press', async () => {
+    await mount();
+    expect(hasText('ICP 备案号：皖ICP备19000876号-5A')).toBe(true);
+    await act(async () => { void card('ICP 备案号：皖ICP备19000876号-5A').props.onPress(); });
+    expect(Linking.openURL).toHaveBeenCalledWith('https://beian.miit.gov.cn/');
+
+    (Linking.openURL as jest.Mock).mockRejectedValueOnce(new Error('no browser'));
+    await act(async () => { void card('ICP 备案号：皖ICP备19000876号-5A').props.onPress(); });
+    expect(xAlert).toHaveBeenCalledWith('无法打开备案查询页', '请检查网络后重试');
+  });
+
+  it('hides the ICP link when appIcpNumber is explicitly empty', async () => {
+    mockConstantsState.expoConfig = { extra: { appIcpNumber: '' } };
+    await mount();
+    expect(hasText('ICP 备案号：皖ICP备19000876号-5A')).toBe(false);
   });
 });

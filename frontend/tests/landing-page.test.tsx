@@ -107,3 +107,19 @@ it('highlights active navigation item on click and automatically follows page sc
   expect(faqLink.className).toContain('is-active')
   expect(featuresLink.getAttribute('aria-current')).toBeNull()
 })
+
+it('shows the ICP filing link to MIIT only when VITE_SITE_ICP is configured', () => {
+  const { unmount } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
+  expect(screen.queryByRole('link', { name: /ICP备/ })).toBeNull()
+  unmount()
+
+  window.__BBTALK_CONFIG__ = { VITE_SITE_ICP: '皖ICP备19000876号-4' }
+  try {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
+    const icpLink = screen.getByRole('link', { name: '皖ICP备19000876号-4' })
+    expect(icpLink.getAttribute('href')).toBe('https://beian.miit.gov.cn/')
+    expect(icpLink.getAttribute('target')).toBe('_blank')
+  } finally {
+    delete window.__BBTALK_CONFIG__
+  }
+})

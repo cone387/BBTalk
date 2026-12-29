@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, Image,
   StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator,
-  ScrollView, Modal,
+  ScrollView, Modal, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,6 +19,7 @@ import { getApiBaseUrl, setApiBaseUrl, DEFAULT_URL } from '../config';
 import { useTheme } from '../theme/ThemeContext';
 import { xAlert } from '../utils/crossAlert';
 import PrivacyPolicyModal from '../components/PrivacyPolicyModal';
+import { getAppIcpNumber, MIIT_BEIAN_URL } from '../constants/icp';
 
 const SERVERS_KEY = 'bbtalk_servers';
 const LAST_EMAIL_KEY = 'bbtalk_last_login_email';
@@ -277,6 +278,7 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
   };
 
   const currentLabel = servers.find(s => s.url === selectedServer)?.label || '默认服务';
+  const appIcpNumber = getAppIcpNumber();
 
   return (
     <KeyboardAvoidingView style={[styles.container, { backgroundColor: c.background }]} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -544,6 +546,21 @@ export default function LoginScreen({ onLoginSuccess }: Props) {
         </View>
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: advanced }} onPress={() => setAdvanced(!advanced)} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><Text style={{ color: c.textSecondary }}>{advanced ? '收起服务设置' : selectedServer !== DEFAULT_URL ? `当前使用：${currentLabel} · 切换服务` : '使用自建服务'}</Text></TouchableOpacity>
         <Text style={[styles.footer, { color: c.textTertiary }]}>BBTalk - 记录生活的点滴</Text>
+        {!!appIcpNumber && (
+          <TouchableOpacity
+            accessibilityRole="link"
+            accessibilityLabel={`ICP 备案号 ${appIcpNumber}`}
+            style={styles.icpLink}
+            activeOpacity={0.7}
+            onPress={() =>
+              Promise.resolve(Linking.openURL(MIIT_BEIAN_URL)).catch(() =>
+                xAlert('无法打开备案查询页', '请检查网络后重试')
+              )
+            }
+          >
+            <Text style={[styles.icpText, { color: c.textTertiary }]}>{appIcpNumber}</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
 
       {/* 服务器选择弹窗 */}
@@ -675,6 +692,8 @@ const styles = StyleSheet.create({
   switchBtn: { borderWidth: 1, borderRadius: 12, height: 48, justifyContent: 'center', alignItems: 'center' },
   switchText: { fontSize: 15, fontWeight: '500' },
   footer: { textAlign: 'center', fontSize: 12, marginTop: 20 },
+  icpLink: { alignItems: 'center', paddingVertical: 6, minHeight: 36, justifyContent: 'center' },
+  icpText: { textAlign: 'center', fontSize: 11, textDecorationLine: 'underline' },
   privacyRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14 },
   checkbox: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   privacyText: { fontSize: 12.5, lineHeight: 18 },

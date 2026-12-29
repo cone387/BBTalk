@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
+import { getPublicSetting, MIIT_BEIAN_URL } from '../config'
 import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
 import webWorkspace from '../assets/product/workspace.png'
@@ -25,6 +26,7 @@ type NavSectionId = (typeof NAV_SECTIONS)[number]['id']
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
   const { isDark, setThemePreference } = useTheme()
+  const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
   const promoVideoRef = useRef<HTMLVideoElement>(null)
   const [promoStarted, setPromoStarted] = useState(false)
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(() => {
@@ -676,10 +678,27 @@ export default function LandingPage() {
 {/* Footer */}
 <footer className="py-12 border-t" style={{ borderColor: 'var(--lp-border)' }}>
   <div className="max-w-6xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
       <BrandMark className="w-7 h-7 shrink-0" gradientId="landing-footer-coral" />
       <span className="text-sm font-medium landing-ink">BBTalk</span>
-      <span className="text-xs" style={{ color: 'var(--lp-faint)' }}>· © 2024-2026 cone387</span>
+      <span className="text-xs" style={{ color: 'var(--lp-faint)' }}>
+        · © 2024-2026 cone387
+        <span data-bbtalk-icp="true">
+          {siteIcp && (
+            <>
+              {' · '}
+              <a
+                href={MIIT_BEIAN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#0A84FF] transition-colors"
+              >
+                {siteIcp}
+              </a>
+            </>
+          )}
+        </span>
+      </span>
     </div>
     <div className="flex items-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
       <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>

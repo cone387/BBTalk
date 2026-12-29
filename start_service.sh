@@ -16,6 +16,31 @@ fi
 sed "s/\${NGINX_CLIENT_MAX_BODY_SIZE}/$NGINX_CLIENT_MAX_BODY_SIZE/g" \
     /etc/nginx/nginx.conf.template > /etc/nginx/nginx.conf
 
+# Inject optional runtime ICP filing link into prerendered static landing HTML so
+# crawlers and compliance scanners see it without executing JavaScript.
+python - <<'PY'
+import html, os, pathlib, re
+
+site_icp = os.getenv("VITE_SITE_ICP", "").strip()
+inner = (
+    f' · <a href="https://beian.miit.gov.cn/" target="_blank" '
+    f'rel="noopener noreferrer" class="hover:text-[#0A84FF] transition-colors">'
+    f'{html.escape(site_icp, quote=True)}</a>'
+    if site_icp
+    else ""
+)
+replacement = f'<span data-bbtalk-icp="true">{inner}</span>'
+pattern = re.compile(r'<span data-bbtalk-icp="true">.*?</span>', re.S)
+
+for name in ("landing.html", "about.html"):
+    path = pathlib.Path("/app/frontend") / name
+    if path.is_file():
+        original = path.read_text(encoding="utf-8")
+        updated = pattern.sub(lambda _: replacement, original)
+        if updated != original:
+            path.write_text(updated, encoding="utf-8")
+PY
+
 # Normalize configured paths and let the native configuration persist its key.
 export SECRET_KEY="${SECRET_KEY:-}"
 DATA_DIR=$(python -c "from core.config import Settings; print(Settings().data_dir)")

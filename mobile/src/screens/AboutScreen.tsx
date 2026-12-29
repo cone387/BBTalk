@@ -10,6 +10,7 @@ import { getApiBaseUrl } from '../config';
 import Constants from 'expo-constants';
 import PrivacyPolicyModal from '../components/PrivacyPolicyModal';
 import SupportModal from '../components/SupportModal';
+import { getAppIcpNumber, MIIT_BEIAN_URL } from '../constants/icp';
 
 export default function AboutScreen() {
   const insets = useSafeAreaInsets();
@@ -17,6 +18,7 @@ export default function AboutScreen() {
   const c = theme.colors;
   const version = Constants.expoConfig?.version || '1.1.0';
   const buildNumber = Constants.platform?.ios?.buildNumber || Constants.expoConfig?.ios?.buildNumber || '1';
+  const appIcpNumber = getAppIcpNumber();
   const [checking, setChecking] = useState(false);
   const [showPrivacyPolicy, setShowPrivacyPolicy] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
@@ -114,6 +116,23 @@ export default function AboutScreen() {
       <Text style={[styles.copyright, { color: c.textTertiary }]}>
         © 2024-2026 BBTalk{'\n'}Made with ❤️
       </Text>
+      {!!appIcpNumber && (
+        <TouchableOpacity
+          accessibilityRole="link"
+          accessibilityLabel={`ICP 备案号 ${appIcpNumber}`}
+          style={styles.icpLink}
+          activeOpacity={0.7}
+          onPress={() =>
+            Promise.resolve(Linking.openURL(MIIT_BEIAN_URL)).catch(() =>
+              xAlert('无法打开备案查询页', '请检查网络后重试')
+            )
+          }
+        >
+          <Text style={[styles.icpText, { color: c.textTertiary }]}>
+            ICP 备案号：{appIcpNumber}
+          </Text>
+        </TouchableOpacity>
+      )}
       <PrivacyPolicyModal visible={showPrivacyPolicy} onClose={() => setShowPrivacyPolicy(false)} />
       <SupportModal visible={showSupport} onClose={() => setShowSupport(false)} />
     </ScrollView>
@@ -139,4 +158,6 @@ const styles = StyleSheet.create({
   actionTitle: { fontSize: 15, fontWeight: '600' },
   actionSub: { fontSize: 12, marginTop: 2 },
   copyright: { textAlign: 'center', fontSize: 12, marginTop: 22, lineHeight: 20 },
+  icpLink: { alignItems: 'center', paddingVertical: 8, minHeight: 36, justifyContent: 'center' },
+  icpText: { textAlign: 'center', fontSize: 12, textDecorationLine: 'underline' },
 });

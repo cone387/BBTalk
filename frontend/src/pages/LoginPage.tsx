@@ -13,7 +13,7 @@ import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
 import { BrandMark } from '../components/AppBrand';
-import { getPublicSetting } from '../config';
+import { getPublicSetting, MIIT_BEIAN_URL } from '../config';
 
 const REMEMBER_EMAIL_KEY = 'bbtalk_remember_email';
 const SAVED_EMAIL_KEY = 'bbtalk_saved_email';
@@ -271,6 +271,7 @@ export default function LoginPage() {
   };
 
   const siteName = getPublicSetting('VITE_SITE_NAME');
+  const siteIcp = getPublicSetting('VITE_SITE_ICP').trim();
   const headingTitle = mode === 'login' ? `登录 ${siteName}` : mode === 'register' ? `注册 ${siteName}` : '找回密码';
   const headingSubtitle = mode === 'login'
     ? '继续记录你的想法。'
@@ -510,6 +511,18 @@ export default function LoginPage() {
             )}
             {registrationEnabled === null && !policyError && (
               <p role="status" className="py-2 text-sm text-gray-500">正在读取注册设置…</p>
+            )}
+            {siteIcp && (
+              <p className="mt-3 text-center text-xs text-gray-400">
+                <a
+                  href={MIIT_BEIAN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-blue-700 hover:underline"
+                >
+                  {siteIcp}
+                </a>
+              </p>
             )}
           </div>
         </section>

@@ -58,9 +58,9 @@ USER_STORAGE_QUOTA_BYTES=1073741824
 ATTACHMENT_MAX_FILE_SIZE=52428800
 ```
 
-页面先读取 `/api/public-config`，再执行前端应用。接口禁用缓存，并且只公开以下六项：
+页面先读取 `/api/public-config`，再执行前端应用。接口禁用缓存，并且只公开以下七项：
 
-`VITE_API_BASE_URL`、`VITE_SITE_NAME`、`VITE_SITE_COPYRIGHT`、`VITE_PRIVACY_TIMEOUT_MINUTES`、`VITE_SHOW_PRIVACY_COUNTDOWN`、`VITE_MEDIA_URL_PROTOCOL`。
+`VITE_API_BASE_URL`、`VITE_SITE_NAME`、`VITE_SITE_COPYRIGHT`、`VITE_SITE_ICP`、`VITE_PRIVACY_TIMEOUT_MINUTES`、`VITE_SHOW_PRIVACY_COUNTDOWN`、`VITE_MEDIA_URL_PROTOCOL`。
 
 因此预构建镜像也能使用部署机器的配置，重建容器后刷新页面即可看到更改。前端个人已保存的隐私设置优先于站点默认值。API 地址留空表示同源代理。纯静态前端缺少该接口时保留 Vite 构建值作为回退。
 

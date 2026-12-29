@@ -607,3 +607,10 @@ it('scopes in-flight sendEmailCode completion on server switch without cross-ble
   expect(rendered()).toContain('new server notice');
   expect(button('45s 后重试').props.disabled).toBe(true);
 });
+
+it('displays the App ICP filing number in footer and opens MIIT portal on tap', async () => {
+  await mount();
+  expect(rendered()).toContain('皖ICP备19000876号-5A');
+  await press('皖ICP备19000876号-5A');
+  expect(Linking.openURL).toHaveBeenCalledWith('https://beian.miit.gov.cn/');
+});

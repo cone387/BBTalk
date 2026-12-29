@@ -131,6 +131,7 @@
     },
     "extra": {
       "apiBaseUrl": "https://bbtalk.space",
+      "appIcpNumber": "皖ICP备19000876号-5A",
       "eas": {
         "projectId": "9a378f38-7d33-409f-bb33-85669347a13c"
       }

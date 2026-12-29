@@ -315,7 +315,7 @@ export default function LandingPage() {
         </a>
         <figcaption>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面端 · 随手记一笔</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过悬浮球、托盘或全局快捷键唤起小窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过系统托盘或全局快捷键唤起轻量窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
           <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>Windows 桌面端实际界面 · 示例内容 · 点击图片查看大图</p>
           <div className="mt-3 flex flex-wrap items-center gap-4">
             <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>从 Microsoft Store 获取 →</a>
@@ -412,26 +412,26 @@ export default function LandingPage() {
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
           <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EFF6FF", "color": "#0A84FF"}}>
-            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">草稿与恢复</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 自动保存未完成的文字与附件，在同一浏览器恢复后继续写；草稿不会自动跨端同步。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EFF6FF", "color": "#0A84FF"}}>
-            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#F5F3FF", "color": "#7C3AED"}}>
+            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">记录管理</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>置顶常用记录，用评论补充后续；选择公开或仅自己可见，误删可撤销，多处修改有冲突提醒。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EFF6FF", "color": "#0A84FF"}}>
-            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#ECFEFF", "color": "#0891B2"}}>
+            <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面快捷记录</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过悬浮球、托盘和全局快捷键唤起，支持截图与拖拽附件、保留草稿；Windows 安装版可检查更新。</p>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过系统托盘与全局快捷键唤起，支持截图与拖拽附件、保留草稿；Windows 安装版支持自动检查更新。</p>
         </div>
 
     </div>

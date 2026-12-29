@@ -1,8 +1,42 @@
 # BBTalk — 你的私人碎碎念
 
-开源、私密、可自托管的个人微博与碎碎念记录应用（Self-hosted private microblog & notes），支持 Markdown、图音视频附件、智能标签、防偷窥锁屏与 Web / Windows / iOS / Android 多端同步。
+<p align="center">
+  <strong>开源、私密、可自托管的个人微博与碎碎念应用（Self-hosted private microblog &amp; notes）</strong><br />
+  官方全端同步（Web / Windows / iOS / Android） · 防偷窥锁屏与锁定态速记 · 一行 Docker 部署
+</p>
 
-官方网站：[https://bbtalk.space](https://bbtalk.space) · Windows 官方商店：[Microsoft Store](https://apps.microsoft.com/detail/9P3PX3SNG1LF) · 源码仓库：[github.com/cone387/BBTalk](https://github.com/cone387/BBTalk)
+<p align="center">
+  <strong>简体中文</strong> | <a href="docs/README.en.md">English</a> ·
+  <a href="https://bbtalk.space">官方网站</a> ·
+  <a href="https://bbtalk.space/about">产品介绍</a> ·
+  <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF">Microsoft Store</a> ·
+  <a href="https://github.com/cone387/BBTalk/releases">Releases 下载</a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF"><img src="https://img.shields.io/badge/Windows-Microsoft%20Store-0078D6.svg" alt="Microsoft Store" /></a>
+  <a href="https://github.com/cone387/BBTalk/releases/tag/android-stable"><img src="https://img.shields.io/badge/Android-APK-3DDC84.svg" alt="Android APK" /></a>
+  <a href="https://github.com/cone387/BBTalk/pkgs/container/bbtalk"><img src="https://img.shields.io/badge/Docker-ghcr.io-2496ED.svg" alt="Docker Image" /></a>
+</p>
+
+## 📸 多端界面预览
+
+| Web 完整记录空间 | Windows 桌面快捷记录 | iOS 原生客户端 |
+| :---: | :---: | :---: |
+| <img src="frontend/src/assets/product/workspace.png" alt="BBTalk Web 界面" width="420" /> | <img src="frontend/src/assets/product/desktop-compose.png" alt="BBTalk Windows 桌面快捷记录" width="320" /> | <img src="frontend/src/assets/product/ios-home.png" alt="BBTalk iOS 原生界面" width="170" /> |
+
+> 官网提供 [21 秒实机宣传片](https://bbtalk.space/about#demo)，展示真实防偷窥锁屏、锁定态快速记录与一行 Docker 自托管流程。
+
+## 💡 为什么选择 BBTalk？
+
+| 维度 | BBTalk | 闭源云端卡片笔记（如 Flomo） | 纯后端开源方案（如 Memos） |
+| --- | --- | --- | --- |
+| **开源与数据归属** | ✅ MIT 开源，单容器自托管，SQLite / PG / MySQL | ❌ 闭源 SaaS，数据在云端 | ✅ 开源自托管 |
+| **官方多端客户端** | ✅ 官方维护 Web / Windows（MS Store）/ Android / iOS | ✅ 官方多端（部分功能需会员） | ⚠️ 主要依赖第三方客户端 |
+| **工位防偷窥锁屏** | ✅ 自动模糊 + **锁定态无需解锁直接速记发布** | ❌ 无 | ❌ 无 |
+| **附件存储与迁移** | ✅ 本地存储 ↔ S3 兼容存储在线迁移，失败单附件重试 | ⚠️ 受云端空间限制 | ✅ 支持本地 / S3 |
+| **完整备份与恢复** | ✅ JSON / 含附件完整 ZIP 导出校验与恢复 + 运行状态自检 | ⚠️ 导出格式受限 | ✅ 支持数据库备份 |
 
 ## Web 入口与端归属
 
@@ -22,17 +56,17 @@
 - 📝 支持 Markdown 格式的内容编辑
 - 📎 文件上传和附件管理（原生本地存储 / S3 兼容存储）
 - 🏷️ 标签系统和分类管理
-- � 用户认证和权限控制
-- 📱 响应式 Web + iOS/Android 原生客户端 + 桌面快捷记录
-- 🔒 防窥模式（长时间不活动自动模糊内容）
+- 🔐 用户认证和权限控制（默认关闭自助注册、支持接口限流）
+- 📱 响应式 Web + iOS/Android 原生客户端 + Windows 桌面快捷记录（已上架 Microsoft Store）
+- 🔒 防窥模式（长时间不活动自动模糊内容，锁定态仍可直接速记发布）
 - 📖 [个人文案欢迎页](docs/personal-welcome.md)（Web：自己的文案池、随机轮换、预览与开关）
 - 🐳 Docker 容器化部署（一条命令即可启动）
-- 📦 数据导入导出（支持跨服务器迁移）
+- 📦 数据导入导出（JSON / 含附件完整 ZIP，支持跨服务器迁移）
 - 🔄 存储迁移（本地存储 ↔ S3 之间自由迁移附件）
-- 🎨 现代化的响应式界面
+- 🎨 现代化的响应式界面（浅色 / 深色 / 跟随系统多主题）
 - 🧩 支持 wujie 微前端嵌入
 
-## � 快速开始
+## 🚀 快速开始
 
 ### 方式一：单容器部署（推荐）
 

@@ -8,7 +8,7 @@ test('public product page is styled locally, responsive, and navigates to the ap
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('你的私人碎碎念都值得被记住')
-  await expect(page).toHaveTitle('BBTalk · 你的私人碎碎念')
+  await expect(page).toHaveTitle('BBTalk · 你的私人碎碎念 — 防偷窥锁屏 · 开源自托管个人微博与多端笔记')
   await expect(page.locator('.landing-root')).toHaveCSS('opacity', '1')
   await expect(page.getByRole('navigation', { name: '产品导航' })).toHaveCSS('display', 'flex')
   await expect(page.getByRole('img', { name: 'BBTalk iOS 当前界面' })).toBeVisible()

@@ -23,6 +23,8 @@ const NAV_SECTIONS = [
 
 type NavSectionId = (typeof NAV_SECTIONS)[number]['id']
 
+export const LANDING_PAGE_TITLE = 'BBTalk · 你的私人碎碎念 — 防偷窥锁屏 · 开源自托管个人微博与多端笔记'
+
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
   const { isDark, setThemePreference } = useTheme()
@@ -38,7 +40,7 @@ export default function LandingPage() {
 
   useEffect(() => {
     const previousTitle = document.title
-    document.title = 'BBTalk · 你的私人碎碎念'
+    document.title = LANDING_PAGE_TITLE
     return () => { document.title = previousTitle }
   }, [])
 
@@ -184,16 +186,15 @@ export default function LandingPage() {
     <div className="anim-fade-up">
       <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ring-1" style={{"color": "#0052A3", "background": "#EFF6FF", "borderColor": "#DBEAFE"}}>
         <span className="w-1.5 h-1.5 rounded-full" style={{"background": "#0A84FF"}}></span>
-        多端 · 私密 · 自托管
+        防偷窥锁屏 · 官方四端 · 开源自托管
       </span>
       <h1 className="mt-6 text-[32px] sm:text-5xl md:text-[52px] lg:text-[60px] font-bold tracking-tight leading-[1.1]">
         <span className="block whitespace-nowrap">你的<span className="text-gradient">私人碎碎念</span></span>
         <span className="block">都值得被记住</span>
       </h1>
       <p className="mt-6 text-base md:text-lg leading-relaxed max-w-xl" style={{ color: 'var(--lp-muted)' }}>
-        BBTalk 是一款现代化的个人微博应用 —— 灵感、读书、心情、代码片段，
-        随手一记，留给之后的自己。
-        支持 Markdown、图音视频附件、智能标签、防偷窥锁屏。
+        BBTalk 是一款主打<strong>防偷窥锁屏与锁定态速记</strong>的开源自托管个人微博应用 —— 灵感、读书、心情、代码片段，
+        随手一记，留给之后的自己。离开自动模糊历史记录，不解锁也能直接记一笔；支持 Markdown、图音视频附件与官方四端同步。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
         <Link to="/app" className="landing-cta-primary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-glow transition">
@@ -210,10 +211,10 @@ export default function LandingPage() {
         </a>
       </div>
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
-        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% 开源</span>
+        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 防偷窥锁屏 + 锁定态速记</span>
+        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% MIT 开源</span>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 无广告无追踪</span>
-        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 数据自托管</span>
-        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 可自行部署</span>
+        <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 一行 Docker 自托管</span>
       </div>
     </div>
 
@@ -368,8 +369,8 @@ export default function LandingPage() {
           <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#ECFDF5", "color": "#10B981"}}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           </div>
-          <h3 className="mt-5 text-lg font-semibold tracking-tight">防偷窥锁屏</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>Web 支持防窥锁屏；原生客户端还可使用设备支持的生物识别解锁。</p>
+          <h3 className="mt-5 text-lg font-semibold tracking-tight">防偷窥锁屏 · 锁定态速记</h3>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>离开超时自动模糊全屏历史记录，刷新页面仍保持防窥；无需解锁即可直接在锁定态输入发布，移动端支持 Face ID / 生物识别解锁。</p>
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
@@ -447,14 +448,14 @@ export default function LandingPage() {
   <div className="blob" style={{"width": "220px", "height": "220px", "background": "#FBCFE8", "top": "60px", "right": "-40px", "opacity": ".25"}}></div>
   <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative">
     <div>
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRIVACY FIRST</span>
+      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRIVACY LOCK · ANTI-PEEP</span>
       <h2 className="mt-3 text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight" style={{ color: 'var(--lp-ink)' }}>
-        你的数据，<br />
-        <span style={{"background": "linear-gradient(135deg,#0A84FF,#BF5AF2)", "WebkitBackgroundClip": "text", "backgroundClip": "text", "color": "transparent"}}>只属于你自己。</span>
+        工位防偷窥，<br />
+        <span style={{"background": "linear-gradient(135deg,#0A84FF,#BF5AF2)", "WebkitBackgroundClip": "text", "backgroundClip": "text", "color": "transparent"}}>数据只属于你自己。</span>
       </h2>
       <p className="mt-6 leading-relaxed max-w-lg" style={{ color: 'var(--lp-muted)' }}>
-        通过自托管决定数据存在哪里，通过可见性设置决定记录分享给谁。
-        已发布记录保存在你连接的服务器，附件可使用本地或 S3 兼容存储；私密记录与附件受服务端权限保护。
+        在办公室或咖啡馆写私人碎碎念，再也不用担心旁人一瞥。离开超时自动模糊屏幕历史内容，刷新依旧保持锁定，
+        且锁定状态下依然可以直接盲打速记并发布；同时通过开源自托管与服务端权限校验，把数据完全留在自己手里。
       </p>
       <ul className="mt-8 space-y-3.5">
 
@@ -462,28 +463,28 @@ export default function LandingPage() {
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{ color: 'var(--lp-ink-secondary)' }}>Web 支持防窥模式，离开时保护屏幕上的记录</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>防偷窥锁屏：支持 1–60 分钟自定义超时模糊，刷新页面不露底</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{ color: 'var(--lp-ink-secondary)' }}>原生客户端支持设备可用的生物识别解锁</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>锁定态直接速记：无需解锁暴露过往记录，直接输入发布新碎碎念</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{ color: 'var(--lp-ink-secondary)' }}>完全开源，所有代码可在 GitHub 审查</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>原生 iOS / Android 支持 Face ID 与生物识别快速解锁</span>
           </li>
 
           <li className="flex items-start gap-3">
             <span className="mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0" style={{"background": "rgba(16,185,129,0.14)"}}>
               <svg aria-hidden="true" focusable="false" className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="#10B981" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
             </span>
-            <span style={{ color: 'var(--lp-ink-secondary)' }}>支持服务器本地存储与 S3 兼容存储</span>
+            <span style={{ color: 'var(--lp-ink-secondary)' }}>MIT 完全开源，支持本地存储与 S3 兼容存储在线迁移</span>
           </li>
 
           <li className="flex items-start gap-3">
@@ -519,11 +520,14 @@ export default function LandingPage() {
         完全开源 + Docker 单容器，无需复杂依赖。把 BBTalk 部署在兼容的 NAS、VPS 或自建服务器上，
         数据存储由你配置；服务器、域名和存储费用由你承担。
       </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <a href="https://github.com/cone387/BBTalk/blob/master/docs/image-deployment.md" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style={{"color": "#0A84FF"}}>
-          部署文档
+      <div className="mt-6 flex flex-wrap gap-5">
+        <Link to="/deploy" className="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style={{"color": "#0A84FF"}}>
+          Docker 部署指南
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
-        </a>
+        </Link>
+        <Link to="/compare" className="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style={{ color: 'var(--lp-muted)' }}>
+          对比 Flomo / Memos
+        </Link>
       </div>
     </div>
     <div className="min-w-0 overflow-x-auto rounded-2xl p-6 shadow-soft text-xs sm:text-sm font-mono leading-relaxed" style={{"background": "#0B0B0E"}}>
@@ -700,7 +704,10 @@ export default function LandingPage() {
         </span>
       </span>
     </div>
-    <div className="flex items-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
+      <Link to="/deploy" className="hover:text-[#0A84FF]">自托管指南</Link>
+      <Link to="/compare" className="hover:text-[#0A84FF]">产品对比</Link>
+      <Link to="/en" className="hover:text-[#0A84FF]">English</Link>
       <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
       <a href="/privacy-policy/" className="hover:text-[#0A84FF]">隐私政策</a>
       <a href="/support/" className="hover:text-[#0A84FF]">支持与反馈</a>

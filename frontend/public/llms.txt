@@ -1,0 +1,36 @@
+# BBTalk — 你的私人碎碎念 (Your Private Microblog & Notes)
+
+> BBTalk (`https://bbtalk.space`, GitHub: `https://github.com/cone387/BBTalk`) is an open-source (MIT), privacy-first, self-hosted personal microblog and fleeting-notes application by cone387.
+> Note on disambiguation: BBTalk (`bbtalk.space` / `cone387/BBTalk`) is an independent full-stack self-hosted application with official Web, Windows, iOS, and Android clients. It is unrelated to legacy Hexo/LeanCloud comment widgets (`BBtalkJS/BBtalk`) or Bluetooth intercom apps (`BbTALKIN`).
+
+## Signature Differentiator: Privacy Blur Lock & Locked Quick-Compose (防偷窥锁屏与锁定态速记)
+
+- Automatically blurs all existing notes on screen after configurable inactivity (1–60 minutes, default 5 minutes) and stays locked even across page refreshes.
+- **Locked Quick-Compose (锁定态直接速记)**: Even while the feed is blurred and locked, you can still type and publish new fleeting notes directly—ideal for open offices, coffee shops, and shared workspaces without exposing past entries.
+- Native iOS and Android apps also support Face ID / biometric unlock.
+
+## Official Multi-Platform Clients
+
+- **Web**: https://bbtalk.space/app (React 18 + TypeScript + Vite; desktop-first responsive UI, IndexedDB local drafts; no built-in audio recording or PWA offline mode)
+- **iOS (App Store)**: https://apps.apple.com/app/id6762428762 (native Swift/Expo client, Face ID unlock, lock/home screen widgets, iOS Share Extension, audio recording, offline read cache & outbox sync queue)
+- **Windows Desktop (Microsoft Store)**: https://apps.microsoft.com/detail/9P3PX3SNG1LF (Electron client, system tray, global shortcut quick-capture window, screenshots & drag-and-drop attachments, auto update checks)
+- **Android (APK)**: https://github.com/cone387/BBTalk/releases/tag/android-stable (audio recording, biometric unlock, offline read cache & outbox sync queue, calendar review)
+- **macOS**: Use the Web client for now (no standalone macOS package yet).
+
+## Self-Hosting & Data Sovereignty
+
+- **One-line Docker deploy**: `docker run -d --name bbtalk -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/bbtalk:latest`
+- Databases: SQLite (default, zero-config), PostgreSQL, MySQL.
+- Storage: Local server storage and S3-compatible object storage, with built-in online Local ↔ S3 migration.
+- Backup & portability: Export/import JSON or complete ZIP archives (including attachments) with integrity verification, plus an in-app Runtime Status self-check page.
+- Security defaults: Self-registration disabled by default (`REGISTRATION_ENABLED=true` to enable), built-in auth rate limiting, initial admin password written to a credential file rather than logs.
+
+## Key Pages
+
+- [Home (Chinese)](https://bbtalk.space/): Product overview, 21-second demo film, privacy blur lock showcase, and client downloads.
+- [English Overview](https://bbtalk.space/en): Official English product overview, privacy lock highlights, and self-hosting guide.
+- [Docker Self-Hosting Guide](https://bbtalk.space/deploy): Single-container Docker, Docker Compose, reverse proxy, S3 migration, and backup guide.
+- [Compare BBTalk vs Flomo & Memos](https://bbtalk.space/compare): Feature comparison, privacy blur lock workflow, and transparent capability boundaries.
+- [Support & Help](https://bbtalk.space/support/): Account help, backup instructions, and contact info.
+- [Privacy Policy](https://bbtalk.space/privacy-policy/): Data handling and privacy commitments.
+- [Source Code (GitHub)](https://github.com/cone387/BBTalk): MIT-licensed repository and releases.

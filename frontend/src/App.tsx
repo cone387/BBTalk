@@ -8,6 +8,9 @@ import { ThemeProvider } from './theme/ThemeContext'
 
 const BBTalkPage = lazy(() => import('./pages/BBTalkPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
+const DeployGuidePage = lazy(() => import('./pages/DeployGuidePage'))
+const ComparePage = lazy(() => import('./pages/ComparePage'))
+const EnglishLandingPage = lazy(() => import('./pages/EnglishLandingPage'))
 const PublicBBTalkPage = lazy(() => import('./pages/PublicBBTalkPage'))
 const BBTalkDetailPage = lazy(() => import('./pages/BBTalkDetailPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
@@ -50,6 +53,9 @@ function RouteSeoSync() {
     const isKnownPublic =
       pathname === '/' ||
       pathname === '/about' ||
+      pathname === '/deploy' ||
+      pathname === '/compare' ||
+      pathname === '/en' ||
       pathname === '/public' ||
       pathname.startsWith('/detail/') ||
       pathname.startsWith('/bbtalk/')
@@ -67,7 +73,8 @@ function RouteSeoSync() {
     if (canonicalLink && isKnownPublic) {
       try {
         const origin = new URL(canonicalLink.href).origin
-        canonicalLink.href = `${origin}${pathname === '/' ? '/' : pathname}`
+        const canonicalPath = pathname === '/' || pathname === '/about' ? '/' : pathname
+        canonicalLink.href = `${origin}${canonicalPath}`
       } catch {
         // ignore invalid canonical href
       }
@@ -148,6 +155,9 @@ export default function App({ basename = '/' }: AppProps) {
             <Suspense fallback={<RouteLoading />}>
               <Routes>
                 <Route path="/about" element={<LandingPage />} />
+                <Route path="/deploy" element={<DeployGuidePage />} />
+                <Route path="/compare" element={<ComparePage />} />
+                <Route path="/en" element={<EnglishLandingPage />} />
                 <Route path="/*" element={<ApplicationRoutes />} />
               </Routes>
             </Suspense>

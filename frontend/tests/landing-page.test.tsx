@@ -44,7 +44,7 @@ it('keeps application links inside the deployment basename and restores the app 
       <Route path="/app" element={<div>Application</div>} />
     </Routes>
   </MemoryRouter>)
-  expect(document.title).toBe('BBTalk · 你的私人碎碎念')
+  expect(document.title).toBe('BBTalk · 你的私人碎碎念 — 防偷窥锁屏 · 开源自托管个人微博与多端笔记')
   const entry = screen.getByRole('link', { name: '立即开始', exact: true })
   expect(entry.getAttribute('href')).toBe('/notes/app')
   fireEvent.click(entry)

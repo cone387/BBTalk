@@ -6,30 +6,36 @@
     <meta name="theme-color" content="#F8F9FB" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FB" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181B22" />
-    <title>BBTalk · 你的私人碎碎念 — 开源自托管个人微博与多端笔记</title>
-    <meta name="description" content="BBTalk 是一款开源、私密、可自托管的个人微博与碎碎念记录应用，支持 Markdown、图片与音视频附件、智能标签、防偷窥锁屏、Docker 一键部署及 Web / Windows / iOS / Android 多端同步。" />
-    <meta name="keywords" content="BBTalk, 私人碎碎念, 个人微博, 碎碎念记录, 开源自托管, 自部署笔记, Markdown 笔记, 防偷窥锁屏, Docker 自部署, 多端同步笔记, self-hosted microblog" />
+    <title>BBTalk · 你的私人碎碎念 — 防偷窥锁屏 · 开源自托管个人微博与多端笔记</title>
+    <meta name="description" content="BBTalk 是一款主打防偷窥锁屏与锁定态速记的开源自托管个人微博与碎碎念应用：离开自动模糊历史记录、不解锁即可直接记一笔，支持 Markdown、图音视频附件、本地与 S3 在线迁移、一行 Docker 部署及 Web / Windows / iOS / Android 官方全端同步。" />
+    <meta name="keywords" content="BBTalk, 防偷窥笔记, 防偷窥锁屏, 锁定态速记, 私人碎碎念, 个人微博, 开源自托管笔记, Flomo 开源替代, Memos 替代, Docker 自托管, Markdown 笔记, 多端同步笔记, self-hosted microblog" />
     <meta name="robots" content="index, follow" />
     <meta name="application-name" content="BBTalk" />
     <link rel="canonical" href="https://bbtalk.space/" />
+    <link rel="alternate" hreflang="zh-CN" href="https://bbtalk.space/" />
+    <link rel="alternate" hreflang="en" href="https://bbtalk.space/en" />
+    <link rel="alternate" hreflang="x-default" href="https://bbtalk.space/" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="BBTalk" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:title" content="BBTalk · 你的私人碎碎念" />
-    <meta property="og:description" content="开源、私密、可自托管的个人微博与碎碎念应用：支持 Markdown、图音视频附件、智能标签、防偷窥锁屏与多端同步。" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:title" content="BBTalk · 你的私人碎碎念 — 防偷窥锁屏与开源自托管多端笔记" />
+    <meta property="og:description" content="主打工位防偷窥锁屏与锁定态直接速记的开源自托管个人微博：支持 Markdown、图音视频附件、本地与 S3 在线迁移，官方 Web / Windows / iOS / Android 四端同步。" />
     <meta property="og:url" content="https://bbtalk.space/" />
     <meta property="og:image" content="https://bbtalk.space/og-cover.jpg" />
     <meta property="og:image:width" content="1920" />
     <meta property="og:image:height" content="1080" />
-    <meta property="og:image:alt" content="BBTalk 多端私人碎碎念产品预览" />
+    <meta property="og:image:alt" content="BBTalk 防偷窥多端私人碎碎念产品预览" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="BBTalk · 你的私人碎碎念" />
-    <meta name="twitter:description" content="开源、私密、可自托管的个人微博与碎碎念应用，支持 Markdown、附件、标签、防偷窥锁屏与多端同步。" />
+    <meta name="twitter:title" content="BBTalk · 你的私人碎碎念 — 防偷窥锁屏与开源自托管多端笔记" />
+    <meta name="twitter:description" content="主打工位防偷窥锁屏与锁定态速记的开源自托管个人微博，官方 Web / Windows / iOS / Android 四端同步，一行 Docker 部署。" />
     <meta name="twitter:image" content="https://bbtalk.space/og-cover.jpg" />
 
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
     <script type="application/ld+json">
       {
@@ -39,10 +45,10 @@
             "@type": "WebSite",
             "@id": "https://bbtalk.space/#website",
             "name": "BBTalk",
-            "alternateName": ["BBTalk 碎碎念", "BBTalk 私人碎碎念"],
+            "alternateName": ["BBTalk 私人碎碎念", "BBTalk 防偷窥碎碎念", "BBTalk 自托管笔记"],
             "url": "https://bbtalk.space/",
-            "inLanguage": "zh-CN",
-            "description": "BBTalk 是一款开源、私密、可自托管的个人微博与碎碎念记录应用。"
+            "inLanguage": ["zh-CN", "en"],
+            "description": "BBTalk 是一款主打防偷窥锁屏与锁定态速记的开源、私密、可自托管个人微博与碎碎念记录应用。"
           },
           {
             "@type": "SoftwareApplication",
@@ -63,12 +69,11 @@
               "priceCurrency": "CNY"
             },
             "featureList": [
-              "Markdown 个人微博与碎碎念记录",
-              "图片、音频、视频与文件附件管理",
-              "智能标签与关键词搜索",
-              "防偷窥锁屏与生物识别保护",
-              "Web / Windows / iOS / Android 多端同步",
-              "Docker 单容器开源自托管与 S3 存储"
+              "工位防偷窥锁屏：超时自动模糊历史记录且刷新保持锁定",
+              "锁定态直接速记：无需解锁暴露过往记录即可输入发布新碎碎念",
+              "官方 Web / Windows（Microsoft Store）/ iOS（App Store）/ Android 四端同步",
+              "Markdown 个人微博与图片、音频、视频、文件附件管理",
+              "Docker 单容器开源自托管、本地与 S3 在线存储迁移、JSON/ZIP 完整备份"
             ],
             "sameAs": [
               "https://apps.apple.com/app/id6762428762",
@@ -82,10 +87,18 @@
             "mainEntity": [
               {
                 "@type": "Question",
+                "name": "BBTalk 的防偷窥锁屏和锁定态速记有什么特别之处？",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "BBTalk 离开超时后（支持 1-60 分钟自定义，默认 5 分钟）会自动模糊遮住屏幕上的历史记录，即使刷新页面依然保持防窥状态；并且锁定状态下顶部输入框依然可以直接打字并发布新碎碎念，避免工位或公共场所解锁时暴露过往内容。原生移动端还支持 Face ID / 生物识别解锁。"
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "BBTalk 收费吗？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "BBTalk 源码开放，可自行部署使用。自托管的服务器、域名与存储费用由你承担；在线服务的开放注册与使用政策以对应站点说明为准。"
+                  "text": "BBTalk 采用 MIT 协议开源，可自行部署使用。自托管的服务器、域名与存储费用由你承担；在线服务的开放注册与使用政策以对应站点说明为准。"
                 }
               },
               {
@@ -93,7 +106,7 @@
                 "name": "我的数据存在哪里？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "已发布内容保存在所连接的服务器，附件可使用服务器本地存储或 S3 兼容存储。支持导出 JSON 或包含附件的完整 ZIP 备份。"
+                  "text": "已发布内容保存在所连接的服务器，附件可使用服务器本地存储或 S3 兼容存储并支持在线迁移。支持导出 JSON 或包含附件的完整 ZIP 备份。"
                 }
               },
               {
@@ -101,7 +114,7 @@
                 "name": "BBTalk 支持哪些设备？",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "正式 Web 支持现代桌面和手机浏览器，无需安装；同时提供 Windows 桌面客户端（Microsoft Store 及直装包）、Android 原生客户端与 iOS 原生客户端。"
+                  "text": "正式 Web 支持现代桌面和手机浏览器，无需安装；同时提供官方 Windows 桌面客户端（Microsoft Store 及直装包）、iOS 原生客户端（Apple App Store）与 Android 原生客户端（APK）。"
                 }
               }
             ]

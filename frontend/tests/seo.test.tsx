@@ -43,6 +43,7 @@ describe('static SEO assets and metadata', () => {
     expect(markup).toContain('<h1')
     expect(markup).toContain('私人碎碎念')
     expect(markup).toContain('都值得被记住')
+    expect(markup).toContain('https://apps.apple.com/app/id6762428762')
     expect(markup).toContain('https://apps.microsoft.com/detail/9P3PX3SNG1LF')
     expect(markup).toContain('/privacy-policy/')
     expect(markup).toContain('/support/')

@@ -9,12 +9,14 @@
   <strong>简体中文</strong> | <a href="docs/README.en.md">English</a> ·
   <a href="https://bbtalk.space">官方网站</a> ·
   <a href="https://bbtalk.space/about">产品介绍</a> ·
+  <a href="https://apps.apple.com/app/id6762428762">App Store</a> ·
   <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF">Microsoft Store</a> ·
   <a href="https://github.com/cone387/BBTalk/releases">Releases 下载</a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="https://apps.apple.com/app/id6762428762"><img src="https://img.shields.io/badge/iOS-App%20Store-000000.svg" alt="App Store" /></a>
   <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF"><img src="https://img.shields.io/badge/Windows-Microsoft%20Store-0078D6.svg" alt="Microsoft Store" /></a>
   <a href="https://github.com/cone387/BBTalk/releases/tag/android-stable"><img src="https://img.shields.io/badge/Android-APK-3DDC84.svg" alt="Android APK" /></a>
   <a href="https://github.com/cone387/BBTalk/pkgs/container/bbtalk"><img src="https://img.shields.io/badge/Docker-ghcr.io-2496ED.svg" alt="Docker Image" /></a>

@@ -558,6 +558,13 @@ export default function LandingPage() {
           <div className="font-semibold text-sm">Web 网页版</div>
         </div>
       </Link>
+      <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#1C1C1E"}}>
+        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        <div className="text-left">
+          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>App Store</div>
+          <div className="font-semibold text-sm">iOS 客户端</div>
+        </div>
+      </a>
       <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
         <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h9.5V13H2V3.5zm10.5 0H22V13h-9.5V3.5zM2 14h9.5v9.5H2V14zm10.5 0H22v9.5h-9.5V14z"/></svg>
         <div className="text-left">
@@ -572,17 +579,10 @@ export default function LandingPage() {
           <div className="font-semibold text-sm">Android 客户端</div>
         </div>
       </a>
-      <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center justify-center gap-3 px-5 py-4 rounded-2xl transition">
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.4.7-4.1-1.6-4.1-1.6-.5-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.9 1.3 1.9 1.3 1.1 1.9 2.9 1.4 3.6 1 .1-.8.4-1.4.8-1.7-2.7-.3-5.6-1.4-5.6-6 0-1.3.5-2.4 1.3-3.3-.1-.4-.6-1.6.1-3.3 0 0 1-.3 3.3 1.3a11.5 11.5 0 0 1 6 0c2.3-1.6 3.3-1.3 3.3-1.3.7 1.7.2 2.9.1 3.3.8.9 1.3 2 1.3 3.3 0 4.6-2.9 5.6-5.6 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3"></path></svg>
-        <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".7"}}>查看</div>
-          <div className="font-semibold text-sm">源代码</div>
-        </div>
-      </a>
     </div>
     <div className="mt-8 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
+      <p>iOS：<a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>App Store 官方商店（推荐）</a>（支持中国大陆、港澳台、日、新、马区，支持锁屏/桌面小组件与系统分享扩展）</p>
       <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>Microsoft Store 官方商店（推荐）</a> · 或<a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{ color: 'var(--lp-primary)' }}>下载 Windows 安装包</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
-      <p>iOS：TestFlight 内测 · <a href="/support/" className="underline" style={{"color": "#0A84FF"}}>咨询 iOS 内测</a></p>
       <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="underline" style={{"color": "#0A84FF"}}>下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>GitHub Releases</a>）</p>
       <p>原生端支持日历回顾、日期筛选和离线保存待提交记录，联网后可重试同步。</p>
     </div>

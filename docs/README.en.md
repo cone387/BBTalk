@@ -9,6 +9,7 @@
   <a href="../README.md">简体中文</a> | <strong>English</strong> ·
   <a href="https://bbtalk.space">Website</a> ·
   <a href="https://bbtalk.space/about">Product Overview</a> ·
+  <a href="https://apps.apple.com/app/id6762428762">App Store</a> ·
   <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF">Microsoft Store</a> ·
   <a href="https://github.com/cone387/BBTalk/releases">Releases</a>
 </p>
@@ -26,7 +27,7 @@
   - **Web** (`frontend/`, React 18 + TypeScript + Vite + Tailwind CSS): Responsive desktop-first workspace with IndexedDB persistent local drafts.
   - **Windows Desktop** (`desktop/`, Electron, available on [Microsoft Store](https://apps.microsoft.com/detail/9P3PX3SNG1LF)): System tray, global hotkey quick-capture window, screenshots/drag-and-drop attachments, and update checks.
   - **Android** (`mobile/`, Expo / React Native): Automated APK releases via GitHub Actions, offline read cache, outbox retry queue, audio recording, and calendar review.
-  - **iOS** (`mobile/`): Currently in TestFlight beta with native UI, biometric unlock, and quick-compose widgets.
+  - **iOS** (`mobile/`, available on the [App Store](https://apps.apple.com/app/id6762428762)): Native UI, Face ID unlock, lock/home screen widgets, and system Share Extension.
   - **macOS**: Use the Web client for now (no native macOS desktop package yet).
 - **Rich Personal Capture**: Native Markdown, image/audio/video/file attachments with per-attachment retry, `#tag` auto-creation with custom colors and drag sorting, pinning, threaded follow-up comments, public/private visibility, undo delete, edit conflict warnings, calendar heatmap, and cross-device random reminders.
 - **True Data Ownership**:

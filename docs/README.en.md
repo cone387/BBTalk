@@ -20,6 +20,14 @@
 | :---: | :---: | :---: |
 | <img src="../frontend/src/assets/product/workspace.png" alt="BBTalk Web Workspace" width="420" /> | <img src="../frontend/src/assets/product/desktop-compose.png" alt="BBTalk Windows Desktop Quick Compose" width="320" /> | <img src="../frontend/src/assets/product/ios-home.png" alt="BBTalk iOS App" width="170" /> |
 
+### Privacy Blur Lock & Locked Quick-Compose (5s Demo)
+
+<p align="center">
+  <img src="../frontend/src/assets/product/promo-privacy-lock.gif" alt="BBTalk privacy blur lock and locked quick-compose demo" width="720" />
+</p>
+
+> Excerpted from the [21-second product film](https://bbtalk.space/about#demo) (countdown lock → Face ID / passcode screen → locked quick-compose → privacy settings). To regenerate the GIF and a 9:16 vertical export, see [`scripts/build-promo-derivatives.py`](../scripts/build-promo-derivatives.py).
+
 ## Key Highlights
 
 - **Privacy Blur Lock + Locked Quick-Compose**: Automatically blurs your feed after configurable inactivity (1–60 minutes) and stays locked across reloads—while still letting you type and publish new thoughts directly without exposing existing notes. Native mobile clients also support biometric unlock.

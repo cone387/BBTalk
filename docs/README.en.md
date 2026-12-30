@@ -28,7 +28,13 @@ Writing private thoughts at an open desk, cafe, or commute shouldn't expose your
 | :---: | :---: | :---: |
 | <img src="../frontend/src/assets/product/workspace.png" alt="BBTalk Web Workspace" width="420" /> | <img src="../frontend/src/assets/product/desktop-compose.png" alt="BBTalk Windows Desktop Quick Compose" width="320" /> | <img src="../frontend/src/assets/product/ios-home.png" alt="BBTalk iOS App" width="170" /> |
 
-> Watch the [21-second product film](https://bbtalk.space/#demo) showcasing privacy blur lock, locked quick-compose, and one-line Docker self-hosting.
+### Privacy Blur Lock & Locked Quick-Compose (5s Demo)
+
+<p align="center">
+  <img src="../frontend/src/assets/product/promo-privacy-lock.gif" alt="BBTalk privacy blur lock and locked quick-compose demo" width="720" />
+</p>
+
+> Excerpted from the [21-second product film](https://bbtalk.space/#demo) (countdown lock → Face ID / passcode screen → locked quick-compose → privacy settings). To regenerate the GIF and a 9:16 vertical export, see [`scripts/build-promo-derivatives.py`](../scripts/build-promo-derivatives.py).
 
 ## ✨ Key Highlights
 

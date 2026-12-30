@@ -39,7 +39,13 @@ BBTalk 专门为此设计了 **防偷窥锁屏 + 锁定态直接速记**：
 | :---: | :---: | :---: |
 | <img src="frontend/src/assets/product/workspace.png" alt="BBTalk Web 界面" width="420" /> | <img src="frontend/src/assets/product/desktop-compose.png" alt="BBTalk Windows 桌面快捷记录" width="320" /> | <img src="frontend/src/assets/product/ios-home.png" alt="BBTalk iOS 原生界面" width="170" /> |
 
-> 官网提供 [21 秒实机宣传片](https://bbtalk.space/#demo)，完整展示防偷窥锁屏、锁定态快速记录与一行 Docker 自托管流程。
+### 防偷窥锁屏与锁定态速记演示（5 秒 GIF）
+
+<p align="center">
+  <img src="frontend/src/assets/product/promo-privacy-lock.gif" alt="BBTalk 防偷窥锁屏与锁定态快速记录演示" width="720" />
+</p>
+
+> 截取自 [21 秒实机宣传片](https://bbtalk.space/#demo)（倒计时锁定 → Face ID / 密码解锁界面 → 锁定态直接快速记录 → 防窥设置）。如需重新生成该 GIF 与 9:16 竖屏封装视频，见 [`scripts/build-promo-derivatives.py`](scripts/build-promo-derivatives.py)。
 
 ## 💡 为什么选择 BBTalk？
 

@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render as renderComponent, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-const render = (ui: React.ReactNode) => renderComponent(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
+const render = (ui: React.ReactNode, initialEntries?: string[]) =>
+  renderComponent(<MemoryRouter initialEntries={initialEntries} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import LoginPage from '../src/pages/LoginPage';
 
@@ -518,4 +519,23 @@ it('displays an optional ICP filing link pointing to MIIT when configured', asyn
   } finally {
     delete window.__BBTALK_CONFIG__;
   }
+});
+
+it('opens register mode directly from ?mode=register and clarifies official vs self-hosted instances', async () => {
+  auth.getAuthPolicy.mockResolvedValue(verifiedPolicy);
+  render(<LoginPage />, ['/login?mode=register']);
+  expect(await screen.findByRole('heading', { name: /注册/ })).toBeTruthy();
+  expect(screen.getByText(/官方 \/ 当前实例注册/)).toBeTruthy();
+  expect(screen.getByText(/自托管服务器地址/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /单容器 Docker 部署/ }).getAttribute('href')).toBe('/deploy');
+});
+
+it('falls back to login and shows self-hosting Docker guidance when ?mode=register is blocked by policy', async () => {
+  auth.getAuthPolicy.mockResolvedValue({ ...verifiedPolicy, registration_enabled: false });
+  render(<LoginPage />, ['/login?mode=register']);
+  expect(await screen.findByText('当前服务未开放注册，请联系管理员')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: /登录/ })).toBeTruthy();
+  expect(screen.getByText(/已为你切换至登录/)).toBeTruthy();
+  expect(screen.getByText(/ghcr\.io\/cone387\/bbtalk:latest/)).toBeTruthy();
+  expect(screen.getByRole('link', { name: /查看单容器自托管部署指南/ }).getAttribute('href')).toBe('/deploy');
 });

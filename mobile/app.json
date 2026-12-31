@@ -13,6 +13,9 @@
       "resizeMode": "contain",
       "backgroundColor": "#ffffff"
     },
+    "locales": {
+      "zh-Hans": "./locales/zh-Hans.json"
+    },
     "ios": {
       "bundleIdentifier": "com.chewy.bbtalk",
       "buildNumber": "1",
@@ -23,6 +26,11 @@
         ]
       },
       "infoPlist": {
+        "CFBundleDevelopmentRegion": "zh-Hans",
+        "CFBundleLocalizations": [
+          "zh-Hans"
+        ],
+        "CFBundleAllowMixedLocalizations": true,
         "UIViewControllerBasedStatusBarAppearance": true,
         "NSFaceIDUsageDescription": "使用 Face ID 解锁防窥模式",
         "NSMicrophoneUsageDescription": "长按新建按钮进行语音录入",
@@ -137,6 +145,7 @@
       }
     },
     "plugins": [
+      "./plugins/withIosLocalization",
       "./plugins/withPrivacyCurtain",
       "./plugins/withIosExtensions",
       "expo-notifications",

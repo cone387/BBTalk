@@ -62,8 +62,12 @@ jobs:
           xcodebuild -workspace ios/BBTalk.xcworkspace -scheme BBTalk -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/release -archivePath build/BBTalk.xcarchive archive > test-results/ios-release/archive.log 2>&1
           xcodebuild -exportArchive -archivePath build/BBTalk.xcarchive -exportPath test-results/ios-release -exportOptionsPlist "$RUNNER_TEMP/bbtalk-signing/ExportOptions.plist" > test-results/ios-release/export.log 2>&1
           test -f test-results/ios-release/BBTalk.ipa
-          test -d build/BBTalk.xcarchive/Products/Applications/BBTalk.app/PlugIns/BBTalkWidgetExtension.appex
-          test -d build/BBTalk.xcarchive/Products/Applications/BBTalk.app/PlugIns/BBTalkShareExtension.appex
+          APP_BUNDLE=build/BBTalk.xcarchive/Products/Applications/BBTalk.app
+          test -d "$APP_BUNDLE/PlugIns/BBTalkWidgetExtension.appex"
+          test -d "$APP_BUNDLE/PlugIns/BBTalkShareExtension.appex"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDevelopmentRegion' "$APP_BUNDLE/Info.plist")" = zh-Hans
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleLocalizations' "$APP_BUNDLE/Info.plist" | grep -q 'zh-Hans'
+          test -f "$APP_BUNDLE/zh-Hans.lproj/InfoPlist.strings"
       - name: Remove signing material
         if: always()
         run: |

@@ -229,7 +229,7 @@ export default function LandingPage() {
         随手一记，留给之后的自己。离开自动模糊历史记录，不解锁也能直接记一笔；支持 Markdown、图音视频附件与官方四端同步。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link to="/app" className="landing-cta-hero inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-soft transition">
+        <Link to="/app?mode=register" className="landing-cta-hero inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-soft transition">
           立即开始
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"></path></svg>
         </Link>
@@ -242,7 +242,43 @@ export default function LandingPage() {
           GitHub 开源
         </a>
       </div>
-      <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
+      <div className="mt-4 flex flex-wrap items-center gap-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
+        <span className="font-medium" style={{ color: 'var(--lp-ink-secondary)' }}>直达入口：</span>
+        <a
+          href="https://apps.apple.com/app/id6762428762"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 transition hover:border-[var(--lp-primary)] hover:text-[var(--lp-primary)]"
+          style={{ borderColor: 'var(--lp-border-strong)', background: 'var(--lp-surface)', color: 'var(--lp-ink-secondary)' }}
+        >
+          App Store (iOS)
+        </a>
+        <a
+          href="https://apps.microsoft.com/detail/9P3PX3SNG1LF"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 transition hover:border-[var(--lp-primary)] hover:text-[var(--lp-primary)]"
+          style={{ borderColor: 'var(--lp-border-strong)', background: 'var(--lp-surface)', color: 'var(--lp-ink-secondary)' }}
+        >
+          Microsoft Store
+        </a>
+        <a
+          href="/downloads/android/BBTalk-latest.apk"
+          download
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 transition hover:border-[var(--lp-primary)] hover:text-[var(--lp-primary)]"
+          style={{ borderColor: 'var(--lp-border-strong)', background: 'var(--lp-surface)', color: 'var(--lp-ink-secondary)' }}
+        >
+          Android APK
+        </a>
+        <Link
+          to="/deploy"
+          className="inline-flex min-h-8 items-center gap-1 rounded-full border px-3 py-1 transition hover:border-[var(--lp-primary)] hover:text-[var(--lp-primary)]"
+          style={{ borderColor: 'var(--lp-border-strong)', background: 'var(--lp-surface)', color: 'var(--lp-ink-secondary)' }}
+        >
+          Docker 一行部署
+        </Link>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 防偷窥锁屏 + 锁定态速记</span>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 100% MIT 开源</span>
         <span className="flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 无广告无追踪</span>
@@ -260,7 +296,7 @@ export default function LandingPage() {
           <img src={iosHome} width="1178" height="2556" alt="BBTalk iOS 当前界面" className="w-full h-full object-contain" />
         </a>
       </div>
-      <p className="mt-6 text-center text-xs" style={{ color: 'var(--lp-muted)' }}>iOS 1.3.17 · 实际界面，示例内容 · 点击查看大图</p>
+      <p className="mt-6 text-center text-xs" style={{ color: 'var(--lp-muted)' }}>iOS 1.3.22 · 实际界面，示例内容 · 点击查看大图</p>
     </div>
   </div>
 </section>

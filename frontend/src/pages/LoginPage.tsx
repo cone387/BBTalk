@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   login,
   loginWithCode,
@@ -23,13 +23,21 @@ const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp';
 type AuthMode = 'login' | 'register' | 'reset';
 type LoginMethod = 'password' | 'code';
 
+const SELF_HOST_DOCKER_CMD = 'docker run -d --name bbtalk -p 4010:4010 -v bbtalk_data:/app/data ghcr.io/cone387/bbtalk:latest';
+
+function requestedAuthMode(search: string): AuthMode {
+  return new URLSearchParams(search).get('mode') === 'register' ? 'register' : 'login';
+}
+
 function loginDestination() {
   const next = new URLSearchParams(window.location.search).get('next');
   return next?.startsWith('/desktop/authorize?') ? next : '/';
 }
 
 export default function LoginPage() {
-  const [mode, setMode] = useState<AuthMode>('login');
+  const { search } = useLocation();
+  const requestedRegister = requestedAuthMode(search) === 'register';
+  const [mode, setMode] = useState<AuthMode>(() => requestedAuthMode(search));
   const [loginMethod, setLoginMethod] = useState<LoginMethod>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -490,8 +498,57 @@ export default function LoginPage() {
                 </Button>
               </div>
             )}
+            {mode !== 'reset' && registrationEnabled === true && (
+              <div
+                className="mt-3 rounded-xl border px-3.5 py-3 text-xs leading-5"
+                style={{
+                  background: 'var(--color-subtle)',
+                  borderColor: 'var(--color-line)',
+                  color: 'var(--color-muted)',
+                }}
+              >
+                <p>
+                  <strong className="font-medium" style={{ color: 'var(--color-ink-secondary)' }}>官方 / 当前实例注册：</strong>
+                  在此直接创建账户并同步记录（数据保存在当前站点，如 bbtalk.space）。
+                </p>
+                <p className="mt-1">
+                  <strong className="font-medium" style={{ color: 'var(--color-ink-secondary)' }}>自托管服务器地址：</strong>
+                  已有自建实例请在手机或桌面客户端填写你的服务器地址；
+                  <Link to="/deploy" className="font-medium hover:underline" style={{ color: 'var(--color-primary-text)' }}>
+                    单容器 Docker 部署 →
+                  </Link>
+                </p>
+              </div>
+            )}
             {mode === 'login' && registrationEnabled === false && (
-              <p className="py-2 text-sm leading-6 text-gray-500">当前服务未开放注册，请联系管理员</p>
+              <div
+                className="mt-2 rounded-xl border px-3.5 py-3 text-sm leading-6"
+                style={{
+                  background: 'var(--color-subtle)',
+                  borderColor: 'var(--color-line)',
+                  color: 'var(--color-muted)',
+                }}
+              >
+                <p className="font-medium" style={{ color: 'var(--color-ink-secondary)' }}>当前服务未开放注册，请联系管理员</p>
+                <p className="mt-1 text-xs leading-5">
+                  {requestedRegister
+                    ? '已为你切换至登录；如需独立账号，可用一行 Docker 命令单容器自托管。'
+                    : '如需独立私人空间，支持一行 Docker 命令单容器自托管，开源免费。'}
+                </p>
+                <pre
+                  className="mt-2 overflow-x-auto rounded-lg px-2.5 py-2 font-mono text-[11px] leading-4"
+                  style={{ background: '#0B0B0E', color: '#34D399' }}
+                >
+                  <code>{SELF_HOST_DOCKER_CMD}</code>
+                </pre>
+                <Link
+                  to="/deploy"
+                  className="mt-2 inline-flex min-h-9 items-center text-xs font-medium hover:underline"
+                  style={{ color: 'var(--color-primary-text)' }}
+                >
+                  查看单容器自托管部署指南 →
+                </Link>
+              </div>
             )}
             {policyError && (
               <div role="status" className="text-sm leading-6 text-gray-600">

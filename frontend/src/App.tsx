@@ -121,6 +121,11 @@ function RouteLoading() {
   )
 }
 
+function AppEntryRoute({ authenticated }: { authenticated: boolean }) {
+  const { search } = useLocation()
+  return <Navigate to={authenticated ? '/' : `/login${search}`} replace />
+}
+
 function LoginRoute({ authenticated }: { authenticated: boolean }) {
   const { search } = useLocation()
   if (!authenticated) return <LoginPage />
@@ -241,7 +246,7 @@ function ApplicationRoutes() {
   const routes = (
           <Suspense fallback={<RouteLoading />}>
           <Routes>
-            <Route path="/app" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
+            <Route path="/app" element={<AppEntryRoute authenticated={isAuthenticated} />} />
             {/* 登录页面 */}
             <Route path="/login" element={<LoginRoute authenticated={isAuthenticated} />} />
             <Route path="/desktop/authorize" element={<DesktopAuthorizePage />} />

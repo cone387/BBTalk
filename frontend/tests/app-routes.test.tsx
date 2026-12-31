@@ -95,6 +95,15 @@ describe('routing', () => {
     expect(window.location.pathname).toBe(authenticated ? '/' : '/login');
   });
 
+  it('preserves ?mode=register when forwarding unauthenticated /app visits to /login', async () => {
+    boundary.initAuth.mockResolvedValue(false);
+    history.pushState({}, '', '/app?mode=register');
+    const view = await mountApp();
+    expect(await view.findByText('登录页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
+    expect(window.location.search).toBe('?mode=register');
+  });
+
   it.each([true, false])('keeps the application entry behind the privacy lock (authenticated: %s)', async authenticated => {
     boundary.initAuth.mockResolvedValue(authenticated);
     localStorage.setItem('bbtalk_privacy_mode', 'true');

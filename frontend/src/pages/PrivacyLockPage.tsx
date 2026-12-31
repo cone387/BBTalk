@@ -50,9 +50,15 @@ export default function PrivacyLockPage() {
     return () => window.removeEventListener('resize', checkMobile)
   }, [])
   
-  // 检查是否真的处于防窥模式，如果不是则跳转回首页
+  // 检查是否处于已登录防窥模式：未登录或会话已失效时清理锁定态并跳转登录页，未锁定则返回首页
   useEffect(() => {
     const isLocked = localStorage.getItem(PRIVACY_STATE_KEY) === 'true'
+    if (!getCurrentUser()) {
+      localStorage.removeItem(PRIVACY_STATE_KEY)
+      localStorage.removeItem('bbtalk_privacy_timestamp')
+      navigate('/login', { replace: true })
+      return
+    }
     if (!isLocked) {
       navigate(unlockDestination(), { replace: true })
     }
@@ -110,6 +116,8 @@ export default function PrivacyLockPage() {
       if (result.success) {
         setPassword('')
         handleUnlock()
+      } else if (result.error && /未登录|已过期/.test(result.error)) {
+        handleReturnToLogin()
       } else {
         const msg = result.error === '邮箱或密码错误' ? '解锁密码错误' : (result.error || '密码错误')
         setError(msg)
@@ -132,7 +140,7 @@ export default function PrivacyLockPage() {
     try {
       const user = getCurrentUser()
       if (!user) {
-        setError('用户未登录')
+        handleReturnToLogin()
         return
       }
       

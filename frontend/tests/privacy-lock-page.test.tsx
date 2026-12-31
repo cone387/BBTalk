@@ -177,12 +177,21 @@ describe('biometric unlock', () => {
     expect(boundary.navigate).not.toHaveBeenCalled();
   });
 
-  it('requires a signed-in user before prompting the authenticator', async () => {
-    supportBiometric(true);
+  it('redirects to login and clears stale privacy lock when no signed-in user exists', async () => {
     auth.user = null;
     lockPage();
-    fireEvent.click(await screen.findByTitle('指纹/面容解锁'));
-    expect(await screen.findByText('用户未登录')).toBeTruthy();
+    await waitFor(() => expect(boundary.navigate).toHaveBeenCalledWith('/login', { replace: true }));
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull();
+    expect(localStorage.getItem('bbtalk_privacy_timestamp')).toBeNull();
+  });
+
+  it('redirects to login and clears lock when password verification reports unauthenticated session', async () => {
+    lockPage();
+    auth.verify.mockResolvedValue({ success: false, error: '用户未登录' });
+    fireEvent.change(passwordField(), { target: { value: 'pw' } });
+    fireEvent.click(screen.getByRole('button', { name: '解锁' }));
+    await waitFor(() => expect(boundary.navigate).toHaveBeenCalledWith('/login', { replace: true }));
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull();
   });
 
   it('hides the biometric affordance when the platform check says no', async () => {

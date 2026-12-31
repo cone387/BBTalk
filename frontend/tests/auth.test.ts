@@ -220,12 +220,18 @@ it('shares concurrent refresh calls and persists rotated tokens once', async () 
   expect(localStorage.getItem(refreshKey)).toBe('rotated')
 })
 
-it.each([401, 403])('clears invalid refresh credentials on HTTP %s', async (status) => {
-  seed(); const auth = await import('../src/services/auth')
+it.each([401, 403])('clears invalid refresh credentials and stale privacy lock on HTTP %s while remembering email', async (status) => {
+  seed()
+  localStorage.setItem('bbtalk_privacy_mode', 'true')
+  localStorage.setItem('bbtalk_privacy_timestamp', '12345')
+  const auth = await import('../src/services/auth')
   fetchMock.mockResolvedValue(response({}, status))
   expect(await auth.refreshAccessToken()).toBe(false)
   expect(auth.getAccessToken()).toBeNull()
   expect(localStorage.getItem(refreshKey)).toBeNull()
+  expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull()
+  expect(localStorage.getItem('bbtalk_privacy_timestamp')).toBeNull()
+  expect(auth.getRememberedEmail()).toBe('alice@example.com')
   expect(setTimeout).not.toHaveBeenCalledWith(expect.any(Function), 30000)
 })
 
@@ -350,8 +356,18 @@ it('does not alter privacy lock state during initAuth on desktop authorize route
   }
 })
 
-it('remembers email on normal logout and clears remembered email when requested (account deletion)', async () => {
+it('verifies passwords with cached user fallback when access token exists even before initAuth hydrates memory', async () => {
   seed()
+  const auth = await import('../src/services/auth')
+  fetchMock.mockResolvedValueOnce(response({ access: jwt(), refresh: 'verified', user }))
+  expect(await auth.verifyPassword('correct')).toEqual({ success: true })
+  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ email: 'alice@example.com', password: 'correct' })
+})
+
+it('remembers email and clears stale privacy lock on normal logout, and clears remembered email on account deletion', async () => {
+  seed()
+  localStorage.setItem('bbtalk_privacy_mode', 'true')
+  localStorage.setItem('bbtalk_privacy_timestamp', '12345')
   const auth = await import('../src/services/auth')
   fetchMock.mockResolvedValueOnce(response(user))
   await auth.initAuth()
@@ -363,6 +379,8 @@ it('remembers email on normal logout and clears remembered email when requested 
 
   await auth.logout()
   expect(auth.getRememberedEmail()).toBe('alice@example.com')
+  expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull()
+  expect(localStorage.getItem('bbtalk_privacy_timestamp')).toBeNull()
   expect(location.href).toBe('/login')
 
   seed()

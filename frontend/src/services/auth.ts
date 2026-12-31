@@ -204,12 +204,14 @@ function storeAuth(response: LoginResponse): void {
  * 清除认证信息
  */
 function clearAuth(): void {
-  rotateAuthSession();
   clearPrivacyUnlockedSession();
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   localStorage.removeItem(REFRESH_TOKEN_KEY);
   localStorage.removeItem(USER_INFO_KEY);
+  localStorage.removeItem(PRIVACY_STATE_KEY);
+  localStorage.removeItem(PRIVACY_TIMESTAMP_KEY);
   currentUser = null;
+  rotateAuthSession();
   
   // 停止自动刷新
   if (refreshTimer) {
@@ -284,7 +286,9 @@ async function doRefresh(): Promise<boolean> {
     } else {
       console.error('[Auth] Token 刷新失败:', response.status);
       if (response.status === 401 || response.status === 403) {
+        const emailToRemember = currentUser?.email || readCachedUserEmail();
         clearAuth();
+        if (emailToRemember) rememberEmail(emailToRemember);
       } else {
         scheduleRefreshRetry();
       }
@@ -549,7 +553,9 @@ export async function initAuth(): Promise<boolean> {
       enforceLaunchPrivacyLockIfNeeded();
       return true;
     }
+    const emailToRemember = readCachedUserEmail();
     clearAuth();
+    if (emailToRemember) rememberEmail(emailToRemember);
     return false;
   } catch (error) {
     console.error('[Auth] 初始化失败:', error);
@@ -718,7 +724,19 @@ export async function handleCallback(_code: string, _state: string): Promise<boo
  */
 export async function verifyPassword(password: string): Promise<{ success: boolean; error?: string }> {
   try {
-    const user = getCurrentUser();
+    let user = getCurrentUser();
+    if (!user && getAccessToken()) {
+      const saved = localStorage.getItem(USER_INFO_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            user = parsed as UserInfo;
+            currentUser = user;
+          }
+        } catch { /* ignore */ }
+      }
+    }
     if (!user) {
       return { success: false, error: '用户未登录' };
     }

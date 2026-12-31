@@ -1,12 +1,12 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const boundary = vi.hoisted(() => ({ initAuth: vi.fn() }));
+const boundary = vi.hoisted(() => ({ initAuth: vi.fn(), token: 'token' as string | null }));
 vi.mock('../src/services/api/welcomeApi', () => ({ welcomeApi: { next: async () => ({ quote: null }) } }));
 vi.mock('../src/services/auth', () => ({
   initAuth: boundary.initAuth,
   getCurrentUser: () => null,
-  getAccessToken: () => 'token',
+  getAccessToken: () => boundary.token,
   refreshAccessToken: vi.fn(),
   logout: vi.fn(),
 }));
@@ -27,6 +27,7 @@ vi.mock('../src/pages/StatusPage', () => ({ default: () => <div>状态页</div> 
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
+  boundary.token = 'token';
   boundary.initAuth.mockResolvedValue(true);
   Object.defineProperty(HTMLElement.prototype, 'scrollTo', { value: vi.fn(), configurable: true });
   vi.spyOn(console, 'log').mockImplementation(() => {});
@@ -95,13 +96,26 @@ describe('routing', () => {
     expect(window.location.pathname).toBe(authenticated ? '/' : '/login');
   });
 
-  it.each([true, false])('keeps the application entry behind the privacy lock (authenticated: %s)', async authenticated => {
-    boundary.initAuth.mockResolvedValue(authenticated);
+  it('keeps the application entry behind the privacy lock only when authenticated, and redirects stale locks to login when signed out', async () => {
+    boundary.initAuth.mockResolvedValue(true);
     localStorage.setItem('bbtalk_privacy_mode', 'true');
     history.pushState({}, '', '/app');
-    const view = await mountApp();
-    expect(await view.findByText('锁定页')).toBeTruthy();
-    expect(view.queryByText('私有主页')).toBeNull();
+    const authView = await mountApp();
+    expect(await authView.findByText('锁定页')).toBeTruthy();
+    expect(authView.queryByText('私有主页')).toBeNull();
+    authView.unmount();
+
+    vi.resetModules();
+    boundary.initAuth.mockResolvedValue(false);
+    boundary.token = null;
+    localStorage.setItem('bbtalk_privacy_mode', 'true');
+    localStorage.setItem('bbtalk_privacy_timestamp', '123');
+    history.pushState({}, '', '/');
+    const expiredView = await mountApp();
+    expect(await expiredView.findByText('登录页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull();
+    expect(localStorage.getItem('bbtalk_privacy_timestamp')).toBeNull();
   });
   it('sends a locked authenticated login visit to unlock without a return URL', async () => {
     localStorage.setItem('bbtalk_privacy_mode', 'true');
@@ -154,7 +168,8 @@ describe('routing', () => {
 
     history.pushState({}, '', '/locked');
     view = await mountApp();
-    expect(await view.findByText('锁定页')).toBeTruthy();
+    expect(await view.findByText('登录页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
   });
 
   it('maps every settings route to its page for authenticated users', async () => {
@@ -205,11 +220,19 @@ describe('privacy gate', () => {
     expect(localStorage.getItem('bbtalk_privacy_mode')).toBe('true');
   });
 
-  it('does not redirect when the lock page is already active', async () => {
+  it('does not redirect when the lock page is already active, and redirects to login immediately if session expires in background', async () => {
     localStorage.setItem('bbtalk_privacy_mode', 'true');
     history.pushState({}, '', '/locked');
     const view = await mountApp();
     expect(await view.findByText('锁定页')).toBeTruthy();
     expect(window.location.pathname).toBe('/locked');
+
+    // Simulate background 401 refresh expiry clearing token and rotating session scope
+    const { rotateAuthSession } = await import('../src/services/authSessionScope');
+    boundary.token = null;
+    localStorage.removeItem('bbtalk_privacy_mode');
+    rotateAuthSession();
+    expect(await view.findByText('登录页')).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
   });
 });

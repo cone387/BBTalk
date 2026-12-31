@@ -2,7 +2,8 @@ import { BrowserRouter, Link, Routes, Route, Navigate, useLocation } from 'react
 import { Provider } from 'react-redux'
 import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { store } from './store'
-import { initAuth } from './services/auth'
+import { getAccessToken, initAuth } from './services/auth'
+import { subscribeAuthSession } from './services/authSessionScope'
 import WelcomeGate from './components/welcome/WelcomeGate'
 import { ThemeProvider } from './theme/ThemeContext'
 
@@ -37,6 +38,7 @@ interface AppProps {
 let authPromise: Promise<{ ready: boolean; authenticated: boolean; error: string | null }> | null = null;
 
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode'
+const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp'
 
 function RouteSeoSync() {
   const { pathname } = useLocation()
@@ -134,11 +136,40 @@ function LoginRoute({ authenticated }: { authenticated: boolean }) {
 }
 
 // 防窥模式检查组件
-function PrivacyModeChecker({ children }: { children: React.ReactNode }) {
+function PrivacyModeChecker({
+  authenticated,
+  children,
+}: {
+  authenticated: boolean
+  children: React.ReactNode
+}) {
   const { pathname } = useLocation()
   // Resolve the privacy gate before rendering child redirects or private content.
   // /desktop/authorize 不展示私有内容，允许已登录防窥态直接完成桌面端授权，同时保持网页防窥锁定。
   const isLocked = localStorage.getItem(PRIVACY_STATE_KEY) === 'true'
+
+  useEffect(() => {
+    if (!authenticated && isLocked) {
+      localStorage.removeItem(PRIVACY_STATE_KEY)
+      localStorage.removeItem(PRIVACY_TIMESTAMP_KEY)
+    }
+  }, [authenticated, isLocked])
+
+  if (!authenticated) {
+    if (
+      isLocked &&
+      (pathname === '/' ||
+        pathname === '/app' ||
+        pathname === '/locked' ||
+        pathname === '/calendar' ||
+        pathname === '/settings' ||
+        pathname.startsWith('/settings/'))
+    ) {
+      return <Navigate to="/login" replace />
+    }
+    return <>{children}</>
+  }
+
   if (isLocked && pathname !== '/locked' && pathname !== '/login' && pathname !== '/desktop/authorize') {
     return <Navigate to="/locked" replace />
   }
@@ -214,6 +245,15 @@ function ApplicationRoutes() {
     })
   }, [isWujie])
 
+  // 会话在后台过期（refresh 401）或其它标签页退出时实时同步认证状态，
+  // 防止用户滞留在 /locked 或受保护页后输入密码报「用户未登录」。
+  useEffect(() => {
+    if (!authReady || isWujie) return
+    return subscribeAuthSession(() => {
+      setIsAuthenticated(Boolean(getAccessToken()))
+    })
+  }, [authReady, isWujie])
+
   // 错误状态
   if (authError) {
     return (
@@ -246,10 +286,10 @@ function ApplicationRoutes() {
             <Route path="/login" element={<LoginRoute authenticated={isAuthenticated} />} />
             <Route path="/desktop/authorize" element={<DesktopAuthorizePage />} />
             
-            {/* 防窥锁定页面 - 不要求认证状态，因为长时间不活动后 token 可能已过期 */}
-            <Route 
-              path="/locked" 
-              element={<PrivacyLockPage />} 
+            {/* 防窥锁定页面仅用于已登录会话；会话失效时直接跳转登录页 */}
+            <Route
+              path="/locked"
+              element={isAuthenticated ? <PrivacyLockPage /> : <Navigate to="/login" replace />}
             />
             
             {/* 公开页面 - 无需登录 */}
@@ -325,5 +365,9 @@ function ApplicationRoutes() {
           </Routes>
           </Suspense>
   )
-  return <PrivacyModeChecker>{isAuthenticated ? <WelcomeGate>{routes}</WelcomeGate> : routes}</PrivacyModeChecker>
+  return (
+    <PrivacyModeChecker authenticated={isAuthenticated}>
+      {isAuthenticated ? <WelcomeGate>{routes}</WelcomeGate> : routes}
+    </PrivacyModeChecker>
+  )
 }

@@ -53,7 +53,7 @@ const components: Components = {
     <pre
       tabIndex={0}
       aria-label="代码，可横向滚动"
-      className="md-code-block my-2 max-w-full overflow-x-auto rounded-lg p-3 whitespace-pre [overflow-wrap:normal]"
+      className="md-code-block subtle-scrollbar my-2 max-w-full overflow-x-auto rounded-lg p-3 whitespace-pre [overflow-wrap:normal]"
     >
       {children}
     </pre>

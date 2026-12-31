@@ -144,9 +144,10 @@ export default function StorageSettingsPage() {
           disabled={switching}
           className={`w-full p-5 bg-white rounded-xl border transition-all text-left ${
             isServerStorage
-              ? 'border-green-500 shadow-green-100'
+              ? ''
               : 'border-gray-100 hover:border-gray-300'
           }`}
+          style={isServerStorage ? { borderColor: 'var(--color-success)' } : undefined}
         >
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-gray-100`}>
@@ -178,9 +179,10 @@ export default function StorageSettingsPage() {
           onClick={() => navigate('/settings/storage/s3')}
           className={`w-full p-5 bg-white rounded-xl border transition-all text-left ${
             isS3Storage
-              ? 'border-green-500 shadow-green-100'
+              ? ''
               : 'border-gray-100 hover:border-gray-300'
           }`}
+          style={isS3Storage ? { borderColor: 'var(--color-success)' } : undefined}
         >
           <div className="flex items-center gap-4">
             <div className={`w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 bg-gray-100`}>
@@ -302,7 +304,7 @@ export default function StorageSettingsPage() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">需要迁移</span>
-                    <span className="font-medium text-indigo-600">{migrationPreview.need_migrate}</span>
+                    <span className="font-medium theme-primary-text">{migrationPreview.need_migrate}</span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">已在目标存储</span>

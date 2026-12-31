@@ -66,8 +66,8 @@ export default function UndoToast({
         <button
           type="button"
           onClick={handleUndo}
-          className="text-sm font-semibold transition-opacity hover:opacity-80"
-          style={{ color: '#93c5fd' }}
+          className="inline-flex min-h-11 items-center rounded-lg px-3 -my-2 -mr-2 text-sm font-semibold transition-opacity hover:opacity-80"
+          style={{ color: 'var(--color-primary-on-dark)' }}
         >
           撤销
         </button>

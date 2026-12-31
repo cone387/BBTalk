@@ -169,7 +169,7 @@ export default function SettingsPage() {
             <h2 id={`settings-section-${section.id}`} className="mb-3 px-1 text-sm font-medium" style={{ color: 'var(--color-muted)' }}>
               {section.title}
             </h2>
-            <div className={`grid gap-3 ${section.items.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+            <div className={`grid gap-3 ${section.items.length === 3 ? 'sm:grid-cols-2 xl:grid-cols-3' : 'lg:grid-cols-2'}`}>
               {section.items.map(item => (
                 <button
                   key={item.key}

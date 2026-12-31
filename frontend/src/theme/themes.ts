@@ -14,10 +14,10 @@ export interface AccentOption {
 }
 
 export const THEME_ACCENTS: AccentOption[] = [
-  { key: 'blue', name: '默认蓝', description: '清爽专注，与桌面端一致', primary: '#2563EB', primaryDark: '#3B82F6', soft: '#EFF6FF' },
-  { key: 'green', name: '清新绿', description: '自然舒缓的森系点缀', primary: '#059669', primaryDark: '#10B981', soft: '#ECFDF5' },
-  { key: 'rose', name: '玫瑰红', description: '温暖明快的珊瑚玫瑰', primary: '#E11D48', primaryDark: '#F43F5E', soft: '#FFF1F2' },
-  { key: 'orange', name: '活力橙', description: '轻盈有温度的日落橙', primary: '#EA580C', primaryDark: '#F97316', soft: '#FFF7ED' },
+  { key: 'blue', name: '默认蓝', description: '清爽专注，与桌面端一致', primary: '#2563EB', primaryDark: '#2563EB', soft: '#EFF6FF' },
+  { key: 'green', name: '清新绿', description: '自然舒缓的森系点缀', primary: '#047857', primaryDark: '#047857', soft: '#ECFDF5' },
+  { key: 'rose', name: '玫瑰红', description: '温暖明快的珊瑚玫瑰', primary: '#E11D48', primaryDark: '#E11D48', soft: '#FFF1F2' },
+  { key: 'orange', name: '活力橙', description: '轻盈有温度的日落橙', primary: '#C2410C', primaryDark: '#C2410C', soft: '#FFF7ED' },
 ]
 
 export const THEME_STORAGE_KEY = 'bbtalk_theme_key'

@@ -89,9 +89,12 @@ function PersonalSettings({ scope }: { scope: string }) {
       {config && <>
         <section className="settings-panel welcome-preference">
           <label className="welcome-toggle-label">
-            <span><strong>开启文案欢迎页</strong><span>打开首页时先看一句文案，随时可以关闭。</span></span>
-            <input type="checkbox" aria-label="开启文案欢迎页" checked={config.enabled} disabled={busy || loading || conflict}
-              onChange={event => void persist({ ...config, enabled: event.target.checked })} />
+            <span><strong>开启文案欢迎页</strong><span className="welcome-toggle-desc">打开首页时先看一句文案，随时可以关闭。</span></span>
+            <span className="relative shrink-0">
+              <input type="checkbox" aria-label="开启文案欢迎页" checked={config.enabled} disabled={busy || loading || conflict}
+                onChange={event => void persist({ ...config, enabled: event.target.checked })} className="sr-only peer" />
+              <div className="app-switch-track" />
+            </span>
           </label>
           <p>随机轮换，每句看过后再开始下一轮。文案与开关跟随你的账号。</p>
           <span className="welcome-save-status" role="status">{busy ? '正在保存…' : notice}</span>
@@ -103,16 +106,18 @@ function PersonalSettings({ scope }: { scope: string }) {
             <form onSubmit={event => void submit(event)}>
               <label htmlFor="welcome-text">文案内容</label>
               <textarea id="welcome-text" ref={input} value={text} maxLength={1000} required rows={7} disabled={busy}
+                className="app-input"
                 placeholder="写下你想在打开 BBTalk 时看见的话…" onChange={event => setText(event.target.value)} />
               <span className="welcome-character-count">{text.length} / 1000</span>
               <label htmlFor="welcome-source">出处（可选）</label>
               <input id="welcome-source" value={source} maxLength={200} disabled={busy} placeholder="例如：我的手记"
+                className="app-input"
                 onChange={event => setSource(event.target.value)} />
               <div className="welcome-editor-actions">
                 <Button type="submit" loading={busy} disabled={loading || conflict || !text.trim() || text.length > 1000 || (!editing && config.quotes.length >= 200)}>{editing ? '保存修改' : '添加文案'}</Button>
                 {editing && <Button type="button" variant="ghost" disabled={busy} onClick={clearEditor}>取消编辑</Button>}
               </div>
-              {text.length > 1000 && <p role="alert">这条记录较长，请选取 1000 字符以内的一段。</p>}
+              {text.length > 1000 && <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--color-danger-text)' }}>这条记录较长，请选取 1000 字符以内的一段。</p>}
             </form>
           </section>
           <section className="welcome-pool" aria-labelledby="welcome-pool-heading">

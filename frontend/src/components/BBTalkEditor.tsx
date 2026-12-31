@@ -699,7 +699,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
   return (
     <div
       ref={editorContainerRef}
-      className={`bbtalk-composer relative rounded-lg bg-white ${isDragOver ? 'bbtalk-composer--dragging' : ''}`}
+      className={`bbtalk-composer relative rounded-2xl ${isDragOver ? 'bbtalk-composer--dragging' : ''}`}
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
@@ -871,7 +871,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
                   )}
                   <button
                     onClick={() => handleRemoveExistingAttachment(attachment.uid)}
-                    className="absolute top-0 right-0 min-w-11 min-h-11 bg-white border border-gray-200 text-gray-600 rounded-lg flex items-center justify-center hover:bg-red-50 hover:text-red-700"
+                    className="absolute top-0 right-0 min-w-11 min-h-11 bg-white border border-gray-200 text-gray-600 rounded-lg flex items-center justify-center hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger-text)]"
                     aria-label={`移除附件 ${attachment.originalFilename || attachment.filename || "附件"}`}
                     title="移除附件"
                   >
@@ -913,7 +913,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
                 )}
                 <button
                   onClick={() => uploads.remove(file.uploadId)}
-                  className="absolute top-0 right-0 min-w-11 min-h-11 bg-white border border-gray-200 text-gray-600 rounded-lg flex items-center justify-center hover:bg-red-50 hover:text-red-700"
+                  className="absolute top-0 right-0 min-w-11 min-h-11 bg-white border border-gray-200 text-gray-600 rounded-lg flex items-center justify-center hover:bg-[var(--color-danger-bg)] hover:text-[var(--color-danger-text)]"
                   aria-label={`移除附件 ${file.name}`}
                   title="移除附件"
                 >

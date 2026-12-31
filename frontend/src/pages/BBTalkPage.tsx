@@ -126,6 +126,17 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
   const [isPublishing, setIsPublishing] = useState(false)
   const [showBackToTop, setShowBackToTop] = useState(false)
   const [showTagSelector, setShowTagSelector] = useState(false) // 移动端菜单
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('openTags') === '1') {
+      setShowTagSelector(true)
+      params.delete('openTags')
+      const nextSearch = params.toString()
+      const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`
+      window.history.replaceState(window.history.state, '', nextUrl)
+    }
+  }, [])
   const [editingBBTalk, setEditingBBTalk] = useState<typeof bbtalks[0] | null>(null)
   const [searchKeyword, setSearchKeyword] = useState('')
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
@@ -533,7 +544,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/calendar')}
-                    className="tag-nav-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600"
+                    className="tag-nav-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm"
                   >
                     <span className="flex items-center gap-2">
                       <span className="tag-symbol" aria-hidden="true">
@@ -546,7 +557,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                   </button>
                 )}
                 <button type="button" onClick={() => selectTag(null)} aria-pressed={selectedTagId === null}
-                  className="tag-all-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600">
+                  className="tag-all-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm">
                   <span className="flex items-center gap-2"><span className="tag-symbol" aria-hidden="true"><Icon className="h-3.5 w-3.5" viewBox="0 0 20 20" fill="none" stroke="currentColor"><rect x="3" y="3" width="5" height="5" rx="1" /><rect x="12" y="3" width="5" height="5" rx="1" /><rect x="3" y="12" width="5" height="5" rx="1" /><rect x="12" y="12" width="5" height="5" rx="1" /></Icon></span>全部</span><span className="tag-count">{totalCount}</span>
                 </button>
                 {!isPublic && (
@@ -573,18 +584,18 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
             </div>
             <div className="classic-feed-account">
               {!isPublic ? (
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-0.5">
                   <button type="button" onClick={() => navigate('/settings')} aria-label="账户与设置" title={currentUser?.display_name || currentUser?.email}
-                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors">
+                    className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors">
                     <UserAvatar
                       src={currentUser?.avatar}
                       label={currentUser?.display_name || currentUser?.email || 'B'}
-                      className="h-9 w-9"
-                      textClassName="text-sm"
+                      className="h-8 w-8"
+                      textClassName="text-xs"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{currentUser?.display_name || currentUser?.email || '账户'}</span>
-                      {currentUser?.email && <span className="block truncate text-xs" style={{ color: 'var(--color-muted)' }}>{currentUser.email}</span>}
+                      {currentUser?.email && <span className="block truncate text-[11px]" style={{ color: 'var(--color-muted)' }}>{currentUser.email}</span>}
                     </span>
                   </button>
                   <button
@@ -592,7 +603,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                     onClick={toggleDarkMode}
                     aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
                     title={isDark ? '切换到浅色模式' : '切换到深色模式'}
-                    className="app-icon-button !min-h-9 !min-w-9"
+                    className="app-icon-button !min-h-8 !min-w-8"
                   >
                     <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       {isDark
@@ -605,7 +616,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                     onClick={triggerQuickLock}
                     aria-label="立即防窥锁定"
                     title="立即防窥锁定"
-                    className="app-icon-button !min-h-9 !min-w-9"
+                    className="app-icon-button !min-h-8 !min-w-8"
                   >
                     <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -649,18 +660,18 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
               </div>
               {tags.length > 0 && <div aria-label="标签快捷筛选" className="subtle-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1 lg:hidden">
                 <button type="button" aria-pressed={selectedTagId === null} onClick={() => selectTag(null)}
-                  className={`min-h-11 shrink-0 rounded-full px-4 text-sm ${selectedTagId === null ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'}`}>全部</button>
+                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm transition-colors ${selectedTagId === null ? 'border-transparent theme-primary-bg' : 'border-[var(--color-line)] bg-white text-gray-600 hover:bg-gray-100'}`}>全部</button>
                 {tags.slice(0, 6).map(tag => <button key={tag.id} type="button" aria-pressed={selectedTagId === tag.id} onClick={() => selectTag(tag.id)}
-                  className={`min-h-11 shrink-0 rounded-full px-4 text-sm ${selectedTagId === tag.id ? 'bg-blue-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-100'}`}>{tag.name}</button>)}
-                {tags.length > 6 && <button type="button" onClick={() => setShowTagSelector(true)} className="min-h-11 shrink-0 px-3 text-sm text-blue-700">更多标签</button>}
+                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm transition-colors ${selectedTagId === tag.id ? 'border-transparent theme-primary-bg' : 'border-[var(--color-line)] bg-white text-gray-600 hover:bg-gray-100'}`}>{tag.name}</button>)}
+                {tags.length > 6 && <button type="button" onClick={() => setShowTagSelector(true)} className="min-h-11 shrink-0 px-3 text-sm font-medium theme-primary-text">更多标签</button>}
               </div>}
           {/* 编辑框 / 登录提示 */}
           {isPublic ? (
             /* 公开页面显示登录提示 */
             <div className="mb-6 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
                     <Icon className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                     </Icon>
@@ -671,7 +682,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                 </div>
                 <button
                   onClick={handleLogin}
-                  className="px-5 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors text-sm font-medium flex items-center gap-2"
+                  className="app-button app-button--primary shrink-0"
                 >
                   <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />

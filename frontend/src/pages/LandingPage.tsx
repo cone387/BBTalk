@@ -37,6 +37,8 @@ export default function LandingPage() {
     return NAV_SECTIONS.some(item => item.id === hash) ? (hash as NavSectionId) : null
   })
   const clickLockUntilRef = useRef(0)
+  const clickUnlockTimerRef = useRef<number | null>(null)
+  const syncActiveRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     const previousTitle = document.title
@@ -82,6 +84,7 @@ export default function LandingPage() {
       if (Date.now() < clickLockUntilRef.current) return
       setActiveSection(resolveActiveSection())
     }
+    syncActiveRef.current = syncActiveSection
 
     const onScrollOrResize = () => {
       if (scheduled) return
@@ -101,16 +104,37 @@ export default function LandingPage() {
     }
 
     syncActiveSection()
+    const viewportEl = document.querySelector<HTMLElement>('[data-testid="route-viewport"]')
     window.addEventListener('scroll', onScrollOrResize, { passive: true })
     document.addEventListener('scroll', onScrollOrResize, { passive: true, capture: true })
+    viewportEl?.addEventListener('scroll', onScrollOrResize, { passive: true })
     window.addEventListener('resize', onScrollOrResize, { passive: true })
     window.addEventListener('hashchange', onHashChange)
+
+    let observer: IntersectionObserver | null = null
+    if (typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(onScrollOrResize, {
+        root: viewportEl ?? null,
+        threshold: [0, 0.1, 0.25, 0.5],
+      })
+      for (const { id } of NAV_SECTIONS) {
+        const el = document.getElementById(id)
+        if (el) observer.observe(el)
+      }
+    }
+
     return () => {
       if (rafId && typeof window.cancelAnimationFrame === 'function') {
         window.cancelAnimationFrame(rafId)
       }
+      if (clickUnlockTimerRef.current !== null) {
+        window.clearTimeout(clickUnlockTimerRef.current)
+        clickUnlockTimerRef.current = null
+      }
+      observer?.disconnect()
       window.removeEventListener('scroll', onScrollOrResize)
       document.removeEventListener('scroll', onScrollOrResize, true)
+      viewportEl?.removeEventListener('scroll', onScrollOrResize)
       window.removeEventListener('resize', onScrollOrResize)
       window.removeEventListener('hashchange', onHashChange)
     }
@@ -119,6 +143,14 @@ export default function LandingPage() {
   const handleNavClick = (id: NavSectionId) => {
     setActiveSection(id)
     clickLockUntilRef.current = Date.now() + 650
+    if (clickUnlockTimerRef.current !== null) {
+      window.clearTimeout(clickUnlockTimerRef.current)
+    }
+    clickUnlockTimerRef.current = window.setTimeout(() => {
+      clickUnlockTimerRef.current = null
+      clickLockUntilRef.current = 0
+      syncActiveRef.current()
+    }, 680)
   }
 
   const handlePlayPromo = () => {
@@ -588,7 +620,7 @@ export default function LandingPage() {
     </div>
     <div className="mt-8 space-y-3 text-sm leading-relaxed max-w-4xl mx-auto" style={{ color: 'var(--lp-muted)' }}>
       <p>iOS：<a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-link underline">App Store 官方商店（推荐）</a>（支持大陆、港澳台、日、新、马区，含小组件与分享扩展）</p>
-      <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link underline">Microsoft Store 官方商店（推荐）</a> · 或<a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="landing-link underline">下载 Windows 安装包</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">GitHub Releases</a>），macOS 用户可先使用 Web。</p>
+      <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link underline">Microsoft Store 官方商店（推荐）</a> · <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="landing-link underline">下载 Windows 安装包</a>（<a href="https://github.com/cone387/BBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">GitHub Releases</a>），macOS 可先用 Web。</p>
       <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="landing-link underline">下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">GitHub Releases</a>）</p>
       <p>原生端支持日历回顾、日期筛选和离线保存待提交记录，联网后可重试同步。</p>
     </div>

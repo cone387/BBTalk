@@ -25,6 +25,7 @@
   --color-primary-soft: #eff6ff;
   --color-primary-soft-hover: #dbeafe;
   --color-primary-text: #1d4ed8;
+  --color-primary-on-dark: #93c5fd;
 
   --color-accent: #7c3aed;
   --color-danger: #dc2626;
@@ -75,11 +76,12 @@
   --color-line-subtle: rgba(255, 255, 255, 0.05);
   --color-line-strong: rgba(255, 255, 255, 0.15);
 
-  --color-primary: #3b82f6;
-  --color-primary-hover: #60a5fa;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
   --color-primary-soft: rgba(59, 130, 246, 0.16);
   --color-primary-soft-hover: rgba(59, 130, 246, 0.25);
   --color-primary-text: #93c5fd;
+  --color-primary-on-dark: #93c5fd;
 
   --color-accent: #8b5cf6;
   --color-danger: #f87171;
@@ -105,19 +107,21 @@
 }
 
 :root[data-accent="green"] {
-  --color-primary: #059669;
-  --color-primary-hover: #047857;
+  --color-primary: #047857;
+  --color-primary-hover: #065f46;
   --color-primary-soft: #ecfdf5;
   --color-primary-soft-hover: #d1fae5;
   --color-primary-text: #047857;
+  --color-primary-on-dark: #6ee7b7;
   --color-accent: #10b981;
 }
 :root.dark[data-accent="green"] {
-  --color-primary: #10b981;
-  --color-primary-hover: #34d399;
+  --color-primary: #047857;
+  --color-primary-hover: #065f46;
   --color-primary-soft: rgba(16, 185, 129, 0.16);
   --color-primary-soft-hover: rgba(16, 185, 129, 0.25);
   --color-primary-text: #6ee7b7;
+  --color-primary-on-dark: #6ee7b7;
 }
 
 :root[data-accent="rose"] {
@@ -126,30 +130,34 @@
   --color-primary-soft: #fff1f2;
   --color-primary-soft-hover: #ffe4e6;
   --color-primary-text: #be123c;
+  --color-primary-on-dark: #fda4af;
   --color-accent: #f43f5e;
 }
 :root.dark[data-accent="rose"] {
-  --color-primary: #f43f5e;
-  --color-primary-hover: #fb7185;
+  --color-primary: #e11d48;
+  --color-primary-hover: #be123c;
   --color-primary-soft: rgba(244, 63, 94, 0.16);
   --color-primary-soft-hover: rgba(244, 63, 94, 0.25);
   --color-primary-text: #fda4af;
+  --color-primary-on-dark: #fda4af;
 }
 
 :root[data-accent="orange"] {
-  --color-primary: #ea580c;
-  --color-primary-hover: #c2410c;
+  --color-primary: #c2410c;
+  --color-primary-hover: #9a3412;
   --color-primary-soft: #fff7ed;
   --color-primary-soft-hover: #ffedd5;
   --color-primary-text: #c2410c;
+  --color-primary-on-dark: #fdba74;
   --color-accent: #f97316;
 }
 :root.dark[data-accent="orange"] {
-  --color-primary: #f97316;
-  --color-primary-hover: #fb923c;
+  --color-primary: #c2410c;
+  --color-primary-hover: #9a3412;
   --color-primary-soft: rgba(249, 115, 22, 0.16);
   --color-primary-soft-hover: rgba(249, 115, 22, 0.25);
   --color-primary-text: #fdba74;
+  --color-primary-on-dark: #fdba74;
 }
 
 /* Shared Web surfaces and controls. Utilities can override layout, not variants. */
@@ -273,9 +281,10 @@
   }
 
   .memory-review-card {
-    @apply w-full rounded-xl border p-3 text-left transition-colors;
+    @apply w-full rounded-xl border p-3 text-left;
     background: var(--color-subtle);
     border-color: var(--color-line-subtle);
+    transition: border-color 160ms ease;
   }
   .memory-review-card:hover {
     border-color: var(--color-line-strong);
@@ -438,7 +447,7 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
-  .tag-filter-button, .tag-all-button, .tag-nav-button { position: relative; }
+  .tag-filter-button, .tag-all-button, .tag-nav-button { position: relative; color: var(--color-muted); }
   .tag-all-button:hover, .tag-nav-button:hover { background: var(--color-hover); color: var(--color-ink); }
   .feed-tags-panel button[aria-pressed="true"] .tag-count { color: var(--color-primary-text); }
 
@@ -578,8 +587,8 @@ body {
   }
 }
 
-/* Keep keyboard navigation cues on actions; text fields retain their resting appearance. */
-:is(button, a, [role="button"], [tabindex]):not(input):not(textarea):not(select):not([contenteditable="true"]):focus-visible,
+/* Keep keyboard navigation cues on actions & selects; text fields retain their resting appearance. */
+:is(button, a, select, [role="button"], [tabindex]):not(input):not(textarea):not([contenteditable="true"]):focus-visible,
 input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus-visible {
   outline: 2px solid var(--color-primary) !important;
   outline-offset: 2px;
@@ -587,7 +596,7 @@ input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"]):focus
 
 /* Text entry never adds a focus border, outline or ring, including native fields. */
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):focus,
-textarea:focus, select:focus, [contenteditable="true"]:focus {
+textarea:focus, select:focus:not(:focus-visible), [contenteditable="true"]:focus {
   outline: none;
   box-shadow: none;
 }
@@ -636,8 +645,11 @@ textarea:focus, select:focus, [contenteditable="true"]:focus {
 .md-code-block > code {
   display: block;
   background: transparent;
+  border: 0;
+  border-radius: 0;
   padding: 0;
   margin: 0;
+  font-size: 0.875rem;
   color: var(--color-ink);
 }
 .md-inline-code {
@@ -738,149 +750,168 @@ select.app-input option {
 
 /*
  * Global dark-mode harmonization for legacy Tailwind utility classes inside workspace/settings pages.
- * Scoped away from .landing-root and .welcome-page which define their own dark palettes.
+ * Placed inside @layer utilities with :where() so specificity stays (0,2,0) and never overrides
+ * @layer components active states or hover utilities.
  */
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-white {
-  background-color: var(--color-surface);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-gray-50 {
-  background-color: var(--color-subtle);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-gray-100 {
-  background-color: var(--color-subtle);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-gray-200 {
-  background-color: #323947;
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-gray-100,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-gray-200,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-gray-300 {
-  border-color: var(--color-line);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-900,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-800 {
-  color: var(--color-ink);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-700 {
-  color: var(--color-ink-secondary);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-600,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-500 {
-  color: var(--color-muted);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-gray-400 {
-  color: var(--color-faint);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).hover\:bg-gray-50:hover,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).hover\:bg-gray-100:hover,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).hover\:bg-gray-200:hover,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).hover\:bg-gray-200\/60:hover {
-  background-color: var(--color-hover);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).divide-gray-100 > :not([hidden]) ~ :not([hidden]),
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--color-line);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-blue-50,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-blue-100 {
-  background-color: var(--color-primary-soft);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-blue-200 {
-  border-color: var(--color-info-border);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-blue-600,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-blue-700,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-blue-800,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-blue-900 {
-  color: var(--color-primary-text);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-red-50 {
-  background-color: var(--color-danger-bg);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-red-500,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-red-600,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-red-700,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-red-800 {
-  color: var(--color-danger-text);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-red-200 {
-  border-color: var(--color-danger-border);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-green-50,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-green-100 {
-  background-color: var(--color-success-bg);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-green-600,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-green-700,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-green-800 {
-  color: var(--color-success-text);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-green-200 {
-  border-color: var(--color-success-border);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-amber-50,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).bg-amber-100 {
-  background-color: var(--color-warning-bg);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-amber-700,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-amber-800,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-amber-900,
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).text-amber-950 {
-  color: var(--color-warning-text);
-}
-.dark :not(.landing-root):not(.landing-root *):not(.welcome-page):not(.welcome-page *).border-amber-200 {
-  border-color: var(--color-warning-border);
+@layer utilities {
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-white {
+    background-color: var(--color-surface);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-gray-50,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-gray-100 {
+    background-color: var(--color-subtle);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-gray-200 {
+    background-color: #323947;
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-gray-100,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-gray-200,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-gray-300 {
+    border-color: var(--color-line);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:border-gray-300:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:border-gray-400:hover {
+    border-color: var(--color-line-strong);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-900,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-800 {
+    color: var(--color-ink);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-700 {
+    color: var(--color-ink-secondary);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-600,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-500 {
+    color: var(--color-muted);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-400,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-gray-300 {
+    color: var(--color-faint);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:text-gray-900:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:text-gray-700:hover {
+    color: var(--color-ink);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:bg-gray-50:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:bg-gray-100:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:bg-gray-200:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:bg-gray-200\/60:hover {
+    background-color: var(--color-hover);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--color-line);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-blue-50,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-blue-100 {
+    background-color: var(--color-primary-soft);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-blue-200 {
+    border-color: var(--color-info-border);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-blue-500,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-blue-600,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-blue-700,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-blue-800,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-blue-900,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:text-blue-700:hover,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:text-blue-800:hover,
+  .dark .group:hover :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).group-hover\:text-blue-600,
+  .dark .group:hover :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).group-hover\:text-blue-500 {
+    color: var(--color-primary-text);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-red-50,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:bg-red-50:hover {
+    background-color: var(--color-danger-bg);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-red-500,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-red-600,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-red-700,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-red-800,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).hover\:text-red-700:hover {
+    color: var(--color-danger-text);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-red-200 {
+    border-color: var(--color-danger-border);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-green-50,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-green-100 {
+    background-color: var(--color-success-bg);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-green-600,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-green-700,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-green-800 {
+    color: var(--color-success-text);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-green-200 {
+    border-color: var(--color-success-border);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-amber-50,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).bg-amber-100 {
+    background-color: var(--color-warning-bg);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-amber-700,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-amber-800,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-amber-900,
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).text-amber-950 {
+    color: var(--color-warning-text);
+  }
+  .dark :where(:not(.landing-root, .landing-root *, .welcome-page, .welcome-page *)).border-amber-200 {
+    border-color: var(--color-warning-border);
+  }
 }
 
 /* Harmonize accent-colored Tailwind utilities with the selected accent (works in both light & dark) */
-:root[data-accent="green"] .bg-blue-600,
-:root[data-accent="rose"] .bg-blue-600,
-:root[data-accent="orange"] .bg-blue-600 {
-  background-color: var(--color-primary);
-}
-:root[data-accent="green"] .hover\:bg-blue-700:hover,
-:root[data-accent="rose"] .hover\:bg-blue-700:hover,
-:root[data-accent="orange"] .hover\:bg-blue-700:hover {
-  background-color: var(--color-primary-hover);
-}
-:root[data-accent="green"] .bg-blue-50,
-:root[data-accent="green"] .bg-blue-100,
-:root[data-accent="rose"] .bg-blue-50,
-:root[data-accent="rose"] .bg-blue-100,
-:root[data-accent="orange"] .bg-blue-50,
-:root[data-accent="orange"] .bg-blue-100 {
-  background-color: var(--color-primary-soft);
-}
-:root[data-accent="green"] .border-blue-500,
-:root[data-accent="green"] .border-blue-600,
-:root[data-accent="rose"] .border-blue-500,
-:root[data-accent="rose"] .border-blue-600,
-:root[data-accent="orange"] .border-blue-500,
-:root[data-accent="orange"] .border-blue-600 {
-  border-color: var(--color-primary);
-}
-:root[data-accent="green"] .text-blue-500,
-:root[data-accent="green"] .text-blue-600,
-:root[data-accent="green"] .text-blue-700,
-:root[data-accent="rose"] .text-blue-500,
-:root[data-accent="rose"] .text-blue-600,
-:root[data-accent="rose"] .text-blue-700,
-:root[data-accent="orange"] .text-blue-500,
-:root[data-accent="orange"] .text-blue-600,
-:root[data-accent="orange"] .text-blue-700 {
-  color: var(--color-primary-text);
-}
-:root[data-accent="green"] .group:hover .group-hover\:text-blue-600,
-:root[data-accent="green"] .group:hover .group-hover\:text-blue-500,
-:root[data-accent="rose"] .group:hover .group-hover\:text-blue-600,
-:root[data-accent="rose"] .group:hover .group-hover\:text-blue-500,
-:root[data-accent="orange"] .group:hover .group-hover\:text-blue-600,
-:root[data-accent="orange"] .group:hover .group-hover\:text-blue-500,
-:root[data-accent="green"] .hover\:text-blue-700:hover,
-:root[data-accent="green"] .hover\:text-blue-800:hover,
-:root[data-accent="rose"] .hover\:text-blue-700:hover,
-:root[data-accent="rose"] .hover\:text-blue-800:hover,
-:root[data-accent="orange"] .hover\:text-blue-700:hover,
-:root[data-accent="orange"] .hover\:text-blue-800:hover {
-  color: var(--color-primary-hover);
+@layer utilities {
+  :root[data-accent="green"] .bg-blue-600,
+  :root[data-accent="rose"] .bg-blue-600,
+  :root[data-accent="orange"] .bg-blue-600 {
+    background-color: var(--color-primary);
+  }
+  :root[data-accent="green"] .hover\:bg-blue-700:hover,
+  :root[data-accent="rose"] .hover\:bg-blue-700:hover,
+  :root[data-accent="orange"] .hover\:bg-blue-700:hover {
+    background-color: var(--color-primary-hover);
+  }
+  :root[data-accent="green"] .bg-blue-50,
+  :root[data-accent="green"] .bg-blue-100,
+  :root[data-accent="rose"] .bg-blue-50,
+  :root[data-accent="rose"] .bg-blue-100,
+  :root[data-accent="orange"] .bg-blue-50,
+  :root[data-accent="orange"] .bg-blue-100 {
+    background-color: var(--color-primary-soft);
+  }
+  :root[data-accent="green"] .border-blue-500,
+  :root[data-accent="green"] .border-blue-600,
+  :root[data-accent="rose"] .border-blue-500,
+  :root[data-accent="rose"] .border-blue-600,
+  :root[data-accent="orange"] .border-blue-500,
+  :root[data-accent="orange"] .border-blue-600 {
+    border-color: var(--color-primary);
+  }
+  :root[data-accent="green"] .text-blue-500,
+  :root[data-accent="green"] .text-blue-600,
+  :root[data-accent="green"] .text-blue-700,
+  :root[data-accent="rose"] .text-blue-500,
+  :root[data-accent="rose"] .text-blue-600,
+  :root[data-accent="rose"] .text-blue-700,
+  :root[data-accent="orange"] .text-blue-500,
+  :root[data-accent="orange"] .text-blue-600,
+  :root[data-accent="orange"] .text-blue-700 {
+    color: var(--color-primary-text);
+  }
+  :root[data-accent="green"] .group:hover .group-hover\:text-blue-600,
+  :root[data-accent="green"] .group:hover .group-hover\:text-blue-500,
+  :root[data-accent="rose"] .group:hover .group-hover\:text-blue-600,
+  :root[data-accent="rose"] .group:hover .group-hover\:text-blue-500,
+  :root[data-accent="orange"] .group:hover .group-hover\:text-blue-600,
+  :root[data-accent="orange"] .group:hover .group-hover\:text-blue-500,
+  :root[data-accent="green"] .hover\:text-blue-700:hover,
+  :root[data-accent="green"] .hover\:text-blue-800:hover,
+  :root[data-accent="rose"] .hover\:text-blue-700:hover,
+  :root[data-accent="rose"] .hover\:text-blue-800:hover,
+  :root[data-accent="orange"] .hover\:text-blue-700:hover,
+  :root[data-accent="orange"] .hover\:text-blue-800:hover {
+    color: var(--color-primary-text);
+  }
 }

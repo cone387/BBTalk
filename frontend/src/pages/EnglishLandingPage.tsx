@@ -28,6 +28,8 @@ export default function EnglishLandingPage() {
     return EN_NAV_SECTIONS.some(item => item.id === hash) ? (hash as EnNavSectionId) : null
   })
   const clickLockUntilRef = useRef(0)
+  const clickUnlockTimerRef = useRef<number | null>(null)
+  const syncActiveRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     const previousTitle = document.title
@@ -66,6 +68,7 @@ export default function EnglishLandingPage() {
       if (Date.now() < clickLockUntilRef.current) return
       setActiveSection(resolve())
     }
+    syncActiveRef.current = sync
     const onScroll = () => {
       if (scheduled) return
       scheduled = true
@@ -73,16 +76,46 @@ export default function EnglishLandingPage() {
       else sync()
     }
     sync()
+    const viewportEl = document.querySelector<HTMLElement>('[data-testid="route-viewport"]')
     window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    viewportEl?.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll, { passive: true })
+    let observer: IntersectionObserver | null = null
+    if (typeof IntersectionObserver === 'function') {
+      observer = new IntersectionObserver(onScroll, {
+        root: viewportEl ?? null,
+        threshold: [0, 0.1, 0.25, 0.5],
+      })
+      for (const { id } of EN_NAV_SECTIONS) {
+        const el = document.getElementById(id)
+        if (el) observer.observe(el)
+      }
+    }
     return () => {
       if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId)
+      if (clickUnlockTimerRef.current !== null) {
+        window.clearTimeout(clickUnlockTimerRef.current)
+        clickUnlockTimerRef.current = null
+      }
+      observer?.disconnect()
       window.removeEventListener('scroll', onScroll)
       document.removeEventListener('scroll', onScroll, true)
+      viewportEl?.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
   }, [])
+
+  const handleNavClick = (id: EnNavSectionId) => {
+    setActiveSection(id)
+    clickLockUntilRef.current = Date.now() + 650
+    if (clickUnlockTimerRef.current !== null) window.clearTimeout(clickUnlockTimerRef.current)
+    clickUnlockTimerRef.current = window.setTimeout(() => {
+      clickUnlockTimerRef.current = null
+      clickLockUntilRef.current = 0
+      syncActiveRef.current()
+    }, 680)
+  }
 
   return (
     <div className="landing-root">
@@ -102,7 +135,7 @@ export default function EnglishLandingPage() {
                   key={id}
                   href={`#${id}`}
                   aria-current={active ? 'location' : undefined}
-                  onClick={() => { setActiveSection(id); clickLockUntilRef.current = Date.now() + 650 }}
+                  onClick={() => handleNavClick(id)}
                   className={`landing-nav-link${active ? ' is-active' : ''}`}
                 >
                   {label}
@@ -147,14 +180,14 @@ export default function EnglishLandingPage() {
                 Featuring an automatic <strong>Privacy Blur Lock with Locked Quick-Compose</strong>,
                 one-line Docker deployment, and official Web, iOS, Windows, and Android clients.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <a href="#self-host" className="landing-cta-primary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-glow transition">
+              <div className="mt-8 flex flex-wrap gap-2.5">
+                <a href="#self-host" className="landing-cta-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap shadow-glow transition">
                   Self-Host with Docker
                 </a>
-                <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition">
-                  View on GitHub
+                <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap transition">
+                  GitHub
                 </a>
-                <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition">
+                <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap transition">
                   iOS App Store
                 </a>
               </div>

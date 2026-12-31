@@ -513,7 +513,7 @@ export default function CalendarPage() {
 
           <button
             type="button"
-            onClick={() => navigate('/settings/tags')}
+            onClick={() => navigate('/?openTags=1')}
             className="flex flex-col items-center justify-center flex-1 h-full min-w-0"
             style={{ color: 'var(--color-muted)' }}
           >

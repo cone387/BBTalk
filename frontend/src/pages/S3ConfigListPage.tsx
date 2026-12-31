@@ -221,9 +221,10 @@ export default function S3ConfigListPage() {
             {configList.map((config) => (
               <div
                 key={config.id}
-                className={`bg-white rounded-xl sm:rounded-xl shadow-sm sm:shadow-none border-2 transition-all ${
-                  config.is_active ? 'border-green-500 shadow-green-100' : 'border-gray-100'
+                className={`bg-white rounded-xl border-2 transition-all ${
+                  config.is_active ? '' : 'border-gray-100'
                 }`}
+                style={config.is_active ? { borderColor: 'var(--color-success)' } : undefined}
               >
                 <div className="p-3 sm:p-5">
                   {/* 顶部：图标 + 配置信息 */}

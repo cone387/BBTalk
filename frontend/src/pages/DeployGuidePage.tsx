@@ -103,7 +103,7 @@ export default function DeployGuidePage() {
 {`docker exec bbtalk cat /app/data/credentials/initial-admin.json`}
               </pre>
               <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--lp-faint)' }}>
-                安全提示：登录后请尽快在「设置 → 账号安全」修改初始密码，并删除初始凭据文件。
+                安全提示：登录后请尽快在「设置 → 账户设置」修改初始密码，并删除初始凭据文件。
               </p>
             </div>
 

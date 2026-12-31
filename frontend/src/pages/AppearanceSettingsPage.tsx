@@ -120,7 +120,7 @@ export default function AppearanceSettingsPage() {
           <h2 id="appearance-accent-title" className="mb-3 px-1 text-sm font-medium" style={{ color: 'var(--color-muted)' }}>
             主题强调色
           </h2>
-          <div role="radiogroup" aria-label="主题强调色" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div role="radiogroup" aria-label="主题强调色" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {THEME_ACCENTS.map(item => {
               const selected = themeAccent === item.key
               const swatch = isDark ? item.primaryDark : item.primary

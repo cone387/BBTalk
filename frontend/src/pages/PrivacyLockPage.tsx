@@ -83,6 +83,16 @@ export default function PrivacyLockPage() {
     // 跳转回首页
     navigate(unlockDestination(), { replace: true })
   }
+
+  // 会话失效时允许清除本地锁定态并返回登录页
+  const handleReturnToLogin = () => {
+    localStorage.removeItem(PRIVACY_STATE_KEY)
+    localStorage.removeItem('bbtalk_privacy_timestamp')
+    navigate('/login', { replace: true })
+  }
+
+  const hasSessionUser = Boolean(getCurrentUser())
+  const needsReauth = !hasSessionUser || Boolean(error && /未登录|已过期/.test(error))
   
   // 密码验证解锁
   const handlePasswordUnlock = async (e: React.FormEvent) => {
@@ -323,7 +333,7 @@ export default function PrivacyLockPage() {
                 <button
                   type="submit"
                   disabled={isVerifying}
-                  className="app-button app-button--primary flex-1 sm:flex-none whitespace-nowrap"
+                  className="app-button app-button--primary min-w-[84px] flex-1 sm:flex-none whitespace-nowrap"
                 >
                   {isVerifying ? (
                     <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -358,9 +368,21 @@ export default function PrivacyLockPage() {
               </div>
             </form>
             
-            {/* 错误提示 */}
+            {/* 错误提示与登录失效兜底 */}
             {error && (
               <p role="alert" className="mt-2.5 text-center text-sm sm:text-left" style={{ color: 'var(--color-danger-text)' }}>{error}</p>
+            )}
+            {needsReauth && (
+              <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs sm:justify-start" style={{ color: 'var(--color-muted)' }}>
+                <span>当前会话未登录或已过期，可退出锁定重新登录：</span>
+                <button
+                  type="button"
+                  onClick={handleReturnToLogin}
+                  className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium theme-primary-text hover:underline"
+                >
+                  返回登录
+                </button>
+              </div>
             )}
           </div>
         </div>

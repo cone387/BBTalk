@@ -16,10 +16,12 @@ const modes: Record<string, string> = { server: '服务器存储', s3: '个人 S
 function size(bytes: number) { return new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 1 }).format(bytes / 1024 / 1024) + ' MB' }
 function CheckCard({ title, check, children }: { title: string; check: Check; children?: React.ReactNode }) {
   const healthy = check.status === 'ok' || check.status === 'success'
+  const errored = check.status === 'error' || check.status === 'failed'
+  const badgeTone = healthy ? 'status-badge--success' : errored ? 'status-badge--danger' : 'status-badge--warning'
   return <section className="settings-panel p-5 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-      <span className={`status-badge px-3 py-1 text-sm ${healthy ? 'status-badge--success' : 'status-badge--warning'}`}>{labels[check.status] || '待核对'}</span>
+      <span className={`status-badge px-3 py-1 text-sm ${badgeTone}`}>{labels[check.status] || '待核对'}</span>
     </div>
     <p className="text-sm leading-6 text-gray-700">{check.message}</p>
     {children}

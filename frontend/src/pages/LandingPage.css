@@ -9,7 +9,7 @@
   --lp-faint: #78818f;
   --lp-border: rgba(15, 23, 42, 0.09);
   --lp-border-strong: rgba(15, 23, 42, 0.16);
-  --lp-glass: rgba(255, 255, 255, 0.78);
+  --lp-glass: rgba(255, 255, 255, 0.9);
   --lp-primary: var(--color-primary, #2563eb);
   --lp-primary-hover: var(--color-primary-hover, #1d4ed8);
   --lp-primary-soft: var(--color-primary-soft, #eff6ff);
@@ -33,7 +33,7 @@
   --lp-faint: #8494aa;
   --lp-border: rgba(255, 255, 255, 0.09);
   --lp-border-strong: rgba(255, 255, 255, 0.18);
-  --lp-glass: rgba(20, 22, 26, 0.82);
+  --lp-glass: rgba(20, 22, 26, 0.88);
 }
 
 .landing-root .grid-bg {

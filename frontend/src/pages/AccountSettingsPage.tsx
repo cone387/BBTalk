@@ -201,9 +201,9 @@ export default function AccountSettingsPage() {
   };
 
   return (
-    <SettingsLayout title="账户设置" description="更新个人资料、登录邮箱与密码。" active="/settings" backLabel="返回设置">
-      <div className="grid items-start gap-6 lg:grid-cols-2">
-        <form onSubmit={saveProfile} className="settings-panel space-y-5 p-5 sm:p-6">
+    <SettingsLayout title="账户设置" description="更新个人资料、登录邮箱与密码。" active="/settings/account" backLabel="返回设置">
+      <div className="grid items-stretch gap-6 lg:grid-cols-2">
+        <form onSubmit={saveProfile} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">个人资料</h2>
           <p className="text-sm text-gray-500">登录邮箱：{currentEmail}</p>
           <Input
@@ -221,10 +221,10 @@ export default function AccountSettingsPage() {
           />
           {feedbackArea === 'profile' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
           {feedbackArea === 'profile' && message && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{message}</p>}
-          <Button type="submit" disabled={busy}>保存资料</Button>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>保存资料</Button></div>
         </form>
 
-        <form onSubmit={savePassword} className="settings-panel space-y-5 p-5 sm:p-6">
+        <form onSubmit={savePassword} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">修改密码</h2>
           <p className="text-sm text-gray-500">新密码为 8–128 个字符。修改成功后会退出登录，请使用新密码重新登录。</p>
           <Input
@@ -258,10 +258,10 @@ export default function AccountSettingsPage() {
             onChange={e => { setPassword({ ...password, confirm: e.target.value }); setConfirmError(''); }}
           />
           {feedbackArea === 'password' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
-          <Button type="submit" disabled={busy}>修改密码并退出登录</Button>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>修改密码并退出登录</Button></div>
         </form>
 
-        <form onSubmit={handleConfirmChangeEmail} className="settings-panel space-y-5 p-5 sm:p-6">
+        <form onSubmit={handleConfirmChangeEmail} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">更换邮箱</h2>
           <p className="text-sm text-gray-500">验证当前密码后可将登录邮箱变更为新的邮箱地址。</p>
           {strictUnconfigured && (
@@ -331,7 +331,7 @@ export default function AccountSettingsPage() {
           )}
           {feedbackArea === 'email' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
           {feedbackArea === 'email' && message && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{message}</p>}
-          <Button type="submit" disabled={busy || !policy || strictUnconfigured}>确认更换</Button>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={busy || !policy || strictUnconfigured}>确认更换</Button></div>
         </form>
 
         <ApiTokenSection />

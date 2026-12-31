@@ -164,7 +164,7 @@ function InlineCommentSection({
             <div key={comment.uid} className="flex items-start justify-between gap-2 group/comment text-sm">
               <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-gray-600 leading-relaxed">
                 <span className="font-medium theme-primary-text">{comment.userDisplayName || comment.userUsername}</span>
-                <span className="text-gray-300 mx-1">·</span>
+                <span className="mx-1" style={{ color: 'var(--color-faint)' }}>·</span>
                 {comment.content}
               </p>
               <div className="flex items-start gap-1.5 shrink-0 pt-0.5">
@@ -172,7 +172,7 @@ function InlineCommentSection({
                 {!readOnly && <button
                   aria-label={`删除评论：${comment.content}`}
                   onClick={() => handleDelete(comment)}
-                  className="app-icon-button comment-delete !min-h-6 !min-w-6 -mr-1 -mt-0.5 hover:text-red-700"
+                  className="app-icon-button comment-delete !min-h-6 !min-w-6 -mr-1 -mt-0.5 hover:text-[var(--color-danger-text)]"
                 >
                   <Icon name="close" size={14} />
                 </button>}
@@ -593,14 +593,14 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </Icon>
-                <div className="absolute bottom-full right-0 mb-2 hidden group-hover/location:block z-20 whitespace-nowrap">
+                <div className="absolute bottom-full left-0 mb-2 hidden group-hover/location:block z-20 whitespace-nowrap">
                   <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
                     <div className="font-medium mb-1">定位信息</div>
                     <div className="text-xs">
                       <div>纬度: {location.latitude.toFixed(6)}</div>
                       <div>经度: {location.longitude.toFixed(6)}</div>
                     </div>
-                    <div className="absolute top-full right-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
+                    <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                   </div>
                 </div>
               </span>

@@ -518,7 +518,7 @@ export default function LoginPage() {
                   href={MIIT_BEIAN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-blue-700 hover:underline"
+                  className="hover:text-[var(--color-primary-text)] hover:underline"
                 >
                   {siteIcp}
                 </a>

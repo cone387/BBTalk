@@ -603,7 +603,7 @@ html, body, #root {
 /* ===== Submission Recovery Panel ===== */
 .submission-recovery {
   flex-shrink: 0;
-  max-height: 150px;
+  max-height: min(150px, 36vh);
   overflow-y: auto;
   padding: 8px 14px;
   border-top: 1px solid var(--warn-border);

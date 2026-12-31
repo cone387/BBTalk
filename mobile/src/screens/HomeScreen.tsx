@@ -397,7 +397,7 @@ export default function HomeScreen({ selectedTag, selectedDate, onLockChange, on
   }, [privacy.resetPrivacyTimer]);
 
   // Notices and filter feedback scroll with the content, below the pinned navigation.
-  const listHeaderComponent = useCallback(() => <>
+  const listHeaderComponent = useMemo(() => <>
     <OfflineBanner isOffline={isOffline} lastSyncTime={lastSyncTime} theme={theme} />
       <DraftNotice />
       <OutboxNotice />

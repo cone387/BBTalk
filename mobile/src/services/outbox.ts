@@ -248,6 +248,9 @@ export async function cancelSubmission(id: string, session = getSession()) {
 export async function discardSubmission(id: string, session = getSession()) {
   assertSession(session);
   const key = operationKey(session.generation, id);
+  if (resolvingEntries.has(key)) {
+    throw new Error('正在核对结果，请等待本次操作结束后再处理');
+  }
   const active = activeEntries.get(key);
   if (active) {
     active.cancelled = true;
@@ -274,6 +277,9 @@ export function reviseFailedSubmission(id: string, input: SubmissionInput, sessi
     const entry = entries.find(item => item.id === id);
     if (!entry || !['failed', 'queued'].includes(entry.state)) {
       throw new Error('这条记录仍在同步，请先停止同步或核对结果');
+    }
+    if (entry.paused || needsServerVerification(entry)) {
+      throw new Error('原请求结果尚未确认，请先核对结果后再修改');
     }
     Object.assign(entry, JSON.parse(JSON.stringify(input)), {
       id,

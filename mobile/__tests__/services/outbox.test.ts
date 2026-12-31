@@ -602,3 +602,46 @@ test('429 retryAfter extends the automatic retry backoff window', async () => {
   expect(entry).toMatchObject({ state: 'queued', attempts: 1 });
   expect(Date.parse(entry.nextRetryAt!) - before).toBeGreaterThanOrEqual(89_000);
 });
+
+test('reviseFailedSubmission rejects uncertain or paused entries to preserve Idempotency-Key integrity', async () => {
+  const entry = await enqueueSubmission({ ...input(), id: 'uncertain_edit_block' });
+  (bbtalkApi.createBBTalk as jest.Mock).mockRejectedValue(new Error('响应超时'));
+  for (let i = 0; i < MAX_AUTO_ATTEMPTS; i++) {
+    await drainOutbox();
+  }
+
+  await expect(
+    reviseSubmission(entry.id, { ...input(), payload: { ...input().payload, content: '改写后的正文' } }),
+  ).rejects.toThrow('原请求结果尚未确认');
+
+  // Also rejects paused entries
+  const entries = await listOutbox();
+  entries[0].state = 'queued';
+  entries[0].paused = true;
+  entries[0].outcomeUncertain = false;
+  await AsyncStorage.setItem(`outbox:${getSession().scope}`, JSON.stringify(entries));
+  await expect(
+    reviseSubmission(entry.id, { ...input(), payload: { ...input().payload, content: '改写后的正文' } }),
+  ).rejects.toThrow('原请求结果尚未确认');
+});
+
+test('discardSubmission rejects while resolveSubmission is actively verifying the same entry', async () => {
+  let releaseStatus!: (val: any) => void;
+  let started!: () => void;
+  const checking = new Promise<void>(resolve => { started = resolve; });
+  (bbtalkApi.createBBTalk as jest.Mock).mockRejectedValueOnce(new Error('响应丢失'));
+  (bbtalkApi.submissionStatus as jest.Mock).mockImplementationOnce(() => {
+    started();
+    return new Promise(resolve => { releaseStatus = resolve; });
+  });
+
+  const entry = await enqueueSubmission({ ...input(), id: 'resolving_discard_guard' });
+  await drainOutbox();
+  const resolving = resolveSubmission(entry.id, 'cancel');
+  await checking;
+
+  await expect(discardSubmission(entry.id)).rejects.toThrow('正在核对结果');
+
+  releaseStatus(record);
+  expect(await resolving).toBe('synced');
+});

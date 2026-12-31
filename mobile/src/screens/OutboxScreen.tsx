@@ -55,7 +55,7 @@ function statusHeading(entry: QueuedSubmission): string {
     return `正在第 ${attempts + 1} 次同步…`;
   }
   if (entry.state === 'queued' && attempts > 0) {
-    return `已重试 ${attempts}/${MAX_AUTO_ATTEMPTS} 次 · 等待下次重试`;
+    return `已尝试 ${attempts}/${MAX_AUTO_ATTEMPTS} 次 · 等待下次重试`;
   }
   return labels[entry.state];
 }
@@ -172,13 +172,18 @@ export default function OutboxScreen() {
 
   const discard = (entry: QueuedSubmission) => {
     if (historyIsLocked() || resolvingRef.current) return;
+    const operation = createPrivacyOperation();
+    const session = getSession();
+    const uncertain = needsServerVerification(entry);
     xConfirm(
       '放弃并删除这条待同步记录？',
-      '删除后该条尚未上传的本机内容与待上传附件引用将被移除，且不可撤销。',
+      uncertain
+        ? '原请求可能已保存到服务器；此操作仅删除本机待同步记录及待上传附件引用，不会删除服务器端已保存的记录，且不可撤销。'
+        : '删除后该条尚未上传的本机内容与待上传附件引用将被移除，且不可撤销。',
       () => {
-        const session = getSession();
+        if (!operation.isCurrent() || resolvingRef.current || !isCurrentSession(session)) return;
         void discardSubmission(entry.id, session).catch((e: any) => {
-          if (isCurrentSession(session)) setError(e.message || '删除失败，请重试');
+          if (operation.isCurrent() && isCurrentSession(session)) setError(e.message || '删除失败，请重试');
         });
       },
       undefined,
@@ -187,6 +192,10 @@ export default function OutboxScreen() {
   };
 
   const edit = async (entry: QueuedSubmission) => {
+    if (entry.paused || needsServerVerification(entry)) {
+      setMessage('原请求结果尚未确认，请先核对结果后再修改');
+      return;
+    }
     const session = getSession();
     try {
       const original: any = entry.draft || {};
@@ -326,15 +335,19 @@ export default function OutboxScreen() {
                 <TouchableOpacity
                   accessibilityRole="button"
                   style={button}
-                  onPress={() =>
+                  onPress={() => {
+                    const operation = createPrivacyOperation();
                     xConfirm(
                       '使用本机修改更新？',
                       '服务器版本会被这份本机修改替换；如果服务器再次变化，会再次提示冲突。',
-                      () => { void retry(entry, entry.conflict?.updatedAt); },
+                      () => {
+                        if (!operation.isCurrent() || resolvingRef.current) return;
+                        void retry(entry, entry.conflict?.updatedAt);
+                      },
                       undefined,
                       { confirmText: '确认更新', cancelText: '继续保留两份' },
-                    )
-                  }
+                    );
+                  }}
                 >
                   <Text style={{ color: c.primary }}>比较后，使用本机修改更新</Text>
                 </TouchableOpacity>
@@ -366,7 +379,7 @@ export default function OutboxScreen() {
                   <Text style={{ color: c.primary }}>{entry.state === 'queued' && (entry.attempts || 0) > 0 ? '立即重试' : '重试同步'}</Text>
                 </TouchableOpacity>
               )}
-              {['queued', 'failed'].includes(entry.state) && (
+              {['queued', 'failed'].includes(entry.state) && !entry.paused && !needsServerVerification(entry) && (
                 <TouchableOpacity accessibilityRole="button" style={button} onPress={() => { void edit(entry); }}>
                   <Text style={{ color: c.primary }}>{entry.state === 'failed' ? '修改后重试' : '修改记录'}</Text>
                 </TouchableOpacity>

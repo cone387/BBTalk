@@ -8,7 +8,7 @@ import OutboxScreen from '../src/screens/OutboxScreen';
 import { enqueueSubmission, listOutbox, drainOutbox, MAX_AUTO_ATTEMPTS } from '../src/services/outbox';
 import { apiClient } from '../src/services/api/apiClient';
 import { setSession, clearSession, getSession } from '../src/services/session';
-import { setHistoryLocked } from '../src/services/historyPrivacy';
+import { setHistoryLocked, setHistoryPrivacyReady } from '../src/services/historyPrivacy';
 import { updateSyncConnectivity } from '../src/services/syncConnectivity';
 import { xConfirm } from '../src/utils/crossAlert';
 
@@ -29,7 +29,7 @@ const wire = { uid: 'record', content: '离线保存的记录', visibility: 'pri
 const input = () => ({ payload: { content: wire.content, tags: [], attachments: [], visibility: 'private' as const }, pendingMedia: [], sourceDraftKey: `compose_draft:${getSession().scope}` });
 beforeEach(async () => {
   jest.clearAllMocks(); await AsyncStorage.clear(); clearSession(); setSession('https://outbox.example', 'owner');
-  setHistoryLocked(false); updateSyncConnectivity(false); AppState.currentState = 'active';
+  setHistoryLocked(false); setHistoryPrivacyReady(true); updateSyncConnectivity(false); AppState.currentState = 'active';
   (apiClient.post as jest.Mock).mockReset().mockResolvedValue(wire);
   (apiClient.patch as jest.Mock).mockReset().mockResolvedValue(wire);
   (apiClient.get as jest.Mock).mockReset().mockResolvedValue(wire);
@@ -269,4 +269,45 @@ test('OutboxSync clears backoff timer on unmount and does not bypass backoff on 
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('uncertain failed entry hides edit button, warns server may have saved on discard, and blocks discard confirm after privacy lock', async () => {
+  const entry = await enqueueSubmission({ ...input(), id: 'uncertain_ui_entry' });
+  await AsyncStorage.setItem(
+    `outbox:${getSession().scope}`,
+    JSON.stringify([
+      {
+        ...entry,
+        state: 'failed',
+        attempted: true,
+        outcomeUncertain: true,
+        attempts: MAX_AUTO_ATTEMPTS,
+        error: '响应超时',
+        lastError: '响应超时',
+      },
+    ]),
+  );
+
+  const screen = render(<OutboxScreen />);
+  await screen.findByText('停止自动提交并核对结果');
+  expect(screen.queryByText('修改后重试')).toBeNull();
+  expect(screen.queryByText('修改记录')).toBeNull();
+
+  fireEvent.press(screen.getByText('放弃删除'));
+  expect(xConfirm).toHaveBeenCalledWith(
+    '放弃并删除这条待同步记录？',
+    expect.stringContaining('原请求可能已保存到服务器'),
+    expect.any(Function),
+    undefined,
+    expect.any(Object),
+  );
+
+  // Privacy lock activates before user taps confirm -> discard must be ignored
+  const confirmCallback = (xConfirm as jest.Mock).mock.calls[0][2];
+  await act(async () => {
+    setHistoryLocked(true);
+    confirmCallback();
+    await Promise.resolve();
+  });
+  expect((await listOutbox()).find(item => item.id === entry.id)).toBeTruthy();
 });

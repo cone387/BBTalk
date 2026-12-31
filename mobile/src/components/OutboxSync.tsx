@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState, Platform, type AppStateStatus } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { drainOutbox, nextOutboxRetryDelay, onOutboxChange } from '../services/outbox';
 import { getSession, onSessionChange } from '../services/session';
@@ -13,7 +13,7 @@ export default function OutboxSync() {
     let pendingKick: 'none' | 'respect' | 'ignore' = 'none';
     let backoffTimer: ReturnType<typeof setTimeout> | null = null;
     let retryScheduleSeq = 0;
-    let lastAppState: AppStateStatus = AppState.currentState;
+    let wasBackgrounded = AppState.currentState === 'background';
     const canRun = () => active && AppState.currentState === 'active' && isSyncOnline();
 
     const clearBackoffTimer = () => {
@@ -93,12 +93,16 @@ export default function OutboxSync() {
       connectivityChanged(web ? navigator.onLine : state.isConnected !== false);
     });
     const app = AppState.addEventListener('change', state => {
-      const prevState = lastAppState;
-      lastAppState = state;
+      if (state === 'background') {
+        wasBackgrounded = true;
+        return;
+      }
       if (state === 'active') {
+        const returningFromBackground = wasBackgrounded;
+        wasBackgrounded = false;
         syncConnectivity();
         // Only bypass retry backoff when returning from true background suspension, not transient iOS inactive sheets.
-        kick(prevState === 'background');
+        kick(returningFromBackground);
       }
     });
     const queue = onOutboxChange(() => kick(false));

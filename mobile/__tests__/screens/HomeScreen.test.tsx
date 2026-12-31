@@ -151,7 +151,9 @@ const SearchTextInput = (props: any) => null;
 // header/empty/footer slots and exposes refresh/end-reached handlers.
 const FlatListStub = (props: any) => (
   <View>
-    {props.ListHeaderComponent ? <props.ListHeaderComponent /> : null}
+    {props.ListHeaderComponent
+      ? (React.isValidElement(props.ListHeaderComponent) ? props.ListHeaderComponent : <props.ListHeaderComponent />)
+      : null}
     {props.data.length === 0 ? props.ListEmptyComponent ?? null : null}
     {(props.data || []).map((item: any, index: number) => (
       <View key={item.id}>{props.renderItem({ item, index })}</View>

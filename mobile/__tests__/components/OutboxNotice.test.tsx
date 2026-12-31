@@ -1,3 +1,4 @@
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
 jest.mock('react-native', () => ({
   __esModule: true,
   View: 'View',

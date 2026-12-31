@@ -151,6 +151,8 @@ it('shows one-click demo CTA when VITE_DEMO_URL is configured or policy enables 
     const demoButton = await screen.findByTestId('landing-demo-cta')
     expect(demoButton.tagName).toBe('BUTTON')
     expect(demoButton.textContent).toContain('一键体验 Demo')
+    const navDemoButton = screen.getByTestId('landing-nav-demo-cta')
+    expect(navDemoButton.textContent).toContain('在线体验')
   } finally {
     vi.unstubAllGlobals()
   }

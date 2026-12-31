@@ -54,7 +54,7 @@ describe('DemoBanner', () => {
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: '退出体验' }))
     })
-    expect(auth.logout).toHaveBeenCalledWith({ rememberEmail: false, redirectTo: '/login' })
+    expect(auth.logout).toHaveBeenCalledWith({ rememberEmail: false, redirectTo: '/' })
   })
 })
 

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config'
-import { getAuthPolicy, loginAsDemo } from '../services/auth'
+import { getAuthPolicy, getCurrentUser, isAuthenticated, loginAsDemo } from '../services/auth'
 import { hydrateUserPreferences } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
@@ -29,6 +29,7 @@ export const LANDING_PAGE_TITLE = 'BBTalk · 你的私人碎碎念 — 防偷窥
 
 // Production product page. Kept entirely in frontend; no Expo runtime or CDN.
 export default function LandingPage() {
+  const navigate = useNavigate()
   const { isDark, setThemePreference } = useTheme()
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
   const externalDemoUrl = getPublicSetting('VITE_DEMO_URL').trim()
@@ -66,6 +67,10 @@ export default function LandingPage() {
 
   const handleDemoStart = async () => {
     if (demoLaunching) return
+    if (isAuthenticated() && !getCurrentUser()?.is_demo) {
+      navigate('/demo')
+      return
+    }
     setDemoLaunching(true)
     try {
       const result = await loginAsDemo()
@@ -78,13 +83,15 @@ export default function LandingPage() {
         window.location.href = '/'
         return
       }
-      window.location.href = '/login'
+      navigate('/demo')
     } catch {
-      window.location.href = '/login'
+      navigate('/demo')
     } finally {
       setDemoLaunching(false)
     }
   }
+
+  const hasDemoEntry = Boolean(externalDemoUrl) || demoLoginEnabled
 
   useEffect(() => {
     let rafId = 0
@@ -244,6 +251,27 @@ export default function LandingPage() {
             : <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />}
         </Icon>
       </button>
+      {hasDemoEntry && (
+        externalDemoUrl ? (
+          <a
+            href={externalDemoUrl}
+            data-testid="landing-nav-demo-cta"
+            className="landing-cta-secondary hidden sm:inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-full transition"
+          >
+            在线体验
+          </a>
+        ) : (
+          <button
+            type="button"
+            disabled={demoLaunching}
+            onClick={() => void handleDemoStart()}
+            data-testid="landing-nav-demo-cta"
+            className="landing-cta-secondary hidden sm:inline-flex items-center gap-1.5 text-sm font-medium px-3.5 py-2 rounded-full transition disabled:opacity-60"
+          >
+            {demoLaunching ? '进入中…' : '在线体验'}
+          </button>
+        )
+      )}
       <Link to="/app" className="landing-cta-primary text-sm font-medium px-4 py-2 rounded-full transition">
         进入 BBTalk
       </Link>
@@ -379,7 +407,24 @@ export default function LandingPage() {
       </div>
       <div className="mt-4 px-2 flex flex-wrap items-center justify-between gap-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
         <span>1080p · 点击播放后加载，不影响首屏打开速度</span>
-        <span>重点展示：防偷窥锁屏 · 锁定态速记 · Docker 自部署</span>
+        {hasDemoEntry ? (
+          externalDemoUrl ? (
+            <a href={externalDemoUrl} className="landing-link inline-flex items-center gap-1 font-medium hover:underline">
+              免注册直接上手体验 240 条预置示例与防偷窥锁屏 →
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled={demoLaunching}
+              onClick={() => void handleDemoStart()}
+              className="landing-link inline-flex items-center gap-1 font-medium hover:underline disabled:opacity-60"
+            >
+              {demoLaunching ? '正在进入 Demo…' : '免注册直接上手体验 240 条预置示例与防偷窥锁屏 →'}
+            </button>
+          )
+        ) : (
+          <span>重点展示：防偷窥锁屏 · 锁定态速记 · Docker 自部署</span>
+        )}
       </div>
     </div>
   </div>

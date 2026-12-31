@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config'
-import { getAuthPolicy, loginAsDemo } from '../services/auth'
+import { getAuthPolicy, getCurrentUser, isAuthenticated, loginAsDemo } from '../services/auth'
 import { hydrateUserPreferences } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
@@ -22,6 +22,7 @@ type EnNavSectionId = (typeof EN_NAV_SECTIONS)[number]['id']
 export const ENGLISH_PAGE_TITLE = 'BBTalk — Self-Hosted Private Microblog & Notes with Privacy Blur Lock'
 
 export default function EnglishLandingPage() {
+  const navigate = useNavigate()
   const { isDark, setThemePreference } = useTheme()
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
   const externalDemoUrl = getPublicSetting('VITE_DEMO_URL').trim()
@@ -62,6 +63,10 @@ export default function EnglishLandingPage() {
 
   const handleDemoStart = async () => {
     if (demoLaunching) return
+    if (isAuthenticated() && !getCurrentUser()?.is_demo) {
+      navigate('/demo')
+      return
+    }
     setDemoLaunching(true)
     try {
       const result = await loginAsDemo()
@@ -74,9 +79,9 @@ export default function EnglishLandingPage() {
         window.location.href = '/'
         return
       }
-      window.location.href = '/login'
+      navigate('/demo')
     } catch {
-      window.location.href = '/login'
+      navigate('/demo')
     } finally {
       setDemoLaunching(false)
     }

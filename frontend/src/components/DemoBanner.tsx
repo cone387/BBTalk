@@ -12,7 +12,7 @@ export default function DemoBanner({ onQuickLock }: DemoBannerProps) {
     if (exiting) return
     setExiting(true)
     try {
-      await logout({ rememberEmail: false, redirectTo: '/login' })
+      await logout({ rememberEmail: false, redirectTo: '/' })
     } finally {
       setExiting(false)
     }

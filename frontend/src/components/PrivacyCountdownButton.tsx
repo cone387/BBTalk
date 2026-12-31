@@ -33,7 +33,7 @@ export default React.memo(function PrivacyCountdownButton({
     <button
       type="button"
       onClick={onActivate}
-      className="flex fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-40 h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-3.5 text-xs font-medium shadow-md backdrop-blur-md transition-all hover:-translate-y-0.5"
+      className="flex fixed bottom-20 right-4 lg:bottom-8 lg:right-8 z-40 h-10 shrink-0 items-center justify-center gap-2 rounded-full border px-3.5 text-xs font-medium shadow-md backdrop-blur-md transition-transform hover:-translate-y-0.5"
       style={{
         background: 'color-mix(in srgb, var(--color-surface) 92%, transparent)',
         borderColor: 'var(--color-line-strong)',

@@ -19,6 +19,7 @@ export interface QueuedSubmission {
   state: 'queued' | 'syncing' | 'failed' | 'conflict' | 'synced';
   createdAt: string;
   attempted?: boolean;
+  outcomeUncertain?: boolean;
   paused?: boolean;
   error?: string;
   lastError?: string;
@@ -47,6 +48,14 @@ export const RETRY_BACKOFF_MS = [15_000, 45_000] as const;
 
 export function isActionableOutboxEntry(entry: Pick<QueuedSubmission, 'state' | 'paused'>): boolean {
   return Boolean(entry.paused || entry.state === 'failed' || entry.state === 'conflict');
+}
+
+export function needsServerVerification(
+  entry: Pick<QueuedSubmission, 'state' | 'attempted' | 'outcomeUncertain'>,
+): boolean {
+  if (!entry.attempted) return false;
+  if (typeof entry.outcomeUncertain === 'boolean') return entry.outcomeUncertain;
+  return !['failed', 'conflict'].includes(entry.state);
 }
 
 interface ActiveEntry {
@@ -203,6 +212,7 @@ export function retrySubmission(id: string, resolvedVersion?: string, session = 
     if (resolvedVersion) {
       entry.expectedUpdatedAt = resolvedVersion;
       entry.attempted = false;
+      entry.outcomeUncertain = false;
     }
     entry.state = 'queued';
     entry.paused = false;
@@ -269,6 +279,7 @@ export function reviseFailedSubmission(id: string, input: SubmissionInput, sessi
       id,
       state: 'queued',
       attempted: false,
+      outcomeUncertain: false,
       paused: false,
       attempts: 0,
       nextRetryAt: undefined,
@@ -307,7 +318,7 @@ export async function resolveSubmission(
       if (current.state === 'syncing') current.state = 'queued';
       return JSON.parse(JSON.stringify(current)) as QueuedSubmission;
     });
-    if (entry.attempted && !['failed', 'conflict'].includes(entry.state)) {
+    if (needsServerVerification(entry)) {
       let record: BBTalk | undefined;
       try {
         record = entry.recordId ? await bbtalkApi.getBBTalk(entry.recordId) : await bbtalkApi.submissionStatus(entry.id);
@@ -317,7 +328,11 @@ export async function resolveSubmission(
       }
       assertCurrent();
       if (record && (!entry.recordId || matchesRecord(entry, record))) {
-        await patch(id, { state: 'synced', record, paused: false, error: undefined, lastError: undefined }, session);
+        await patch(
+          id,
+          { state: 'synced', record, paused: false, outcomeUncertain: false, error: undefined, lastError: undefined },
+          session,
+        );
         notifyRecordsChanged();
         return 'synced';
       }
@@ -357,6 +372,7 @@ export async function resolveSubmission(
           expectedUpdatedAt: undefined,
           state: 'queued',
           attempted: false,
+          outcomeUncertain: false,
           paused: false,
           attempts: 0,
           nextRetryAt: undefined,
@@ -476,7 +492,15 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       if (matchesRecord(currentEntry, remote)) {
         await patch(
           entryId,
-          { state: 'synced', record: remote, paused: false, error: undefined, lastError: undefined, nextRetryAt: undefined },
+          {
+            state: 'synced',
+            record: remote,
+            paused: false,
+            outcomeUncertain: false,
+            error: undefined,
+            lastError: undefined,
+            nextRetryAt: undefined,
+          },
           session,
         );
         notifyRecordsChanged();
@@ -484,7 +508,7 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       }
     }
 
-    await patch(entryId, { attempted: true }, session);
+    await patch(entryId, { attempted: true, outcomeUncertain: true }, session);
     if (active.cancelled || !isCurrentSession(session)) return;
 
     if (currentEntry.recordId) {
@@ -510,7 +534,15 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
     if (active.cancelled || !isCurrentSession(session)) return;
     await patch(
       entryId,
-      { state: 'synced', record, paused: false, error: undefined, lastError: undefined, nextRetryAt: undefined },
+      {
+        state: 'synced',
+        record,
+        paused: false,
+        outcomeUncertain: false,
+        error: undefined,
+        lastError: undefined,
+        nextRetryAt: undefined,
+      },
       session,
     );
     notifyRecordsChanged();
@@ -525,7 +557,14 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       const reason = '另一端已修改，请比较后再决定';
       await patch(
         entryId,
-        { state: 'conflict', error: reason, lastError: reason, conflict, nextRetryAt: undefined },
+        {
+          state: 'conflict',
+          outcomeUncertain: false,
+          error: reason,
+          lastError: reason,
+          conflict,
+          nextRetryAt: undefined,
+        },
         session,
       );
       return;
@@ -543,6 +582,9 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       item.attempts = attempts;
       item.lastError = reason;
       item.error = reason;
+      if (!retryable) {
+        item.outcomeUncertain = false;
+      }
       if (retryable && attempts < MAX_AUTO_ATTEMPTS) {
         const baseDelayMs = RETRY_BACKOFF_MS[Math.min(attempts - 1, RETRY_BACKOFF_MS.length - 1)];
         const retryAfterMs =
@@ -576,7 +618,7 @@ export async function nextOutboxRetryDelay(session = getSession()): Promise<numb
   const runningRecordIds = new Set(running.map(item => item.recordId).filter(Boolean) as string[]);
   const earliestByRecordId = new Map<string, string>();
   for (const entry of entries) {
-    if (!['queued', 'syncing'].includes(entry.state) || entry.paused) continue;
+    if (entry.state === 'synced') continue;
     if (entry.recordId && !earliestByRecordId.has(entry.recordId)) {
       earliestByRecordId.set(entry.recordId, entry.id);
     }
@@ -626,10 +668,10 @@ export async function drainOutbox(
     let runningHeavy = running.filter(item => item.heavy).length;
     const runningRecordIds = new Set(running.map(item => item.recordId).filter(Boolean) as string[]);
 
-    // Track earliest pending entry per recordId to guarantee same-record FIFO ordering.
+    // Track earliest unresolved entry per recordId to guarantee same-record FIFO ordering.
     const earliestByRecordId = new Map<string, string>();
     for (const entry of entries) {
-      if (!['queued', 'syncing'].includes(entry.state) || entry.paused) continue;
+      if (entry.state === 'synced') continue;
       if (entry.recordId && !earliestByRecordId.has(entry.recordId)) {
         earliestByRecordId.set(entry.recordId, entry.id);
       }
@@ -694,11 +736,12 @@ export async function drainOutbox(
 
   await scheduleAvailable();
   if (!launchedInPass.size) {
-    const existing = targetId
-      ? ([activeEntries.get(operationKey(session.generation, targetId))?.promise].filter(Boolean) as Promise<void>[])
-      : activeForGeneration(session.generation).map(item => item.promise);
-    if (!existing.length) return;
-    await Promise.allSettled(existing);
+    const existingEntries = targetId
+      ? ([activeEntries.get(operationKey(session.generation, targetId))].filter(Boolean) as ActiveEntry[])
+      : activeForGeneration(session.generation);
+    if (!existingEntries.length) return;
+    for (const active of existingEntries) attemptedInPass.add(active.id);
+    await Promise.allSettled(existingEntries.map(item => item.promise));
     await scheduleAvailable();
   }
 

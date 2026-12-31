@@ -125,7 +125,7 @@ describe('OutboxNotice unit', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Outbox');
   });
 
-  it('formats pure conflict and pure paused notices accurately', async () => {
+  it('formats pure conflict, pure paused, and mixed conflict+paused notices accurately', async () => {
     await seedOutbox([makeEntry({ id: 'c1', state: 'conflict' })]);
     await mount();
     expect(tree.root.findByType('Text').props.children).toBe('1 条记录存在同步冲突 · 点击处理');
@@ -136,6 +136,49 @@ describe('OutboxNotice unit', () => {
     });
     await settle();
     expect(tree.root.findByType('Text').props.children).toBe('1 条记录同步已暂停 · 点击处理');
+
+    await seedOutbox([
+      makeEntry({ id: 'c1', state: 'conflict' }),
+      makeEntry({ id: 'p1', state: 'queued', paused: true }),
+    ]);
+    await act(async () => {
+      mockFocusListeners.forEach(fn => fn());
+    });
+    await settle();
+    expect(tree.root.findByType('Text').props.children).toBe('2 条记录同步需要处理 · 点击处理');
+  });
+
+  it('ignores out-of-order stale reads within the same session and clears immediately on account switch', async () => {
+    let rejectFirst!: (err: Error) => void;
+    let resolveSecond!: (entries: QueuedSubmission[]) => void;
+    jest
+      .spyOn(outbox, 'listOutbox')
+      .mockImplementationOnce(() => new Promise((_res, rej) => { rejectFirst = rej; }))
+      .mockImplementationOnce(() => new Promise(res => { resolveSecond = res; }))
+      .mockImplementationOnce(() => new Promise(() => {}));
+
+    await mount();
+    await act(async () => {
+      mockFocusListeners.forEach(fn => fn());
+    });
+    await act(async () => {
+      resolveSecond([makeEntry({ id: 'f1', state: 'failed', attempts: 3 })]);
+    });
+    await settle();
+    expect(tree.root.findByType('Text').props.children).toBe('1 条记录同步失败 · 点击处理');
+
+    // Stale first read rejecting later must not overwrite newer result with error banner
+    await act(async () => {
+      rejectFirst(new Error('stale error'));
+    });
+    await settle();
+    expect(tree.root.findByType('Text').props.children).toBe('1 条记录同步失败 · 点击处理');
+
+    // Switching to another non-empty account immediately clears the previous account notice before load settles
+    await act(async () => {
+      setSession('https://outbox.example', 'second_user');
+    });
+    expect(tree.toJSON()).toBeNull();
   });
 
   it('retries reading in place on read error and recovers', async () => {

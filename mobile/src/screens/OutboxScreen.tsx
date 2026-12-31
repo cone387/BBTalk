@@ -13,6 +13,7 @@ import {
   discardSubmission,
   resolveSubmission,
   drainOutbox,
+  needsServerVerification,
   MAX_AUTO_ATTEMPTS,
   type QueuedSubmission,
 } from '../services/outbox';
@@ -144,7 +145,7 @@ export default function OutboxScreen() {
     setMessage('正在同步…');
     try {
       await retrySubmission(entry.id, version, session);
-      await drainOutbox(session, () => true, { targetId: entry.id });
+      await drainOutbox(session, () => true, { targetId: entry.id, respectBackoff: true });
       if (!isCurrentSession(session)) return;
       const updated = (await listOutbox(session)).find(item => item.id === entry.id);
       if (!updated || updated.state === 'synced') setMessage('');
@@ -250,7 +251,9 @@ export default function OutboxScreen() {
       )}
       {items.map(entry => {
         const displayError = entry.error || entry.lastError;
-        const hasRetrySchedule = entry.state === 'queued' && !entry.paused && !!entry.nextRetryAt;
+        const retryAtMs = entry.nextRetryAt ? Date.parse(entry.nextRetryAt) : Number.NaN;
+        const hasRetrySchedule =
+          online && entry.state === 'queued' && !entry.paused && Number.isFinite(retryAtMs) && retryAtMs > Date.now();
         return (
           <View key={entry.id} style={{ padding: 16, marginBottom: 12, borderRadius: UI.radius.card, backgroundColor: c.surface }}>
             <Text style={{ color: entry.paused || ['failed', 'conflict'].includes(entry.state) ? c.danger : c.primary, marginBottom: 8 }}>
@@ -355,7 +358,7 @@ export default function OutboxScreen() {
               )}
               {entry.state !== 'synced' && entry.state !== 'syncing' && (
                 <TouchableOpacity accessibilityRole="button" style={button} onPress={() => resolve(entry, 'cancel')}>
-                  <Text style={{ color: c.danger }}>{entry.attempted ? '停止自动提交并核对结果' : '转回草稿，不再提交'}</Text>
+                  <Text style={{ color: c.danger }}>{needsServerVerification(entry) ? '停止自动提交并核对结果' : '转回草稿，不再提交'}</Text>
                 </TouchableOpacity>
               )}
               {['queued', 'failed'].includes(entry.state) && (

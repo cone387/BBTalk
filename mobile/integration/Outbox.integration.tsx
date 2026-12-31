@@ -173,3 +173,100 @@ test('transient failure stays hidden in OutboxNotice, respects backoff without b
     jest.useRealTimers();
   }
 });
+
+test('manual retry alongside OutboxSync sends exactly once and does not bypass backoff for unrelated entries', async () => {
+  (apiClient.post as jest.Mock).mockRejectedValue(new Error('服务仍不可用'));
+  // Start OutboxSync online on an empty queue so initial startup kick(true) settles before user clicks manual retry.
+  const syncHost = render(<OutboxSync />);
+  await act(async () => { mockNetwork({ isConnected: true, isInternetReachable: true }); });
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+  (apiClient.post as jest.Mock).mockClear();
+
+  const futureRetryAt = new Date(Date.now() + 60_000).toISOString();
+  await AsyncStorage.setItem(
+    `outbox:${getSession().scope}`,
+    JSON.stringify([
+      {
+        ...input(),
+        id: 'backed_off_other',
+        sourceDraftKey: `compose_draft:${getSession().scope}:locked:other`,
+        payload: { ...input().payload, content: '退避中的无关记录' },
+        createdAt: new Date().toISOString(),
+        state: 'queued',
+        attempts: 1,
+        nextRetryAt: futureRetryAt,
+        error: '上次超时',
+        lastError: '上次超时',
+      },
+      {
+        ...input(),
+        id: 'manual_target',
+        sourceDraftKey: `compose_draft:${getSession().scope}:locked:target`,
+        payload: { ...input().payload, content: '手动重试目标' },
+        createdAt: new Date().toISOString(),
+        state: 'failed',
+        attempts: MAX_AUTO_ATTEMPTS,
+        error: '上次失败',
+        lastError: '上次失败',
+      },
+    ]),
+  );
+
+  const view = render(<OutboxScreen />);
+  await view.findByText('手动重试目标');
+  expect(apiClient.post).not.toHaveBeenCalled();
+
+  fireEvent.press(view.getByText('重试同步'));
+  await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 30));
+  });
+
+  // Must fire exactly once (no double-send race with OutboxSync) and must not touch the backed-off unrelated entry
+  expect(apiClient.post).toHaveBeenCalledTimes(1);
+  expect((apiClient.post as jest.Mock).mock.calls[0][1].content).toBe('手动重试目标');
+  const entries = await listOutbox();
+  expect(entries.find(e => e.id === 'manual_target')).toMatchObject({ state: 'queued', attempts: 1 });
+  expect(entries.find(e => e.id === 'backed_off_other')).toMatchObject({ state: 'queued', attempts: 1 });
+  syncHost.unmount();
+});
+
+test('OutboxSync clears backoff timer on unmount and does not bypass backoff on transient iOS inactive-to-active', async () => {
+  jest.useFakeTimers();
+  try {
+    const listeners = new Set<(state: any) => void>();
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_event, cb) => {
+      listeners.add(cb);
+      return { remove: () => listeners.delete(cb) };
+    });
+    (apiClient.post as jest.Mock).mockRejectedValue(new Error('临时抖动'));
+    await enqueueSubmission(input());
+
+    const view = render(<OutboxSync />);
+    await act(async () => {
+      mockNetwork({ isConnected: true, isInternetReachable: true });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+
+    // Transient iOS inactive -> active (e.g. FaceID / Notification Center) must NOT bypass backoff
+    await act(async () => {
+      AppState.currentState = 'inactive';
+      listeners.forEach(fn => fn('inactive'));
+      AppState.currentState = 'active';
+      listeners.forEach(fn => fn('active'));
+      await Promise.resolve();
+    });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+
+    // Unmounting must cancel the scheduled backoff timer
+    view.unmount();
+    await act(async () => {
+      jest.advanceTimersByTime(60_000);
+      await Promise.resolve();
+    });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});

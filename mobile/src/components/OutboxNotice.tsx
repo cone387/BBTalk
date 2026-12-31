@@ -17,7 +17,9 @@ function formatActionableStatus(actionable: QueuedSubmission[]): string {
   if (allConflicts) return `${count} 条记录存在同步冲突 · 点击处理`;
   const allPaused = actionable.every(item => Boolean(item.paused));
   if (allPaused) return `${count} 条记录同步已暂停 · 点击处理`;
-  return `${count} 条记录同步失败 · 点击处理`;
+  const hasFailed = actionable.some(item => item.state === 'failed');
+  if (hasFailed) return `${count} 条记录同步失败 · 点击处理`;
+  return `${count} 条记录同步需要处理 · 点击处理`;
 }
 
 export default function OutboxNotice() {
@@ -26,10 +28,18 @@ export default function OutboxNotice() {
   const [items, setItems] = useState<QueuedSubmission[]>([]);
   const [error, setError] = useState(false);
   const activeRef = useRef(true);
+  const requestSeqRef = useRef(0);
+  const lastScopeRef = useRef<string | undefined>(getSession().scope);
 
   const refresh = useCallback(() => {
     if (!activeRef.current) return;
+    const seq = ++requestSeqRef.current;
     const session = getSession();
+    if (session.scope !== lastScopeRef.current) {
+      lastScopeRef.current = session.scope;
+      setItems([]);
+      setError(false);
+    }
     if (!session.scope) {
       setItems([]);
       setError(false);
@@ -37,13 +47,15 @@ export default function OutboxNotice() {
     }
     void listOutbox(session)
       .then(value => {
-        if (activeRef.current && isCurrentSession(session)) {
+        if (activeRef.current && seq === requestSeqRef.current && isCurrentSession(session)) {
           setItems(value);
           setError(false);
         }
       })
       .catch(() => {
-        if (activeRef.current && isCurrentSession(session)) setError(true);
+        if (activeRef.current && seq === requestSeqRef.current && isCurrentSession(session)) {
+          setError(true);
+        }
       });
   }, []);
 
@@ -55,6 +67,7 @@ export default function OutboxNotice() {
     const stopFocus = navigation.addListener?.('focus', refresh);
     return () => {
       activeRef.current = false;
+      requestSeqRef.current += 1;
       stopOutbox();
       stopSession();
       stopFocus?.();

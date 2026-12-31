@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, type AppStateStatus } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { drainOutbox, nextOutboxRetryDelay, onOutboxChange } from '../services/outbox';
 import { getSession, onSessionChange } from '../services/session';
@@ -13,6 +13,7 @@ export default function OutboxSync() {
     let pendingKick: 'none' | 'respect' | 'ignore' = 'none';
     let backoffTimer: ReturnType<typeof setTimeout> | null = null;
     let retryScheduleSeq = 0;
+    let lastAppState: AppStateStatus = AppState.currentState;
     const canRun = () => active && AppState.currentState === 'active' && isSyncOnline();
 
     const clearBackoffTimer = () => {
@@ -30,11 +31,10 @@ export default function OutboxSync() {
         .then(delay => {
           if (!active || seq !== retryScheduleSeq || inFlight || delay === null || !canRun()) return;
           clearBackoffTimer();
-          if (delay <= 0) return;
           backoffTimer = setTimeout(() => {
             backoffTimer = null;
             kick(false);
-          }, Math.min(delay + 100, 300_000));
+          }, Math.min(Math.max(delay, 0) + 100, 300_000));
         })
         .catch(() => {});
     };
@@ -65,6 +65,7 @@ export default function OutboxSync() {
     };
 
     const connectivityChanged = (connected: boolean) => {
+      if (!active) return;
       const previouslyOnline = isSyncOnline();
       // A self-hosted server may be reachable on a LAN even if the public internet probe fails.
       updateSyncConnectivity(connected);
@@ -82,15 +83,22 @@ export default function OutboxSync() {
         connectivityChanged(navigator.onLine);
         return;
       }
-      void NetInfo.fetch?.().then(state => connectivityChanged(state.isConnected !== false)).catch(() => {});
+      void NetInfo.fetch?.()
+        .then(state => {
+          if (active) connectivityChanged(state.isConnected !== false);
+        })
+        .catch(() => {});
     };
     const network = NetInfo.addEventListener(state => {
       connectivityChanged(web ? navigator.onLine : state.isConnected !== false);
     });
     const app = AppState.addEventListener('change', state => {
+      const prevState = lastAppState;
+      lastAppState = state;
       if (state === 'active') {
         syncConnectivity();
-        kick(true);
+        // Only bypass retry backoff when returning from true background suspension, not transient iOS inactive sheets.
+        kick(prevState === 'background');
       }
     });
     const queue = onOutboxChange(() => kick(false));

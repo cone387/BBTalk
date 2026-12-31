@@ -515,3 +515,90 @@ test('retrySubmission clears stale lastError and isActionableOutboxEntry matches
   expect(isActionableOutboxEntry({ state: 'failed' })).toBe(true);
   expect(isActionableOutboxEntry({ state: 'conflict' })).toBe(true);
 });
+
+test('canceling an entry that entered failed after retryable timeouts still verifies server receipt', async () => {
+  const entry = await enqueueSubmission({ ...input(), id: 'exhausted_timeout' });
+  (bbtalkApi.createBBTalk as jest.Mock).mockRejectedValue(new Error('请求超时'));
+
+  for (let i = 0; i < MAX_AUTO_ATTEMPTS; i++) {
+    await drainOutbox();
+  }
+  expect((await listOutbox())[0]).toMatchObject({
+    id: entry.id,
+    state: 'failed',
+    attempted: true,
+    outcomeUncertain: true,
+  });
+
+  (bbtalkApi.submissionStatus as jest.Mock).mockResolvedValueOnce(record);
+  expect(await resolveSubmission(entry.id, 'cancel')).toBe('synced');
+  expect(bbtalkApi.submissionStatus).toHaveBeenCalledWith(entry.id);
+  expect((await listOutbox())[0]).toMatchObject({ state: 'synced', record, outcomeUncertain: false });
+});
+
+test('canceling an entry stopped mid-flight after request dispatch still verifies server receipt', async () => {
+  let started!: () => void;
+  const dispatched = new Promise<void>(resolve => { started = resolve; });
+  (bbtalkApi.createBBTalk as jest.Mock).mockImplementationOnce((_payload: any, opts?: { signal?: AbortSignal }) => {
+    started();
+    return new Promise((_resolve, reject) => {
+      opts?.signal?.addEventListener('abort', () => reject(Object.assign(new Error('请求已取消'), { name: 'AbortError' })));
+    });
+  });
+
+  const entry = await enqueueSubmission({ ...input(), id: 'stopped_in_flight' });
+  const run = drainOutbox();
+  await dispatched;
+  await cancelSubmission(entry.id);
+  await run;
+
+  expect((await listOutbox())[0]).toMatchObject({ state: 'failed', attempted: true, outcomeUncertain: true });
+  (bbtalkApi.submissionStatus as jest.Mock).mockRejectedValueOnce({ status: 503 });
+  await expect(resolveSubmission(entry.id, 'cancel')).rejects.toThrow('尚未确认');
+  expect((await listOutbox())[0]).toMatchObject({ id: entry.id, paused: true });
+});
+
+test.each(['paused', 'conflict', 'failed'] as const)(
+  'an earlier %s edit blocks later edits to the same recordId in drainOutbox and nextOutboxRetryDelay',
+  async blockerKind => {
+    const first = await enqueueSubmission({
+      ...input(),
+      id: `edit_first_${blockerKind}`,
+      recordId: 'rec_fifo',
+      expectedUpdatedAt: 'v1',
+      payload: { content: '第一次修改', visibility: 'private', tags: [], attachments: [] },
+    });
+    await enqueueSubmission({
+      ...input(),
+      id: `edit_second_${blockerKind}`,
+      recordId: 'rec_fifo',
+      expectedUpdatedAt: 'v2',
+      payload: { content: '第二次修改', visibility: 'private', tags: [], attachments: [] },
+    });
+
+    const entries = await listOutbox();
+    const firstEntry = entries.find(e => e.id === first.id)!;
+    if (blockerKind === 'paused') {
+      firstEntry.state = 'queued';
+      firstEntry.paused = true;
+    } else {
+      firstEntry.state = blockerKind;
+    }
+    await AsyncStorage.setItem(`outbox:${getSession().scope}`, JSON.stringify(entries));
+
+    await drainOutbox();
+    expect(bbtalkApi.updateBBTalk).not.toHaveBeenCalled();
+    expect(await nextOutboxRetryDelay()).toBeNull();
+  },
+);
+
+test('429 retryAfter extends the automatic retry backoff window', async () => {
+  await enqueueSubmission({ ...input(), id: 'rate_limited' });
+  (bbtalkApi.createBBTalk as jest.Mock).mockRejectedValueOnce({ status: 429, retryAfter: 90, message: '请求过于频繁' });
+
+  const before = Date.now();
+  await drainOutbox();
+  const [entry] = await listOutbox();
+  expect(entry).toMatchObject({ state: 'queued', attempts: 1 });
+  expect(Date.parse(entry.nextRetryAt!) - before).toBeGreaterThanOrEqual(89_000);
+});

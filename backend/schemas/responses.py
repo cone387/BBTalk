@@ -77,6 +77,7 @@ class UserOutput(BaseModel):
     avatar: str
     bio: str
     is_staff: bool
+    is_demo: bool = False
     create_time: datetime
     last_login: datetime | None
 
@@ -101,6 +102,7 @@ class PolicyOutput(BaseModel):
     email_code_enabled: bool
     email_verification_required: bool
     password_recovery_enabled: bool
+    demo_login_enabled: bool = False
 
 
 class StorageOutput(BaseModel):

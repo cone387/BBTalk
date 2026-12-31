@@ -25,6 +25,7 @@ from schemas.responses import (
     StorageTestOutput,
 )
 from schemas.storage import StorageInput, StorageMigrationInput
+from services.accounts import ensure_not_demo_user
 from services.security import encrypt_secret
 from storage.backends import Store
 from storage.security import validate_s3_endpoint
@@ -117,6 +118,7 @@ def ensure_custom_s3_allowed(settings, user):
 @router.post(BASE + '/settings/storage', status_code=201, response_model=StorageOutput)
 def create_storage(data: StorageInput, request: Request, db: DB, user: CurrentUser):
     settings = request.app.state.settings
+    ensure_not_demo_user(user, settings, '演示账号不支持修改存储配置')
     values = data.model_dump()
     if values['storage_type'] == 's3':
         ensure_custom_s3_allowed(settings, user)
@@ -144,6 +146,7 @@ def edit_storage(
     user: CurrentUser,
 ):
     settings = request.app.state.settings
+    ensure_not_demo_user(user, settings, '演示账号不支持修改存储配置')
     config = owned_config(db, user, pk)
     values = data.model_dump(exclude_unset=True)
     effective_type = values.get('storage_type', config.storage_type)
@@ -173,7 +176,8 @@ def edit_storage(
 
 
 @router.delete(BASE + '/settings/storage/{pk}', status_code=204)
-def delete_storage(pk: Annotated[int, PathParam(gt=0)], db: DB, user: CurrentUser):
+def delete_storage(pk: Annotated[int, PathParam(gt=0)], request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持修改存储配置')
     config = owned_config(db, user, pk)
     if db.scalar(select(Attachment.id).where(Attachment.storage_config_id == str(pk)).limit(1)):
         fail(409, '此配置仍有附件，请先迁移附件再删除')
@@ -183,7 +187,8 @@ def delete_storage(pk: Annotated[int, PathParam(gt=0)], db: DB, user: CurrentUse
 
 
 @router.post(BASE + '/settings/storage/{pk}/activate', response_model=StorageOutput)
-def activate(pk: Annotated[int, PathParam(gt=0)], db: DB, user: CurrentUser):
+def activate(pk: Annotated[int, PathParam(gt=0)], request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持修改存储配置')
     config = owned_config(db, user, pk)
     db.execute(
         update(StorageConfig).where(StorageConfig.user_id == user.id).values(is_active=False)
@@ -194,7 +199,8 @@ def activate(pk: Annotated[int, PathParam(gt=0)], db: DB, user: CurrentUser):
 
 
 @router.post(BASE + '/settings/storage/deactivate-all', response_model=MessageOutput)
-def deactivate(db: DB, user: CurrentUser):
+def deactivate(request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持修改存储配置')
     db.execute(
         update(StorageConfig).where(StorageConfig.user_id == user.id).values(is_active=False)
     )
@@ -204,6 +210,7 @@ def deactivate(db: DB, user: CurrentUser):
 
 def test_config(config, request, user):
     settings = request.app.state.settings
+    ensure_not_demo_user(user, settings, '演示账号不支持测试外部存储配置')
     ensure_custom_s3_allowed(settings, user)
     if not config or not config.is_s3_configured:
         raise APIError(400, {'success': False, 'message': 'S3 配置不完整，请先完成配置'})
@@ -474,6 +481,7 @@ def migration_preview(data: StorageMigrationInput, request: Request, db: DB, use
 
 @router.post(BASE + '/storage/migration/execute', response_model=MigrationOutput)
 def migrate_storage(data: StorageMigrationInput, request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持执行存储迁移')
     store, target = migration_target(data, db, user, request.app.state.settings)
     files = list(db.scalars(select(Attachment).where(Attachment.owner_id == str(user.id))))
     stats = {'total': len(files), 'migrated': 0, 'skipped': 0, 'failed': 0, 'errors': []}

@@ -27,7 +27,7 @@ function formatDate(iso: string | null): string {
   }
 }
 
-export default function ApiTokenSection() {
+export default function ApiTokenSection({ disabled = false }: { disabled?: boolean }) {
   const [tokens, setTokens] = useState<ApiTokenItem[]>([])
   const [loading, setLoading] = useState(true)
   const [name, setName] = useState('')
@@ -133,7 +133,7 @@ export default function ApiTokenSection() {
           maxLength={80}
           value={name}
           onChange={e => setName(e.target.value)}
-          disabled={submitting}
+          disabled={submitting || disabled}
         />
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-[140px] flex-1">
@@ -143,10 +143,10 @@ export default function ApiTokenSection() {
               options={EXPIRY_OPTIONS}
               value={expiry}
               onChange={value => setExpiry(String(value))}
-              disabled={submitting}
+              disabled={submitting || disabled}
             />
           </div>
-          <Button type="submit" disabled={submitting} className="min-h-12 whitespace-nowrap">
+          <Button type="submit" disabled={submitting || disabled} className="min-h-12 whitespace-nowrap">
             {submitting ? '生成中...' : '生成令牌'}
           </Button>
         </div>

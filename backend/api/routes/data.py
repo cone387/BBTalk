@@ -16,6 +16,7 @@ from core.errors import APIError, fail
 from models import now
 from schemas.query import ExportQuery
 from schemas.responses import BackupListOutput, ImportOutput, ImportValidationOutput
+from services.accounts import ensure_not_demo_user
 
 router = APIRouter(prefix='/api/v1/bbtalk/data', tags=['Data'])
 IMPORT_CHUNK_SIZE = 1024 * 1024
@@ -141,6 +142,7 @@ def import_file(
     skip_duplicates: Annotated[bool, Form()] = True,
     import_storage_settings: Annotated[bool, Form()] = False,
 ):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持数据导入')
     temp_path = spool_upload(file, request.app.state.settings)
     archive = None
     try:
@@ -197,6 +199,7 @@ def backups_list(request: Request, user: CurrentUser):
     '/backups', status_code=201, response_model=BackupListOutput, response_model_exclude_unset=True
 )
 def backup_create(request: Request, response: Response, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持创建服务端备份')
     from backups.service import BackupBusy, create_backup, list_backups
 
     try:

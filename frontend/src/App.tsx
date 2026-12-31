@@ -17,6 +17,7 @@ const EnglishLandingPage = lazy(() => import('./pages/EnglishLandingPage'))
 const PublicBBTalkPage = lazy(() => import('./pages/PublicBBTalkPage'))
 const BBTalkDetailPage = lazy(() => import('./pages/BBTalkDetailPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
+const DemoEntryPage = lazy(() => import('./pages/DemoEntryPage'))
 const DesktopAuthorizePage = lazy(() => import('./pages/DesktopAuthorizePage'))
 const PrivacyLockPage = lazy(() => import('./pages/PrivacyLockPage'))
 const SettingsPage = lazy(() => import('./pages/SettingsPage'))
@@ -47,6 +48,7 @@ function RouteSeoSync() {
   useEffect(() => {
     const isPrivateOrUtility =
       pathname === '/login' ||
+      pathname === '/demo' ||
       pathname === '/locked' ||
       pathname === '/app' ||
       pathname === '/calendar' ||
@@ -297,6 +299,7 @@ function ApplicationRoutes() {
           <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/app" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
+            <Route path="/demo" element={<DemoEntryPage authenticated={isAuthenticated} />} />
             {/* 登录页面 */}
             <Route path="/login" element={<LoginRoute authenticated={isAuthenticated} />} />
             <Route path="/desktop/authorize" element={<DesktopAuthorizePage />} />

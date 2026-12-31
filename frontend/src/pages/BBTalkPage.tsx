@@ -9,6 +9,7 @@ import { invalidateFeed, loadBBTalks, createBBTalkAsync, updateBBTalkAsync, load
 import { loadTags } from '../store/slices/tagSlice'
 import BBTalkEditor from '../components/BBTalkEditor'
 import BBTalkItem from '../components/BBTalkItem'
+import DemoBanner from '../components/DemoBanner'
 import AppBrand from '../components/AppBrand'
 import Modal from '../components/ui/Modal'
 import ImagePreview from '../components/ImagePreview'
@@ -689,12 +690,15 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
             </div>
           ) : (
             /* 已登录显示编辑框 */
-            <div className="mb-6">
-              <BBTalkEditor 
-                onPublish={handlePublish} 
-                isPublishing={isPublishing}
-              />
-            </div>
+            <>
+              {currentUser?.is_demo && <DemoBanner onQuickLock={triggerQuickLock} />}
+              <div className="mb-6">
+                <BBTalkEditor
+                  onPublish={handlePublish}
+                  isPublishing={isPublishing}
+                />
+              </div>
+            </>
           )}
 
           {/* BBTalk 列表 */}

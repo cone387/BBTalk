@@ -73,6 +73,7 @@ it('validates registration and verification policy rather than assuming defaults
     email_code_enabled: true,
     email_verification_required: true,
     password_recovery_enabled: true,
+    demo_login_enabled: true,
   }
   fetchMock.mockResolvedValueOnce(response(fullPolicy))
   expect(await auth.getAuthPolicy()).toEqual(fullPolicy)
@@ -82,11 +83,28 @@ it('validates registration and verification policy rather than assuming defaults
     email_code_enabled: false,
     email_verification_required: false,
     password_recovery_enabled: false,
+    demo_login_enabled: false,
   })
   fetchMock.mockResolvedValueOnce(response({ registration_enabled: 'true' }))
   await expect(auth.getAuthPolicy()).rejects.toThrow('格式错误')
   fetchMock.mockResolvedValueOnce(response({}, 503))
   await expect(auth.getAuthPolicy()).rejects.toThrow('无法读取')
+})
+
+it('supports one-click demo login without overwriting saved personal email on logout', async () => {
+  const auth = await import('../src/services/auth')
+  auth.rememberEmail('alice@bbtalk.space')
+  fetchMock.mockResolvedValueOnce(response({
+    access: jwt(3600),
+    refresh: 'demo-refresh',
+    user: { id: 9, username: 'demo', email: 'demo@example.com', display_name: 'Demo User', is_demo: true },
+  }))
+  expect(await auth.loginAsDemo()).toEqual({ success: true })
+  expect(auth.getCurrentUser()?.is_demo).toBe(true)
+
+  fetchMock.mockResolvedValueOnce(response({ message: 'ok' }))
+  await auth.logout()
+  expect(auth.getRememberedEmail()).toBe('alice@bbtalk.space')
 })
 
 it('sends email verification codes and exposes cooldown or retry-after metadata', async () => {

@@ -16,6 +16,13 @@ from core.config import Settings
 from database.session import database
 from database.upgrade import upgrade
 from models import BBTalk, Comment, StorageConfig, Tag, User, now
+from services.accounts import (
+    DEMO_EMAIL,
+    DEMO_USERNAME,
+    delete_user,
+    execute_user_cleanup,
+    prepare_user_cleanup,
+)
 from services.email_codes import normalize_email, validate_email
 from services.security import create_user, encrypt_secret
 
@@ -102,8 +109,23 @@ def initialize(db, settings):
             print(f'初始密码已保存到受限文件: {path}')
     else:
         print('管理员已存在，保留现有凭据')
-    if os.getenv('CREATE_DEMO_USER', '').lower() in {'1', 'true', 'yes'}:
+    if (
+        os.getenv('CREATE_DEMO_USER', '').lower() in {'1', 'true', 'yes'}
+        or settings.demo_login_enabled
+    ):
         initialize_demo(db, settings)
+
+
+def reset_demo(db, settings):
+    user = db.scalar(
+        select(User).where((User.email == DEMO_EMAIL) | (User.username == DEMO_USERNAME))
+    )
+    if user is not None:
+        cleanup_plan = prepare_user_cleanup(db, user, settings)
+        delete_user(db, user)
+        db.commit()
+        execute_user_cleanup(cleanup_plan)
+    return initialize_demo(db, settings)
 
 
 def initialize_demo(db, settings):
@@ -158,7 +180,15 @@ def initialize_demo(db, settings):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='BBTalk 原生后端管理')
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('migrate', 'init', 'seed-demo', 'check', 'encrypt-storage-secrets', 'shell'):
+    for name in (
+        'migrate',
+        'init',
+        'seed-demo',
+        'reset-demo',
+        'check',
+        'encrypt-storage-secrets',
+        'shell',
+    ):
         commands.add_parser(name)
     reminder = commands.add_parser('reminder-worker')
     reminder.add_argument('--once', action='store_true')
@@ -201,6 +231,9 @@ def main(argv=None):
                 added = expand_demo(db, settings, user)
                 db.commit()
                 print(f'Demo: added {added} scenarios; existing records preserved')
+            elif options.command == 'reset-demo':
+                reset_demo(db, settings)
+                print('已重置 Demo 账号并重新灌入预置演示数据')
             elif options.command == 'encrypt-storage-secrets':
                 for config in db.scalars(select(StorageConfig)):
                     config.s3_secret_access_key = encrypt_secret(

@@ -43,8 +43,11 @@ from schemas.responses import (
 )
 from schemas.users import UserPatch
 from services.accounts import (
+    DEMO_EMAIL,
+    DEMO_USERNAME,
     change_password,
     delete_user,
+    ensure_not_demo_user,
     execute_user_cleanup,
     prepare_user_cleanup,
     user_data,
@@ -72,16 +75,46 @@ from services.security import (
 router = APIRouter(prefix='/api/v1/bbtalk', tags=['Auth'])
 
 
+def active_demo_user(db):
+    return db.scalar(
+        select(User)
+        .where(
+            (User.email == DEMO_EMAIL) | (User.username == DEMO_USERNAME),
+            User.is_active.is_(True),
+        )
+        .order_by(User.id)
+        .limit(1)
+    )
+
+
 @router.get('/auth/policy', response_model=PolicyOutput)
-def policy(request: Request, response: Response):
+def policy(request: Request, response: Response, db: DB):
     response.headers['Cache-Control'] = 'no-store'
     config = request.app.state.settings
+    demo_ready = bool(config.demo_login_enabled and active_demo_user(db) is not None)
     return {
         'registration_enabled': config.registration_enabled,
         'email_code_enabled': config.email_code_enabled,
         'email_verification_required': config.email_verification_required,
         'password_recovery_enabled': config.recovery_enabled,
+        'demo_login_enabled': demo_ready,
     }
+
+
+@router.post('/auth/demo', response_model=LoginOutput)
+def demo_login(request: Request, response: Response, db: DB):
+    config = request.app.state.settings
+    limit(request, 'login', config.login_rate)
+    if not config.demo_login_enabled:
+        fail(403, '当前服务未开启一键 Demo 体验', code='demo_login_disabled')
+    user = active_demo_user(db)
+    if user is None:
+        fail(404, '演示账号未初始化，请联系管理员', code='demo_user_not_found')
+    user.last_login = now()
+    result = {**token_pair(db, user, config), 'user': user_data(user, config)}
+    db.commit()
+    response.headers['Cache-Control'] = 'no-store'
+    return result
 
 
 @router.post('/auth/email-code/send', response_model=EmailCodeSendOutput)
@@ -109,8 +142,11 @@ def send_auth_code(data: EmailCodeSendInput, request: Request, response: Respons
             'message': '验证码已发送，请查收邮件（10 分钟内有效）',
             'cooldown_seconds': EMAIL_CODE_COOLDOWN_SECONDS,
         }
-    if data.purpose == 'reset_password' and not config.recovery_enabled:
-        fail(503, '当前服务暂未启用邮件找回，请联系服务提供方', code='recovery_disabled')
+    if data.purpose == 'reset_password':
+        if not config.recovery_enabled:
+            fail(503, '当前服务暂未启用邮件找回，请联系服务提供方', code='recovery_disabled')
+        if config.demo_login_enabled and email == DEMO_EMAIL:
+            fail(403, '演示账号不支持重置密码', code='demo_account_protected')
     user = db.scalar(select(User).where(User.email == email, User.is_active.is_(True)))
     if user is not None:
         issue_email_code(
@@ -141,7 +177,8 @@ def authenticate(data, request, db):
 @router.post('/auth/token', response_model=LoginOutput)
 def token(data: LoginInput, request: Request, db: DB):
     user = authenticate(data, request, db)
-    result = {**token_pair(db, user, request.app.state.settings), 'user': user_data(user)}
+    config = request.app.state.settings
+    result = {**token_pair(db, user, config), 'user': user_data(user, config)}
     db.commit()
     return result
 
@@ -171,7 +208,7 @@ def token_by_code(data: EmailCodeLoginInput, request: Request, db: DB):
         error_message='验证码无效或已过期',
     )
     user.last_login = now()
-    result = {**token_pair(db, user, config), 'user': user_data(user)}
+    result = {**token_pair(db, user, config), 'user': user_data(user, config)}
     db.commit()
     return result
 
@@ -212,7 +249,7 @@ def register(data: RegisterInput, request: Request, db: DB):
             display_name=data.display_name.strip(),
             is_verified=is_verified,
         )
-        result = {**token_pair(db, user, config), 'user': user_data(user)}
+        result = {**token_pair(db, user, config), 'user': user_data(user, config)}
         db.commit()
         return result
     except IntegrityError:
@@ -279,7 +316,7 @@ def login(data: LoginInput, request: Request, response: Response, db: DB):
         samesite='lax',
         secure=request.app.state.settings.cookie_secure,
     )
-    return user_data(user)
+    return user_data(user, request.app.state.settings)
 
 
 @router.post('/auth/logout', response_model=MessageOutput)
@@ -296,16 +333,17 @@ def logout(request: Request, response: Response, db: DB, user: CurrentUser):
 
 
 @router.get('/user/me', response_model=UserOutput)
-def me(user: CurrentUser):
-    return user_data(user)
+def me(request: Request, user: CurrentUser):
+    return user_data(user, request.app.state.settings)
 
 
 @router.patch('/user/me', response_model=UserOutput)
-def edit_me(data: UserPatch, db: DB, user: CurrentUser):
+def edit_me(data: UserPatch, request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持修改个人资料')
     for name, value in data.model_dump(exclude_unset=True).items():
         setattr(user, name, value)
     db.commit()
-    return user_data(user)
+    return user_data(user, request.app.state.settings)
 
 
 @router.post('/user/email/send-code', response_model=EmailCodeSendOutput)
@@ -313,6 +351,7 @@ def send_change_email_code(
     data: ChangeEmailSendCodeInput, request: Request, db: DB, user: CurrentUser
 ):
     config = request.app.state.settings
+    ensure_not_demo_user(user, config, '演示账号不支持更换邮箱')
     limit(request, 'recovery', config.recovery_rate)
     if not config.email_code_enabled:
         fail(503, '当前服务未配置邮件发送，暂无法更换邮箱', code='email_auth_disabled')
@@ -342,6 +381,7 @@ def confirm_change_email(
     data: ChangeEmailConfirmInput, request: Request, db: DB, user: CurrentUser
 ):
     config = request.app.state.settings
+    ensure_not_demo_user(user, config, '演示账号不支持更换邮箱')
     limit(request, 'recovery', config.recovery_rate)
     if config.email_verification_required and not config.email_code_enabled:
         fail(503, '当前服务未配置邮件发送，暂无法更换邮箱', code='email_auth_disabled')
@@ -390,11 +430,12 @@ def confirm_change_email(
         db.rollback()
         fail(400, '该邮箱已被其他账号使用', code='email_already_exists')
     db.refresh(locked_user)
-    return user_data(locked_user)
+    return user_data(locked_user, config)
 
 
 @router.post('/user/delete-account', response_model=MessageOutput)
 def delete_account(data: DeleteAccountInput, request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持删除账号')
     if not verify_user_password(db, user, data.password):
         fail(400, '密码错误，请重新输入')
     cleanup_plan = prepare_user_cleanup(db, user, request.app.state.settings)
@@ -406,6 +447,7 @@ def delete_account(data: DeleteAccountInput, request: Request, db: DB, user: Cur
 
 @router.post('/user/change-password', response_model=MessageOutput)
 def change(data: PasswordInput, request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持修改密码')
     limit(request, 'recovery', request.app.state.settings.recovery_rate)
     user = db.scalar(select(User).where(User.id == user.id).with_for_update())
     identity = db.scalar(
@@ -425,6 +467,8 @@ def reset_password(data: PasswordResetInput, request: Request, db: DB):
     if not config.recovery_enabled:
         fail(503, '当前服务暂未启用邮件找回，请联系服务提供方', code='recovery_disabled')
     email = validate_email(data.email)
+    if config.demo_login_enabled and email == DEMO_EMAIL:
+        fail(403, '演示账号不支持重置密码', code='demo_account_protected')
     limit(request, 'recovery-account', config.recovery_rate, digest(email))
     validate_password_strength(data.new_password, email)
     if not data.code.strip():

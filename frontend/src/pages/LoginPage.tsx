@@ -5,6 +5,7 @@ import {
   getLegalConsent,
   getRememberedEmail,
   login,
+  loginAsDemo,
   loginWithCode,
   register,
   rememberEmail,
@@ -77,6 +78,7 @@ export default function LoginPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [registerCodeSent, setRegisterCodeSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [demoLoading, setDemoLoading] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -93,6 +95,7 @@ export default function LoginPage() {
   const redirectTimer = useRef<number | null>(null);
 
   const registrationEnabled = policy ? policy.registration_enabled : null;
+  const demoLoginEnabled = policy?.demo_login_enabled === true;
   const emailCodeEnabled = policy?.email_code_enabled === true;
   const emailVerificationRequired = policy?.email_verification_required === true;
   const passwordRecoveryEnabled = policy?.password_recovery_enabled === true;
@@ -103,7 +106,7 @@ export default function LoginPage() {
     || (registerRequiresCode && registerCodeSent)
     || mode === 'reset';
   const showPasswordRow = (mode === 'login' && loginMethod === 'password') || mode === 'register' || mode === 'reset';
-  const busy = loading || sendingCode;
+  const busy = loading || sendingCode || demoLoading;
 
   // 仅在 rememberedEmail 自身变化时同步，用户主动清空邮箱时绝不强行回填。
   useEffect(() => {
@@ -418,6 +421,32 @@ export default function LoginPage() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     void submitForm();
+  };
+
+  const handleDemoLogin = async () => {
+    if (submitting.current || sendingCode || demoLoading) return;
+    setError(null);
+    setSuccess(null);
+    submitting.current = true;
+    setDemoLoading(true);
+    try {
+      const result = await loginAsDemo();
+      if (!mounted.current) return;
+      if (result.success) {
+        completeAuthentication('已进入 Demo 体验环境！');
+      } else {
+        setError(result.error || '体验登录失败');
+      }
+    } catch (err) {
+      if (!mounted.current) return;
+      console.error('[Login] Demo 登录错误:', err);
+      setError('操作失败，请稍后重试');
+    } finally {
+      if (mounted.current && redirectTimer.current === null) {
+        submitting.current = false;
+        setDemoLoading(false);
+      }
+    }
   };
 
   const handleConsentCancel = () => {
@@ -737,6 +766,26 @@ export default function LoginPage() {
               </span>
             </div>
           </form>
+
+          {mode === 'login' && demoLoginEnabled && (
+            <div className="mt-5 border-t pt-4" style={{ borderColor: 'var(--color-line-subtle)' }}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="large"
+                loading={demoLoading}
+                disabled={busy}
+                onClick={() => void handleDemoLogin()}
+                data-testid="demo-login-button"
+                className="w-full"
+              >
+                {demoLoading ? '正在进入 Demo...' : '一键体验 Demo 账号'}
+              </Button>
+              <p className="mt-2 text-center text-xs leading-5" style={{ color: 'var(--color-muted)' }}>
+                免注册即用 · 内置示例记录与防偷窥锁屏体验（数据定期重置）
+              </p>
+            </div>
+          )}
 
           <div className="auth-footer">
             <div className="auth-footer-links">

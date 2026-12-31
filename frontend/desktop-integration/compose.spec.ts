@@ -33,7 +33,10 @@ test('real Electron restart, lost response retry and wake account isolation', as
         submissionKeys.push(String(req.headers['idempotency-key']))
         if (dropResponse) { dropResponse = false; res.destroy(); return }
       }
-      res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' })
+      res.writeHead(upstream.status, {
+        'Content-Type': upstream.headers.get('content-type') || 'application/json',
+        Connection: 'close',
+      })
       res.end(body)
     } catch { res.writeHead(502); res.end('{}') }
   })

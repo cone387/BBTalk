@@ -5,6 +5,9 @@ import * as electron from 'electron';
  * 在单测环境未 mock electron.net 时自动回退到全局 fetch。
  */
 export function desktopFetch(input: string, init?: RequestInit): Promise<Response> {
+  if (process.env.BBTALK_INTEGRATION_USER_DATA) {
+    return fetch(input, init);
+  }
   try {
     const netFetch = (electron as { net?: { fetch?: typeof fetch } }).net?.fetch;
     if (typeof netFetch === 'function') {

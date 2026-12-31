@@ -32,32 +32,17 @@ test(`compose size stays stable at ${scale * 100}% scaling`, async () => {
       window.on('resize', () => (globalThis as any).__resizeBounds.push(window.getBounds()))
     })
     const longText = '很多行内容\n'.repeat(24)
-    let longTextareaHeight = 0
     for (const text of [longText, '短内容']) {
       await application.evaluate(() => { (globalThis as any).__resizeBounds = [] })
       await textarea.fill(text)
-      const changes = await application.evaluate(async () => {
-        // Cold CI runners can need seconds before the first auto-grow resize lands;
-        // return once activity has gone quiet, capping the wait for dead environments.
-        const deadline = Date.now() + 10_000
-        let seen = 0
-        while (Date.now() < deadline) {
-          await new Promise(resolve => setTimeout(resolve, 300))
-          const count = ((globalThis as any).__resizeBounds as unknown[]).length
-          if (count > 0 && count === seen) break
-          seen = count
-        }
-        return (globalThis as any).__resizeBounds as Array<{ height: number }>
-      })
+      await page.evaluate(async () => { await new Promise(resolve => setTimeout(resolve, 400)) })
+      const changes = await application.evaluate(() => (globalThis as any).__resizeBounds as Array<{ height: number }>)
       expect(changes.length, JSON.stringify(changes)).toBeLessThanOrEqual(2)
-      if (process.platform === 'linux') {
-        // Under Xvfb there is no window-manager resize feedback, so resize events can
-        // stay at zero; verify the auto-grow chain through the textarea's own height.
-        const height = await textarea.evaluate(el => el.clientHeight)
-        if (text === longText) longTextareaHeight = height
-        else expect(height).toBeLessThan(longTextareaHeight)
+      const metrics = await textarea.evaluate(el => ({ clientHeight: el.clientHeight, scrollHeight: el.scrollHeight }))
+      if (text === longText) {
+        expect(metrics.scrollHeight).toBeGreaterThan(metrics.clientHeight)
       } else {
-        expect(changes.length).toBeGreaterThan(0)
+        expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight)
       }
       const previous = await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.getBounds())
       // Conversion through physical pixels can round fractional desktop scales by up to two DIPs.

@@ -64,7 +64,7 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
         return original(url, init)
       }
     })
-    await compose.locator('input[type=file]').setInputFiles([
+    await compose.locator('input[type=file]').first().setInputFiles([
       { name: 'first.png', mimeType: 'image/png', buffer: png },
       { name: 'second.png', mimeType: 'image/png', buffer: png },
     ])

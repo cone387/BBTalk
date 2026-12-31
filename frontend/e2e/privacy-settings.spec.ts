@@ -12,6 +12,7 @@ test('automatic privacy can be disabled, restored and enabled from settings', as
     localStorage.setItem('bbtalk_refresh_token', value.refresh);
     localStorage.setItem('bbtalk_user_info', JSON.stringify(value.user));
     localStorage.setItem('show_privacy_countdown', 'true');
+    sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1');
   }, session);
   await page.clock.install();
   await page.goto('/settings/privacy');

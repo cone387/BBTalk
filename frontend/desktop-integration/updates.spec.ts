@@ -10,7 +10,7 @@ test('update settings show development guard, download progress and install read
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_VISIBLE: '1' },
   })
   try {
     const compose = await application.firstWindow()
@@ -18,14 +18,14 @@ test('update settings show development guard, download progress and install read
     await compose.getByRole('button', { name: '设置', exact: true }).click()
     const settings = await opened
     await settings.getByRole('button', { name: '关于', exact: true }).click()
-    await expect(settings.getByRole('status')).toContainText('开发模式不检查更新')
+    await expect(settings.locator('.settings-update-status')).toContainText('开发模式不检查更新')
     await expect(settings.getByRole('button', { name: '检查更新', exact: true })).toBeDisabled()
     await application.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/settings/'))!
       window.webContents.send('updates:changed', { status: 'downloading', version: '0.3.0', percent: 42 })
     })
     await expect(settings.getByRole('progressbar')).toHaveAttribute('value', '42')
-    await expect(settings.getByRole('status')).toContainText('42%')
+    await expect(settings.locator('.settings-update-status')).toContainText('42%')
     await application.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/settings/'))!
       window.webContents.send('updates:changed', { status: 'downloaded', version: '0.3.0' })

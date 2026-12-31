@@ -22,7 +22,7 @@ test('personal welcome setup, rotation, preview, lock and disable', async ({ pag
     await page.getByRole('button', { name: '添加文案', exact: true }).click()
     await expect(page.getByLabel('文案内容')).toHaveValue('')
   }
-  await page.getByRole('checkbox', { name: '开启文案欢迎页' }).click()
+  await page.getByText('开启文案欢迎页', { exact: true }).click()
   await expect(page.getByRole('checkbox')).toBeChecked()
   await expect(page.getByText('已保存到你的账号')).toBeVisible()
   await page.screenshot({ path: info.outputPath('welcome-settings.png'), fullPage: true })
@@ -61,7 +61,7 @@ test('personal welcome setup, rotation, preview, lock and disable', async ({ pag
   await page.evaluate(() => localStorage.removeItem('bbtalk_privacy_mode'))
 
   await page.goto('/settings/welcome')
-  await page.getByRole('checkbox', { name: '开启文案欢迎页' }).click()
+  await page.getByText('开启文案欢迎页', { exact: true }).click()
   await expect(page.getByRole('checkbox')).not.toBeChecked()
   await page.goto('/')
   await expect(page.getByLabel('记录内容')).toBeVisible()

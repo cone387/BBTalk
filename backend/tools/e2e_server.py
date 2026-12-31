@@ -16,6 +16,7 @@ def main():
                 'SECRET_KEY': 'isolated-browser-tests-only-not-a-production-key',
                 'DEBUG': 'false',
                 'REGISTRATION_ENABLED': 'true',
+                'PUBLIC_FEED_ENABLED': 'true',
                 'EMAIL_HOST': '',
                 'EMAIL_AUTH_ENABLED': 'false',
                 'EMAIL_VERIFICATION_REQUIRED': 'false',

@@ -36,8 +36,9 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
     const authorization = await application!.evaluate(() => (globalThis as any).__authorizationUrl)
     await web.goto(authorization)
     await web.getByRole('link', { name: '登录并继续' }).click()
-    await web.getByPlaceholder('请输入邮箱').fill(email)
-    await web.getByPlaceholder('请输入密码').fill(password)
+    await web.getByLabel('邮箱', { exact: true }).fill(email)
+    await web.getByLabel('密码', { exact: true }).fill(password)
+    await web.getByRole('checkbox', { name: /服务条款/ }).check()
     await web.getByRole('button', { name: '登录', exact: true }).click()
     await expect(web.getByRole('button', { name: '确认登录桌面端' })).toBeVisible()
     await web.screenshot({ path: testInfo.outputPath('browser-consent.png') })
@@ -63,7 +64,7 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
         return original(url, init)
       }
     })
-    await compose.locator('input[type=file]').setInputFiles([
+    await compose.locator('input[type=file]').first().setInputFiles([
       { name: 'first.png', mimeType: 'image/png', buffer: png },
       { name: 'second.png', mimeType: 'image/png', buffer: png },
     ])
@@ -107,17 +108,18 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
     if (persistent) {
       await expect(compose.getByPlaceholder('你要BB什么？')).toHaveValue('立即关闭也保留的截图草稿')
       await expect(compose.locator('.upload-uploaded')).toHaveCount(2)
-      await expect(compose.locator('.session-notice')).toContainText('当前离线')
+      await expect(compose.getByRole('button', { name: '离线重连' })).toBeVisible()
       await application!.evaluate(() => { globalThis.fetch = (globalThis as any).__onlineFetch })
-      await compose.getByRole('button', { name: '重新连接' }).click()
+      await compose.getByRole('button', { name: '离线重连' }).click()
     } else {
-      await expect(compose.locator('.session-notice')).toContainText('登录后继续记录')
+      await expect(compose.getByRole('button', { name: '未登录' })).toBeVisible()
       await expect(compose.getByPlaceholder('你要BB什么？')).toHaveValue('')
       await application!.evaluate(() => { globalThis.fetch = (globalThis as any).__onlineFetch })
       const result = await compose.evaluate(async ({ email, password, server }) =>
         (window as any).desktop.auth.login(email, password, server), { email, password, server })
       expect(result.ok).toBe(true)
       await compose.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(compose.getByRole('button', { name: '未登录' })).toHaveCount(0)
     }
     await expect.poll(() => compose.evaluate(() => (window as any).desktop.auth.getState().then((state: any) => state.status))).toBe('authenticated')
     await expect(compose.getByPlaceholder('你要BB什么？')).toHaveValue('立即关闭也保留的截图草稿')
@@ -141,7 +143,7 @@ test('browser authorization, screenshots, partial retry, close/restart drafts, I
     const settingsAgain = application!.waitForEvent('window')
     await compose.getByRole('button', { name: '设置', exact: true }).click()
     const settings2 = await settingsAgain
-    await settings2.locator('input').fill('http://127.0.0.1:18020')
+    await settings2.locator('#settings-api-url').fill('http://127.0.0.1:18020')
     await settings2.getByRole('button', { name: '保存设置' }).click()
     await expect(settings2.getByRole('button', { name: '已保存 ✓' })).toBeVisible()
     expect(await settings2.evaluate(() => (window as any).desktop.compose.getApiUrl())).toBe('http://127.0.0.1:18020')

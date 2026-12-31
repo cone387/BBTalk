@@ -33,7 +33,10 @@ test('real Electron restart, lost response retry and wake account isolation', as
         submissionKeys.push(String(req.headers['idempotency-key']))
         if (dropResponse) { dropResponse = false; res.destroy(); return }
       }
-      res.writeHead(upstream.status, { 'Content-Type': upstream.headers.get('content-type') || 'application/json' })
+      res.writeHead(upstream.status, {
+        'Content-Type': upstream.headers.get('content-type') || 'application/json',
+        Connection: 'close',
+      })
       res.end(body)
     } catch { res.writeHead(502); res.end('{}') }
   })
@@ -61,11 +64,16 @@ test('real Electron restart, lost response retry and wake account isolation', as
       (window as any).desktop.auth.login(account, password, apiUrl), { account, password, apiUrl })
     expect(result.ok).toBe(true)
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await expect(page.getByRole('button', { name: '未登录' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '登录已过期' })).toHaveCount(0)
+    await page.waitForTimeout(150)
   }
   try {
     let page = await launch()
     await login(page, email)
     await page.getByPlaceholder('你要BB什么？').fill('桌面原始内容 #桌面标签 ')
+    await expect(page.getByPlaceholder('你要BB什么？')).toHaveValue('桌面原始内容 #桌面标签 ')
+    await expect(page.getByRole('button', { name: /^发布/ })).toBeEnabled()
     await page.getByRole('button', { name: /^发布/ }).click()
     await expect(page.locator('.submission-recovery').getByRole('status')).toContainText('有一份发布结果待核对')
     expect(dropResponse).toBe(false)
@@ -77,7 +85,7 @@ test('real Electron restart, lost response retry and wake account isolation', as
     page = await launch()
     if (!persistent) {
       // Hosts without a secure credential store intentionally require a new login.
-      await expect(page.locator('.session-notice')).toContainText('登录后继续记录')
+      await expect(page.getByRole('button', { name: '未登录' })).toBeVisible()
       await login(page, email)
     }
     await expect(page.locator('.submission-recovery').getByRole('status')).toContainText('有一份发布结果待核对')

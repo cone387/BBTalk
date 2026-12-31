@@ -39,7 +39,7 @@ test('opens a real edit modal directly, saves changes and retains empty tags in 
   fireEvent.changeText(screen.getByLabelText('标签名称'), '随想');
   fireEvent.press(screen.getByLabelText('标签颜色 #8B5CF6'));
   fireEvent.press(screen.getByText('保存'));
-  await waitFor(() => expect(tagApi.updateTag).toHaveBeenCalledWith('0', { name: '随想', color: '#8B5CF6' }));
+  await waitFor(() => expect(tagApi.updateTag).toHaveBeenCalledWith('0', { name: '随想', color: '#8B5CF6', privacyVisible: false }));
   await waitFor(() => expect(screen.UNSAFE_queryByType(Modal)).toBeNull());
 });
 

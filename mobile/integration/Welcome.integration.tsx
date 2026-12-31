@@ -15,6 +15,11 @@ jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({
 jest.mock('../src/hooks/usePrivacyMode', () => ({ usePrivacyController: () => ({}) }));
 jest.mock('../src/components/PrivacyLockOverlay', () => () => require('react').createElement(require('react-native').Text, null, '统一解锁入口'));
 jest.mock('../src/services/api/welcomeApi', () => ({ welcomeApi: { get: jest.fn(), save: jest.fn(), next: jest.fn() } }));
+jest.mock('../src/utils/crossAlert', () => ({
+  xAlert: jest.fn(),
+  xConfirm: jest.fn((_title: string, _msg: string, onConfirm?: () => void) => { onConfirm?.(); }),
+  xActionSheet: jest.fn(),
+}));
 const one = { id: 'one', text: '慢慢来，比较快。', source: '我的手记' };
 const two = { id: 'two', text: '今天也值得被记下来。', source: '' };
 beforeEach(() => {

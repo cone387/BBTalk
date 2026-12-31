@@ -16,7 +16,10 @@ jest.mock('../../src/components/AudioPlayerButton', () => ({ __esModule: true, g
 jest.mock('../../src/components/VideoPlayerButton', () => ({ __esModule: true, get default() { return mockVideoPlayer; } }));
 jest.mock('../../src/components/InlineComments', () => ({ __esModule: true, get default() { return mockInlineComments; } }));
 jest.mock('../../src/utils/crossAlert', () => ({ xAlert: (...args: any[]) => mockXAlert(...args) }));
-jest.mock('../../src/utils/imageSource', () => ({ buildImageSource: (url: string) => ({ uri: url }) }));
+jest.mock('../../src/utils/imageSource', () => ({
+  buildImageSource: (url: string) => ({ uri: url }),
+  buildThumbnailUrl: (url: string) => url,
+}));
 jest.mock('../../src/theme/ThemeContext', () => ({ useTheme: () => ({ theme: require('../../src/theme/themes').THEMES[0] }) }));
 jest.mock('../../src/services/openAttachment', () => ({ openAttachment: jest.fn(async () => undefined) }));
 jest.mock('../../src/services/privacyOperation', () => ({ createPrivacyOperation: () => ({ isCurrent: () => true }) }));

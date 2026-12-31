@@ -3,8 +3,9 @@ import { AppState } from 'react-native';
 import { render, fireEvent, waitFor, act, cleanup } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import OutboxSync from '../src/components/OutboxSync';
+import OutboxNotice from '../src/components/OutboxNotice';
 import OutboxScreen from '../src/screens/OutboxScreen';
-import { enqueueSubmission, listOutbox, drainOutbox } from '../src/services/outbox';
+import { enqueueSubmission, listOutbox, drainOutbox, MAX_AUTO_ATTEMPTS } from '../src/services/outbox';
 import { apiClient } from '../src/services/api/apiClient';
 import { setSession, clearSession, getSession } from '../src/services/session';
 import { setHistoryLocked } from '../src/services/historyPrivacy';
@@ -12,13 +13,14 @@ import { updateSyncConnectivity } from '../src/services/syncConnectivity';
 import { xConfirm } from '../src/utils/crossAlert';
 
 let mockNetwork: (state: any) => void;
-const mockNavigation = { navigate: jest.fn(), popToTop: jest.fn() };
+const mockNavigation = { navigate: jest.fn(), popToTop: jest.fn(), addListener: jest.fn(() => () => {}) };
 jest.mock('@react-native-community/netinfo', () => ({ __esModule: true, default: { addEventListener: (callback: any) => { mockNetwork = callback; callback({ isConnected: false }); return () => {}; } } }));
 jest.mock('@react-native-async-storage/async-storage', () => require('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 jest.mock('../src/services/api/apiClient', () => ({ apiClient: { post: jest.fn(), patch: jest.fn(), get: jest.fn() } }));
 jest.mock('../src/services/pendingMedia', () => ({ uploadRetainedMedia: jest.fn() }));
 jest.mock('../src/config', () => ({ getApiBaseUrl: () => 'https://outbox.example' }));
 jest.mock('../src/utils/crossAlert', () => ({ xConfirm: jest.fn() }));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0 }) }));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => mockNavigation,
   useFocusEffect: (callback: any) => { const React = require('react'); React.useEffect(callback, [callback]); },
@@ -116,7 +118,8 @@ test('outbox screen exposes lastError, attachment size, stop sync, edit queued, 
   );
 
   const screen = render(<OutboxScreen />);
-  await screen.findByText(/clip\.mp4 \(12\.0 MB\)/);
+  await screen.findByText('clip.mp4');
+  expect(screen.getByText('12.0 MB · 待上传')).toBeTruthy();
   expect(screen.getByText('上传超时（180秒）')).toBeTruthy();
   expect(screen.getByText('立即重试')).toBeTruthy();
   expect(screen.getByText('修改记录')).toBeTruthy();
@@ -125,4 +128,48 @@ test('outbox screen exposes lastError, attachment size, stop sync, edit queued, 
   expect(xConfirm).toHaveBeenCalled();
   await act(async () => { (xConfirm as jest.Mock).mock.calls[0][2](); });
   await screen.findByText('没有待同步记录');
+});
+
+test('transient failure stays hidden in OutboxNotice, respects backoff without burning attempts, and only surfaces after exhausting retries', async () => {
+  jest.useFakeTimers();
+  try {
+    (apiClient.post as jest.Mock).mockRejectedValue(new Error('服务暂时不可用'));
+    await enqueueSubmission(input());
+    const view = render(<><OutboxSync /><OutboxNotice /></>);
+
+    await act(async () => {
+      mockNetwork({ isConnected: true, isInternetReachable: true });
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+
+    // Must not bypass backoff via onOutboxChange / wakeIgnoreBackoff race
+    await act(async () => {
+      jest.advanceTimersByTime(5_000);
+      await Promise.resolve();
+    });
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+    expect((await listOutbox())[0]).toMatchObject({ state: 'queued', attempts: 1 });
+    expect(view.queryByText(/同步/)).toBeNull();
+
+    // After first 15s backoff, attempt 2 runs and still stays hidden
+    await act(async () => {
+      jest.advanceTimersByTime(11_000);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(2));
+    expect((await listOutbox())[0]).toMatchObject({ state: 'queued', attempts: 2 });
+    expect(view.queryByText(/同步/)).toBeNull();
+
+    // After second 45s backoff, attempt 3 exhausts MAX_AUTO_ATTEMPTS -> failed -> notice finally appears
+    await act(async () => {
+      jest.advanceTimersByTime(46_000);
+      await Promise.resolve();
+    });
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(MAX_AUTO_ATTEMPTS));
+    expect((await listOutbox())[0]).toMatchObject({ state: 'failed', attempts: MAX_AUTO_ATTEMPTS });
+    await view.findByText('1 条记录同步失败 · 点击处理');
+  } finally {
+    jest.useRealTimers();
+  }
 });

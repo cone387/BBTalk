@@ -8,6 +8,8 @@ import {
   cancelSubmission,
   discardSubmission,
   reviseSubmission,
+  nextOutboxRetryDelay,
+  isActionableOutboxEntry,
   MAX_AUTO_ATTEMPTS,
 } from '../../src/services/outbox';
 import { setSession, clearSession, getSession } from '../../src/services/session';
@@ -453,4 +455,63 @@ test('cancelSubmission aborts only the target syncing entry and allows revise or
 
   await discardSubmission('cancellable');
   expect(await listOutbox()).toEqual([]);
+});
+
+test('nextOutboxRetryDelay ignores queued edits blocked behind an earlier edit to the same record', async () => {
+  (bbtalkApi.updateBBTalk as jest.Mock).mockRejectedValueOnce(new Error('临时网络超时'));
+
+  await enqueueSubmission({
+    ...input(),
+    id: 'edit_first',
+    recordId: 'same_rec',
+    expectedUpdatedAt: 'v1',
+    payload: { content: '第一次修改', visibility: 'private', tags: [], attachments: [] },
+  });
+  await enqueueSubmission({
+    ...input(),
+    id: 'edit_second',
+    recordId: 'same_rec',
+    expectedUpdatedAt: 'v2',
+    payload: { content: '第二次修改', visibility: 'private', tags: [], attachments: [] },
+  });
+
+  await drainOutbox();
+  const delay = await nextOutboxRetryDelay();
+  expect(delay).not.toBeNull();
+  expect(delay!).toBeGreaterThan(1_000);
+});
+
+test('going offline mid-flight returns the entry to queued without burning an automatic attempt', async () => {
+  let online = true;
+  (bbtalkApi.createBBTalk as jest.Mock).mockImplementationOnce(async () => {
+    online = false;
+    throw new Error('Network request failed');
+  });
+
+  await enqueueSubmission({ ...input(), id: 'offline_drop' });
+  await drainOutbox(getSession(), () => online);
+
+  const [entry] = await listOutbox();
+  expect(entry).toMatchObject({ id: 'offline_drop', state: 'queued', attempts: 0 });
+  expect(entry.nextRetryAt).toBeUndefined();
+});
+
+test('retrySubmission clears stale lastError and isActionableOutboxEntry matches only user-actionable states', async () => {
+  await enqueueSubmission({ ...input(), id: 'err_entry' });
+  (bbtalkApi.createBBTalk as jest.Mock).mockRejectedValueOnce({ status: 422, message: '正文过长' });
+  await drainOutbox();
+  expect((await listOutbox())[0]).toMatchObject({ state: 'failed', lastError: '正文过长' });
+
+  await retrySubmission('err_entry');
+  const [retried] = await listOutbox();
+  expect(retried.state).toBe('queued');
+  expect(retried.error).toBeUndefined();
+  expect(retried.lastError).toBeUndefined();
+
+  expect(isActionableOutboxEntry({ state: 'synced' })).toBe(false);
+  expect(isActionableOutboxEntry({ state: 'queued' })).toBe(false);
+  expect(isActionableOutboxEntry({ state: 'syncing' })).toBe(false);
+  expect(isActionableOutboxEntry({ state: 'queued', paused: true })).toBe(true);
+  expect(isActionableOutboxEntry({ state: 'failed' })).toBe(true);
+  expect(isActionableOutboxEntry({ state: 'conflict' })).toBe(true);
 });

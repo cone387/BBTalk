@@ -9,8 +9,10 @@ import { isSyncOnline, updateSyncConnectivity } from '../services/syncConnectivi
 export default function OutboxSync() {
   useEffect(() => {
     let active = true;
-    let wakeIgnoreBackoff = false;
+    let inFlight = false;
+    let pendingKick: 'none' | 'respect' | 'ignore' = 'none';
     let backoffTimer: ReturnType<typeof setTimeout> | null = null;
+    let retryScheduleSeq = 0;
     const canRun = () => active && AppState.currentState === 'active' && isSyncOnline();
 
     const clearBackoffTimer = () => {
@@ -22,10 +24,12 @@ export default function OutboxSync() {
 
     const scheduleNextRetry = () => {
       clearBackoffTimer();
-      if (!canRun()) return;
+      const seq = ++retryScheduleSeq;
+      if (!canRun() || inFlight) return;
       void nextOutboxRetryDelay(getSession())
         .then(delay => {
-          if (!active || delay === null || !canRun()) return;
+          if (!active || seq !== retryScheduleSeq || inFlight || delay === null || !canRun()) return;
+          clearBackoffTimer();
           if (delay <= 0) return;
           backoffTimer = setTimeout(() => {
             backoffTimer = null;
@@ -37,18 +41,25 @@ export default function OutboxSync() {
 
     const kick = (ignoreBackoff = false) => {
       if (!canRun()) return;
-      if (ignoreBackoff) wakeIgnoreBackoff = true;
-      const respectBackoff = !ignoreBackoff;
-      void drainOutbox(getSession(), canRun, { respectBackoff })
+      if (inFlight) {
+        if (ignoreBackoff) pendingKick = 'ignore';
+        else if (pendingKick === 'none') pendingKick = 'respect';
+        return;
+      }
+      inFlight = true;
+      retryScheduleSeq += 1;
+      clearBackoffTimer();
+      void drainOutbox(getSession(), canRun, { respectBackoff: !ignoreBackoff })
         .catch(() => {})
         .finally(() => {
+          inFlight = false;
           if (!active) return;
-          if (wakeIgnoreBackoff && !ignoreBackoff) {
-            wakeIgnoreBackoff = false;
-            kick(true);
+          const next = pendingKick;
+          pendingKick = 'none';
+          if (next !== 'none' && canRun()) {
+            kick(next === 'ignore');
             return;
           }
-          if (ignoreBackoff) wakeIgnoreBackoff = false;
           scheduleNextRetry();
         });
     };
@@ -89,6 +100,7 @@ export default function OutboxSync() {
     kick(true);
     return () => {
       active = false;
+      retryScheduleSeq += 1;
       clearBackoffTimer();
       network();
       app.remove();

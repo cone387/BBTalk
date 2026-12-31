@@ -129,7 +129,7 @@ export default function OutboxScreen() {
           .then(value => {
             if (active && isCurrentSession(session)) { setItems([...value].reverse()); setError(''); }
           })
-          .catch(() => { if (active) setError('无法读取同步记录，请重试'); })
+          .catch(() => { if (active && isCurrentSession(session)) setError('无法读取同步记录，请重试'); })
           .finally(() => { if (active) setLoading(false); });
       };
       load();

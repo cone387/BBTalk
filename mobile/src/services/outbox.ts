@@ -43,7 +43,11 @@ export const MAX_CONCURRENT_HEAVY = 1;
 export const MAX_CONCURRENT_MEDIA_PER_ENTRY = 2;
 export const HEAVY_MEDIA_SIZE_BYTES = 5 * 1024 * 1024;
 export const MAX_AUTO_ATTEMPTS = 3;
-export const RETRY_BACKOFF_MS = [15_000, 45_000, 120_000] as const;
+export const RETRY_BACKOFF_MS = [15_000, 45_000] as const;
+
+export function isActionableOutboxEntry(entry: Pick<QueuedSubmission, 'state' | 'paused'>): boolean {
+  return Boolean(entry.paused || entry.state === 'failed' || entry.state === 'conflict');
+}
 
 interface ActiveEntry {
   id: string;
@@ -205,6 +209,7 @@ export function retrySubmission(id: string, resolvedVersion?: string, session = 
     entry.attempts = 0;
     entry.nextRetryAt = undefined;
     entry.error = undefined;
+    entry.lastError = undefined;
     entry.conflict = undefined;
     preferredEntryId = id;
   });
@@ -526,6 +531,10 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       return;
     }
     const retryable = isRetryableSubmissionError(error);
+    if (!canRun() && retryable) {
+      await patch(entryId, { state: 'queued', nextRetryAt: undefined }, session);
+      return;
+    }
     const reason = error?.message || '同步未完成，内容保留在本机';
     await mutate(session, entries => {
       const item = entries.find(candidate => candidate.id === entryId);
@@ -535,7 +544,12 @@ async function processEntry(initialEntry: QueuedSubmission, session: Session, ca
       item.lastError = reason;
       item.error = reason;
       if (retryable && attempts < MAX_AUTO_ATTEMPTS) {
-        const delayMs = RETRY_BACKOFF_MS[Math.min(attempts - 1, RETRY_BACKOFF_MS.length - 1)];
+        const baseDelayMs = RETRY_BACKOFF_MS[Math.min(attempts - 1, RETRY_BACKOFF_MS.length - 1)];
+        const retryAfterMs =
+          typeof error?.retryAfter === 'number' && Number.isFinite(error.retryAfter) && error.retryAfter > 0
+            ? Math.min(error.retryAfter * 1000, 300_000)
+            : 0;
+        const delayMs = Math.max(baseDelayMs, retryAfterMs);
         item.state = 'queued';
         item.nextRetryAt = new Date(Date.now() + delayMs).toISOString();
       } else {
@@ -558,11 +572,24 @@ export async function nextOutboxRetryDelay(session = getSession()): Promise<numb
   if (!session.scope || !isCurrentSession(session)) return null;
   const entries = await listOutbox(session);
   const now = Date.now();
+  const running = activeForGeneration(session.generation);
+  const runningRecordIds = new Set(running.map(item => item.recordId).filter(Boolean) as string[]);
+  const earliestByRecordId = new Map<string, string>();
+  for (const entry of entries) {
+    if (!['queued', 'syncing'].includes(entry.state) || entry.paused) continue;
+    if (entry.recordId && !earliestByRecordId.has(entry.recordId)) {
+      earliestByRecordId.set(entry.recordId, entry.id);
+    }
+  }
   let earliest: number | null = null;
   for (const entry of entries) {
     if (entry.state !== 'queued' || entry.paused) continue;
     const key = operationKey(session.generation, entry.id);
     if (activeEntries.has(key) || resolvingEntries.has(key)) continue;
+    if (entry.recordId) {
+      if (runningRecordIds.has(entry.recordId)) continue;
+      if (earliestByRecordId.get(entry.recordId) !== entry.id) continue;
+    }
     if (!entry.nextRetryAt) return 0;
     const target = Date.parse(entry.nextRetryAt);
     const wait = Number.isFinite(target) ? Math.max(0, target - now) : 0;

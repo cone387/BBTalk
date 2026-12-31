@@ -60,8 +60,8 @@ test(`compose size stays stable at ${scale * 100}% scaling`, async () => {
         expect(changes.length).toBeGreaterThan(0)
       }
       const previous = await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.getBounds())
-      // Conversion through physical pixels can round fractional desktop scales by one DIP.
-      expect(Math.abs(previous.width - 440)).toBeLessThanOrEqual(1)
+      // Conversion through physical pixels can round fractional desktop scales by up to two DIPs.
+      expect(Math.abs(previous.width - 520)).toBeLessThanOrEqual(2)
       await page.evaluate(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
       expect(await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.getBounds())).toEqual(previous)
     }

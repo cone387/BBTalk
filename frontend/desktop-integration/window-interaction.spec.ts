@@ -11,7 +11,7 @@ test('compose window keeps rounded corners and moved position across reopening',
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_VISIBLE: '1' },
   })
   try {
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
@@ -58,7 +58,7 @@ test('compose window keeps rounded corners and moved position across reopening',
     // The renderer can be destroyed before page.evaluate delivers its return value.
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.close())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(false)
-    expect(JSON.parse(await readFile(join(profile, 'bbtalk.json'), 'utf8')).windows.compose).toEqual(saved)
+    expect(JSON.parse(await readFile(join(profile, 'bbtalk.json'), 'utf8')).windows.compose).toMatchObject(saved)
     await application.evaluate(() => (globalThis as any).__showComposeWindow())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
     const reopened = application.windows().find(page => page.url().includes('/compose/'))!

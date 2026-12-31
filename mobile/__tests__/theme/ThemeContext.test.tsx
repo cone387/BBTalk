@@ -13,6 +13,9 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => mockStoredTheme),
   setItem: jest.fn(async () => undefined),
 }));
+jest.mock('../../src/services/widget', () => ({
+  setWidgetTheme: jest.fn(),
+}));
 
 import React from 'react';
 import { Text } from 'react-native';

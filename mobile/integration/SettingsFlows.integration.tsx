@@ -167,8 +167,7 @@ test('account deletion failure retains the confirmation and password for retry',
   (userApi.deleteAccount as jest.Mock).mockRejectedValue(new Error('服务不可用'));
   const onLogout = jest.fn();
   const screen = render(<AccountSecurityScreen onLogout={onLogout} />);
-  await screen.findByText('获取验证码');
-  fireEvent.press(screen.getByLabelText('删除账号'));
+  fireEvent.press(await screen.findByLabelText('删除账号'));
   await act(async () => (xConfirm as jest.Mock).mock.calls[0][2]());
   fireEvent.changeText(screen.getByPlaceholderText('输入密码'), 'password-2026');
   fireEvent.press(screen.getByText('确认删除'));

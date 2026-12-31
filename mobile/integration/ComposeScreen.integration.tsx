@@ -404,7 +404,8 @@ test('discard waits for previous writes and never restores discarded input', asy
 
 test('new records stay private without a public toggle while legacy public records can revert to private', async () => {
   const screen = mount(); await act(async () => {});
-  expect(screen.getByText('仅自己可见')).toBeTruthy();
+  expect(screen.getByText('保存')).toBeTruthy();
+  expect(screen.queryByText('公开可见')).toBeNull();
   expect(screen.queryByLabelText('修改可见性')).toBeNull();
   screen.unmount();
 
@@ -413,7 +414,7 @@ test('new records stay private without a public toggle while legacy public recor
   await act(async () => {});
   expect(legacy.getByText('公开可见')).toBeTruthy();
   fireEvent.press(legacy.getByLabelText('修改可见性'));
-  expect(legacy.getByText('仅自己可见')).toBeTruthy();
+  expect(legacy.queryByText('公开可见')).toBeNull();
   expect(legacy.queryByLabelText('修改可见性')).toBeNull();
   expect(xConfirm).not.toHaveBeenCalled();
   expect(xActionSheet).not.toHaveBeenCalled();

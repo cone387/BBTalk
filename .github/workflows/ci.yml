@@ -15,8 +15,8 @@ jobs:
     name: Repository root layout
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 20
       - run: node scripts/check-root-layout.mjs
@@ -29,15 +29,15 @@ jobs:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.7'
           enable-cache: true
@@ -55,7 +55,7 @@ jobs:
           uv run coverage report
 
       - name: Set up Node for coverage gate
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
 
@@ -64,7 +64,7 @@ jobs:
 
       - name: Upload backend coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-backend
           path: backend/coverage/
@@ -74,7 +74,7 @@ jobs:
     name: Native proxy routes and private media
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker pull nginx:alpine
       - name: Exercise both Nginx deployment templates
         run: python scripts/tests/test_nginx_routes.py
@@ -105,11 +105,11 @@ jobs:
     env:
       TEST_DATABASE_URL: postgresql://bbtalk_test:bbtalk_test@127.0.0.1:5432/bbtalk_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.7'
       - run: uv sync --frozen
@@ -139,11 +139,11 @@ jobs:
     env:
       TEST_DATABASE_URL: mysql+pymysql://root:bbtalk_test@127.0.0.1:3306/bbtalk_test
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.7'
       - run: uv sync --frozen
@@ -158,10 +158,10 @@ jobs:
         working-directory: mobile
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -178,7 +178,7 @@ jobs:
 
       - name: Upload mobile coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-mobile
           path: mobile/coverage/
@@ -198,10 +198,10 @@ jobs:
         working-directory: desktop
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -218,7 +218,7 @@ jobs:
 
       - name: Upload desktop coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-desktop
           path: desktop/coverage/
@@ -238,10 +238,10 @@ jobs:
         working-directory: frontend
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 20
           cache: npm
@@ -261,7 +261,7 @@ jobs:
 
       - name: Upload Web coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-web
           path: frontend/coverage/
@@ -276,12 +276,12 @@ jobs:
         run: npm run build
 
       - name: Set up Python for isolated browser backend
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.13'
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           version: '0.11.7'
 
@@ -297,7 +297,7 @@ jobs:
 
       - name: Upload browser test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: web-browser-report
           path: |
@@ -317,7 +317,7 @@ jobs:
 
       - name: Upload Electron integration artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-window-report
           path: frontend/desktop-test-results/

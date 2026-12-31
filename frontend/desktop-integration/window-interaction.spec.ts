@@ -5,31 +5,26 @@ import { resolve, join } from 'node:path'
 import { createRequire } from 'node:module'
 const executablePath = createRequire(import.meta.url)('../../desktop/node_modules/electron') as string
 
-test('real ball overlay suspends during editing; rounded corners and moved position survive reopening', async ({}, testInfo) => {
+test('compose window keeps rounded corners and moved position across reopening', async ({}, testInfo) => {
   test.setTimeout(30_000)
   const profile = await mkdtemp(join(tmpdir(), 'bbtalk-window-input-'))
   const application = await electron.launch({
     executablePath,
     args: [resolve('../desktop/out/main/integration.js'), '--no-sandbox'],
-    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile, BBTALK_INTEGRATION_WITH_BALL: '1' },
+    env: { ...process.env, BBTALK_INTEGRATION_USER_DATA: profile },
   })
   try {
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
     const page = application.windows().find(page => page.url().includes('/compose/'))!
-    const ball = application.windows().find(page => page.url().includes('/ball/'))!
     await expect(page.getByPlaceholder('你要BB什么？')).toBeVisible()
     await page.evaluate(async () => { await new Promise(resolve => setTimeout(resolve, 500)) })
     const initial = await application.evaluate(({ BrowserWindow, screen }) => {
       const compose = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!
-      const overlay = BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/ball/'))!
       ;(globalThis as any).__inputChanges = 0
       compose.on('resize', () => (globalThis as any).__inputChanges++)
       compose.on('move', () => (globalThis as any).__inputChanges++)
-      return { bounds: compose.getBounds(), area: screen.getDisplayMatching(compose.getBounds()).workArea, overlayVisible: overlay.isVisible() }
+      return { bounds: compose.getBounds(), area: screen.getDisplayMatching(compose.getBounds()).workArea }
     })
-    expect(initial.overlayVisible).toBe(false)
-    await ball.evaluate(() => window.desktop.ball.setIgnoreMouseEvents(true))
-    expect(await application.evaluate(() => (globalThis as any).__ballForwarding)).toBe(false)
     expect(initial.bounds.x).toBe(Math.round(initial.area.x + (initial.area.width - initial.bounds.width) / 2))
     expect(Math.abs(initial.bounds.y - Math.round(initial.area.y + (initial.area.height - initial.bounds.height) / 2))).toBeLessThanOrEqual(1)
     const mouseStart = Date.now()
@@ -64,7 +59,7 @@ test('real ball overlay suspends during editing; rounded corners and moved posit
     await application.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find(win => win.webContents.getURL().includes('/compose/'))!.close())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(false)
     expect(JSON.parse(await readFile(join(profile, 'bbtalk.json'), 'utf8')).windows.compose).toEqual(saved)
-    await ball.evaluate(() => window.desktop.compose.show())
+    await application.evaluate(() => (globalThis as any).__showComposeWindow())
     await expect.poll(() => application.windows().some(page => page.url().includes('/compose/'))).toBe(true)
     const reopened = application.windows().find(page => page.url().includes('/compose/'))!
     await expect(reopened.getByPlaceholder('你要BB什么？')).toBeVisible()

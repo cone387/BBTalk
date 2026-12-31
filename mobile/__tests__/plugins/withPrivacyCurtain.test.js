@@ -100,7 +100,11 @@ describe('native privacy curtain patch', () => {
   });
 
   it('does not alter the secure-text-field capture layer', () => {
-    const section = (text) => text.slice(text.indexOf('  private func preventScreenshots()'), text.indexOf('  private func enableAppSwitcherProtection()'));
+    const normalize = (text) => text.replace(/\r\n/g, '\n');
+    const section = (text) => {
+      const normalized = normalize(text);
+      return normalized.slice(normalized.indexOf('  private func preventScreenshots()'), normalized.indexOf('  private func enableAppSwitcherProtection()'));
+    };
     expect(section(patchScreenCapture(source, '8.0.10'))).toBe(section(source));
   });
 

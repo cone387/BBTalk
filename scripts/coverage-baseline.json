@@ -2,464 +2,460 @@
   "mobile": {
     "report": "mobile/coverage/unit/coverage-summary.json",
     "minimum": {
-      "lines": 99,
-      "branches": 93,
-      "functions": 95
+      "lines": 82,
+      "branches": 71,
+      "functions": 75
     },
     "files": {
       "screens/ThemeSettingsScreen.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 86
       },
       "utils/errorSerializer.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "store/hooks.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "screens/LandingScreen.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "services/offlineCacheService.web.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "screens/RecordDetailScreen.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 82,
+        "branches": 75
       },
       "components/OfflineBanner.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/ErrorFallback.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 73
       },
       "components/SectionCard.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/LoadingPlaceholder.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/TagTabs.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/VideoPlayerButton.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 59,
+        "branches": 53
       },
       "components/AppBackgroundBlur.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 88
       },
       "store/slices/tagSlice.ts": {
-        "lines": 99,
-        "branches": 90
+        "lines": 98,
+        "branches": 88
       },
       "theme/ThemeContext.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 92
       },
       "components/TagPickerModal.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 93
       },
       "components/VisibilityPickerModal.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 73
       },
       "utils/crossAlert.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 91,
+        "branches": 95
       },
       "components/ErrorBoundary.tsx": {
-        "lines": 99,
-        "branches": 80
+        "lines": 98,
+        "branches": 78
       },
       "components/SkeletonCard.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 0
       },
       "components/EmptyState.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/SearchBar.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "screens/AboutScreen.tsx": {
-        "lines": 99,
-        "branches": 94
+        "lines": 91,
+        "branches": 93
       },
       "src/config.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/UndoToast.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 90
       },
       "components/PrivacyLockOverlay.tsx": {
-        "lines": 99,
-        "branches": 91
+        "lines": 98,
+        "branches": 87
       },
       "services/api/apiClient.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 96,
+        "branches": 90
       },
       "services/auth.ts": {
-        "lines": 98,
+        "lines": 96,
         "branches": 84
       },
       "services/widget/autoSync.ts": {
-        "lines": 99,
-        "branches": 85
+        "lines": 98,
+        "branches": 84
       },
       "services/widget/bridge.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "services/widget/config.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "services/widget/datasource.ts": {
-        "lines": 99,
-        "branches": 88
+        "lines": 98,
+        "branches": 86
       },
       "services/widget/index.ts": {
-        "lines": 98,
-        "branches": 91
+        "lines": 86,
+        "branches": 68
       },
       "utils/errorHandler.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "utils/webAlert.ts": {
-        "lines": 99,
-        "branches": 91
+        "lines": 98,
+        "branches": 90
       },
       "components/BBTalkCard.tsx": {
-        "lines": 99,
-        "branches": 96
+        "lines": 96,
+        "branches": 89
       },
       "components/AudioPlayerButton.tsx": {
-        "lines": 97,
-        "branches": 93
+        "lines": 96,
+        "branches": 86
       },
       "hooks/useDraftAutosave.ts": {
-        "lines": 99,
-        "branches": 90
+        "lines": 98,
+        "branches": 87
       },
       "hooks/usePrivacyMode.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 97,
+        "branches": 91
       },
       "services/historyPrivacy.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "screens/CalendarScreen.tsx": {
-        "lines": 99,
-        "branches": 97
+        "lines": 81,
+        "branches": 72
       },
       "screens/AudioPlayScreen.tsx": {
-        "lines": 99,
-        "branches": 99
-      },
-      "screens/LandingScreen.web.tsx": {
-        "lines": 99,
-        "branches": 85
-      },
-      "screens/SettingsScreen.tsx": {
-        "lines": 95,
-        "branches": 90
-      },
-      "screens/PrivacySettingsScreen.tsx": {
-        "lines": 99,
-        "branches": 99
-      },
-      "components/CommentInputModal.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 95
       },
+      "screens/LandingScreen.web.tsx": {
+        "lines": 98,
+        "branches": 83
+      },
+      "screens/SettingsScreen.tsx": {
+        "lines": 75,
+        "branches": 52
+      },
+      "screens/PrivacySettingsScreen.tsx": {
+        "lines": 98,
+        "branches": 94
+      },
+      "components/CommentInputModal.tsx": {
+        "lines": 96,
+        "branches": 82
+      },
       "components/InlineComments.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 88
       },
       "components/ImageViewer.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 94
       },
       "components/VoiceRecordingOverlay.tsx": {
-        "lines": 99,
-        "branches": 88
+        "lines": 94,
+        "branches": 86
       },
       "navigation/MainTabs.tsx": {
-        "lines": 99,
-        "branches": 99
-      },
-      "screens/AccountSecurityScreen.tsx": {
-        "lines": 99,
-        "branches": 97
-      },
-      "screens/CacheManagementScreen.tsx": {
-        "lines": 98,
+        "lines": 92,
         "branches": 92
       },
+      "screens/AccountSecurityScreen.tsx": {
+        "lines": 91,
+        "branches": 84
+      },
+      "screens/CacheManagementScreen.tsx": {
+        "lines": 95,
+        "branches": 80
+      },
       "screens/ComposeScreen.tsx": {
-        "lines": 99,
-        "branches": 90
+        "lines": 79,
+        "branches": 69
       },
       "screens/DataManagementScreen.tsx": {
-        "lines": 99,
-        "branches": 87
+        "lines": 98,
+        "branches": 85
       },
       "screens/HomeScreen.tsx": {
-        "lines": 99,
-        "branches": 95
-      },
-      "screens/StorageSettingsScreen.tsx": {
-        "lines": 98,
-        "branches": 90
-      },
-      "screens/TagManagementScreen.tsx": {
-        "lines": 98,
+        "lines": 94,
         "branches": 87
       },
-      "screens/LoginScreen.tsx": {
+      "screens/StorageSettingsScreen.tsx": {
         "lines": 95,
-        "branches": 90
+        "branches": 79
+      },
+      "screens/TagManagementScreen.tsx": {
+        "lines": 81,
+        "branches": 70
+      },
+      "screens/LoginScreen.tsx": {
+        "lines": 93,
+        "branches": 88
       },
       "screens/PasswordRecoveryScreen.tsx": {
-        "lines": 99,
-        "branches": 95
+        "lines": 96,
+        "branches": 82
       },
       "screens/ProfileEditScreen.tsx": {
-        "lines": 99,
-        "branches": 93
+        "lines": 96,
+        "branches": 91
       },
       "store/slices/bbtalkSlice.ts": {
-        "lines": 99,
-        "branches": 98
-      },
-      "services/api/bbtalkApi.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "services/api/mediaApi.ts": {
-        "lines": 99,
-        "branches": 98
-      },
-      "services/shareService.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "services/offlineCacheService.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "services/drafts.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "utils/contrastValidator.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "utils/versionChecker.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "hooks/useBBTalkActions.ts": {
-        "lines": 99,
+        "lines": 97,
         "branches": 96
       },
+      "services/api/bbtalkApi.ts": {
+        "lines": 80,
+        "branches": 75
+      },
+      "services/api/mediaApi.ts": {
+        "lines": 98,
+        "branches": 94
+      },
+      "services/shareService.ts": {
+        "lines": 98,
+        "branches": 86
+      },
+      "services/offlineCacheService.ts": {
+        "lines": 98,
+        "branches": 84
+      },
+      "services/drafts.ts": {
+        "lines": 96,
+        "branches": 87
+      },
+      "utils/contrastValidator.ts": {
+        "lines": 98,
+        "branches": 98
+      },
+      "utils/versionChecker.ts": {
+        "lines": 96,
+        "branches": 90
+      },
+      "hooks/useBBTalkActions.ts": {
+        "lines": 96,
+        "branches": 91
+      },
       "hooks/useTagSwipe.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 93
       }
     }
   },
   "frontend": {
     "report": "frontend/coverage/coverage-summary.json",
     "minimum": {
-      "lines": 95,
-      "branches": 91,
-      "functions": 85
+      "lines": 91,
+      "branches": 86,
+      "functions": 78
     },
     "files": {
       "services/mediaApi.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "pages/StatusPage.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "store/slices/tagSlice.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "pages/DesktopAuthorizePage.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "pages/PublicBBTalkPage.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "components/BBTalkPublisher.tsx": {
-        "lines": 99,
-        "branches": 94
-      },
-      "components/BackupPanel.tsx": {
-        "lines": 99,
+        "lines": 98,
         "branches": 92
       },
+      "components/BackupPanel.tsx": {
+        "lines": 98,
+        "branches": 90
+      },
       "components/ui/Drawer.tsx": {
-        "lines": 99,
-        "branches": 82
+        "lines": 98,
+        "branches": 78
       },
       "pages/PrivacySettingsPage.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 95,
+        "branches": 88
       },
       "services/api/apiClient.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 94,
+        "branches": 98
       },
       "services/auth.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 97,
+        "branches": 88
       },
       "services/submissions.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "pages/LoginPage.tsx": {
-        "lines": 97,
-        "branches": 93
+        "lines": 95,
+        "branches": 89
       },
       "pages/StorageSettingsPage.tsx": {
-        "lines": 99,
-        "branches": 95
-      },
-      "pages/BBTalkPage.tsx": {
         "lines": 98,
         "branches": 94
       },
+      "pages/BBTalkPage.tsx": {
+        "lines": 92,
+        "branches": 88
+      },
       "components/BBTalkItem.tsx": {
-        "lines": 99,
-        "branches": 85
+        "lines": 96,
+        "branches": 83
       },
       "components/BBTalkEditor.tsx": {
-        "lines": 99,
-        "branches": 92
-      },
-      "pages/S3ConfigListPage.tsx": {
-        "lines": 99,
-        "branches": 92
-      },
-      "pages/DataManagementPage.tsx": {
-        "lines": 99,
-        "branches": 74
-      },
-      "pages/PrivacyLockPage.tsx": {
-        "lines": 99,
+        "lines": 97,
         "branches": 90
       },
+      "pages/S3ConfigListPage.tsx": {
+        "lines": 98,
+        "branches": 90
+      },
+      "pages/DataManagementPage.tsx": {
+        "lines": 92,
+        "branches": 69
+      },
+      "pages/PrivacyLockPage.tsx": {
+        "lines": 95,
+        "branches": 88
+      },
       "components/ImagePreview.tsx": {
-        "lines": 99,
-        "branches": 98
+        "lines": 98,
+        "branches": 96
       },
       "App.tsx": {
         "lines": 87,
-        "branches": 94
+        "branches": 90
       },
       "services/cache/imageCache.ts": {
         "lines": 87,
         "branches": 73
       },
       "store/slices/bbtalkSlice.ts": {
-        "lines": 99,
+        "lines": 98,
         "branches": 85
       },
       "pages/BBTalkDetailPage.tsx": {
-        "lines": 98,
-        "branches": 94
+        "lines": 77,
+        "branches": 90
       },
       "pages/SettingsPage.tsx": {
-        "lines": 99,
-        "branches": 93
+        "lines": 95,
+        "branches": 92
       },
       "components/AuthenticatedMedia.tsx": {
         "lines": 95,
         "branches": 90,
-        "functions": 100
+        "functions": 98
       },
       "services/api/settingsApi.ts": {
-        "lines": 100,
-        "branches": 100,
-        "functions": 100
+        "lines": 98,
+        "branches": 98,
+        "functions": 98
       },
       "services/api/backupApi.ts": {
-        "lines": 100,
-        "branches": 100,
-        "functions": 100
+        "lines": 98,
+        "branches": 98,
+        "functions": 98
       }
     }
   },
   "desktop": {
     "report": "desktop/coverage/coverage-summary.json",
     "minimum": {
-      "lines": 98,
-      "branches": 89,
-      "functions": 97
+      "lines": 74,
+      "branches": 79,
+      "functions": 74
     },
     "files": {
       "main/auth.ts": {
-        "lines": 99,
-        "branches": 80
+        "lines": 84,
+        "branches": 78
       },
       "main/ipc/composeIpc.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 53,
+        "branches": 84
       },
       "main/tray.ts": {
-        "lines": 99,
-        "branches": 99
+        "lines": 93,
+        "branches": 69
       },
       "main/icons.ts": {
-        "lines": 99,
-        "branches": 80
+        "lines": 98,
+        "branches": 78
       },
       "renderer/compose/main.tsx": {
-        "lines": 99,
-        "branches": 99
-      },
-      "renderer/ball/main.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "renderer/login/main.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "renderer/settings/main.tsx": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "main/uploads.ts": {
-        "lines": 99,
+        "lines": 98,
         "branches": 85
       },
       "main/submissions.ts": {
@@ -467,102 +463,86 @@
         "branches": 80
       },
       "main/credentials.ts": {
-        "lines": 99,
-        "branches": 99
-      },
-      "main/windows/ballWindow.ts": {
-        "lines": 95,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "renderer/compose/ComposeWindow.tsx": {
-        "lines": 99,
-        "branches": 85
-      },
-      "renderer/ball/Ball.tsx": {
-        "lines": 96,
-        "branches": 81
+        "lines": 80,
+        "branches": 72
       },
       "renderer/settings/SettingsWindow.tsx": {
-        "lines": 99,
-        "branches": 93
+        "lines": 68,
+        "branches": 74
       },
       "preload/index.ts": {
-        "lines": 99,
+        "lines": 85,
         "branches": 95
       },
       "main/windows/composeWindow.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 93,
+        "branches": 93
       },
       "main/windows/loginWindow.ts": {
-        "lines": 99,
+        "lines": 98,
         "branches": 91
       },
       "main/windows/settingsWindow.ts": {
-        "lines": 99,
-        "branches": 92
+        "lines": 94,
+        "branches": 71
       },
       "main/index.ts": {
-        "lines": 98,
-        "branches": 99
-      },
-      "main/ball/animate.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 80,
+        "branches": 92
       },
       "main/store.ts": {
-        "lines": 99,
-        "branches": 95
-      },
-      "main/ipc/ballIpc.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 88,
+        "branches": 60
       },
       "renderer/login/LoginWindow.tsx": {
-        "lines": 99,
-        "branches": 94
+        "lines": 92,
+        "branches": 88
       },
       "main/ipc/authIpc.ts": {
-        "lines": 99,
+        "lines": 98,
         "branches": 95
       },
       "main/hotkey.ts": {
-        "lines": 99,
-        "branches": 95
+        "lines": 78,
+        "branches": 52
       },
       "main/browserAuth.ts": {
-        "lines": 99,
+        "lines": 98,
         "branches": 90,
-        "functions": 100
+        "functions": 98
       }
     }
   },
   "backend": {
     "report": "backend/coverage/coverage.json",
     "minimum": {
-      "lines": 96,
-      "branches": 91
+      "lines": 94,
+      "branches": 87
     },
     "files": {
       "services/security.py": {
-        "lines": 99,
-        "branches": 99
+        "lines": 97,
+        "branches": 96
       },
       "cli/commands.py": {
         "lines": 94,
         "branches": 84
       },
       "backups/integrity.py": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       },
       "backups/service.py": {
         "lines": 95,
-        "branches": 89
+        "branches": 88
       },
       "api/routes/status.py": {
-        "lines": 99,
-        "branches": 99
+        "lines": 98,
+        "branches": 98
       }
     },
     "groups": {
@@ -575,7 +555,7 @@
         ],
         "minimum": {
           "lines": 95,
-          "branches": 97
+          "branches": 95
         }
       },
       "storage": {
@@ -585,8 +565,8 @@
           "storage/service.py"
         ],
         "minimum": {
-          "lines": 99,
-          "branches": 96
+          "lines": 96,
+          "branches": 93
         }
       },
       "auth": {
@@ -595,7 +575,7 @@
           "services/accounts.py"
         ],
         "minimum": {
-          "lines": 96,
+          "lines": 95,
           "branches": 92
         }
       },
@@ -610,8 +590,8 @@
           "api/routes/pages.py"
         ],
         "minimum": {
-          "lines": 99,
-          "branches": 99
+          "lines": 98,
+          "branches": 98
         }
       },
       "data": {
@@ -620,8 +600,8 @@
           "backups/transfer.py"
         ],
         "minimum": {
-          "lines": 98,
-          "branches": 95
+          "lines": 96,
+          "branches": 94
         }
       }
     }

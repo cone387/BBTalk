@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config'
+import { getAuthPolicy, loginAsDemo } from '../services/auth'
+import { hydrateUserPreferences } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
 import webWorkspace from '../assets/product/workspace.png'
@@ -29,6 +31,9 @@ export const LANDING_PAGE_TITLE = 'BBTalk · 你的私人碎碎念 — 防偷窥
 export default function LandingPage() {
   const { isDark, setThemePreference } = useTheme()
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
+  const externalDemoUrl = getPublicSetting('VITE_DEMO_URL').trim()
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(false)
+  const [demoLaunching, setDemoLaunching] = useState(false)
   const promoVideoRef = useRef<HTMLVideoElement>(null)
   const [promoStarted, setPromoStarted] = useState(false)
   const [activeSection, setActiveSection] = useState<NavSectionId | null>(() => {
@@ -45,6 +50,41 @@ export default function LandingPage() {
     document.title = LANDING_PAGE_TITLE
     return () => { document.title = previousTitle }
   }, [])
+
+  useEffect(() => {
+    if (externalDemoUrl || typeof fetch !== 'function') return
+    const controller = new AbortController()
+    getAuthPolicy(controller.signal)
+      .then(policy => {
+        if (!controller.signal.aborted) {
+          setDemoLoginEnabled(policy.demo_login_enabled === true)
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [externalDemoUrl])
+
+  const handleDemoStart = async () => {
+    if (demoLaunching) return
+    setDemoLaunching(true)
+    try {
+      const result = await loginAsDemo()
+      if (result.success) {
+        localStorage.removeItem('bbtalk_privacy_mode')
+        localStorage.removeItem('bbtalk_privacy_timestamp')
+        localStorage.setItem('bbtalk_last_activity', String(Date.now()))
+        try { sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1') } catch { /* ignore */ }
+        void hydrateUserPreferences({ force: true, notify: false })
+        window.location.href = '/'
+        return
+      }
+      window.location.href = '/login'
+    } catch {
+      window.location.href = '/login'
+    } finally {
+      setDemoLaunching(false)
+    }
+  }
 
   useEffect(() => {
     let rafId = 0
@@ -233,6 +273,27 @@ export default function LandingPage() {
           立即开始
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"></path></svg>
         </Link>
+        {externalDemoUrl ? (
+          <a
+            href={externalDemoUrl}
+            data-testid="landing-demo-cta"
+            className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition"
+          >
+            <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            一键体验 Demo
+          </a>
+        ) : demoLoginEnabled ? (
+          <button
+            type="button"
+            disabled={demoLaunching}
+            onClick={() => void handleDemoStart()}
+            data-testid="landing-demo-cta"
+            className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition disabled:opacity-60"
+          >
+            <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            {demoLaunching ? '正在进入 Demo...' : '一键体验 Demo'}
+          </button>
+        ) : null}
         <a href="#download" className="landing-cta-secondary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium transition">
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
           下载客户端

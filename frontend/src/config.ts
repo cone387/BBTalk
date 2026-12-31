@@ -8,6 +8,7 @@ const defaults = {
   VITE_PRIVACY_TIMEOUT_MINUTES: () => import.meta.env.VITE_PRIVACY_TIMEOUT_MINUTES || '5',
   VITE_SHOW_PRIVACY_COUNTDOWN: () => import.meta.env.VITE_SHOW_PRIVACY_COUNTDOWN || 'false',
   VITE_MEDIA_URL_PROTOCOL: () => import.meta.env.VITE_MEDIA_URL_PROTOCOL || '',
+  VITE_DEMO_URL: () => import.meta.env.VITE_DEMO_URL || '',
 }
 
 export const MIIT_BEIAN_URL = 'https://beian.miit.gov.cn/'

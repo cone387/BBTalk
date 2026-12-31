@@ -37,6 +37,7 @@ def test_policy_reports_email_modes(app):
             'email_code_enabled': True,
             'email_verification_required': True,
             'password_recovery_enabled': True,
+            'demo_login_enabled': False,
         }
 
         app.state.settings.email_code_enabled = False
@@ -49,6 +50,7 @@ def test_policy_reports_email_modes(app):
             'email_code_enabled': False,
             'email_verification_required': False,
             'password_recovery_enabled': False,
+            'demo_login_enabled': False,
         }
 
         app.state.settings.email_code_enabled = False
@@ -61,6 +63,7 @@ def test_policy_reports_email_modes(app):
             'email_code_enabled': False,
             'email_verification_required': True,
             'password_recovery_enabled': False,
+            'demo_login_enabled': False,
         }
 
 

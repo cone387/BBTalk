@@ -7,13 +7,14 @@ import bbtalkReducer from '../src/store/slices/bbtalkSlice';
 
 const auth = vi.hoisted(() => ({
   verify: vi.fn(),
-  user: { id: 1, username: 'u_alice', email: 'alice@example.com', display_name: 'Alice' } as {
-    id: number; username: string; email: string; display_name: string;
+  loginAsDemo: vi.fn(),
+  user: { id: 1, username: 'u_alice', email: 'alice@example.com', display_name: 'Alice', is_demo: false } as {
+    id: number; username: string; email: string; display_name: string; is_demo?: boolean;
   } | null,
 }));
 const api = vi.hoisted(() => ({ createBBTalk: vi.fn() }));
 const boundary = vi.hoisted(() => ({ navigate: vi.fn() }));
-vi.mock('../src/services/auth', () => ({ verifyPassword: auth.verify, getCurrentUser: () => auth.user }));
+vi.mock('../src/services/auth', () => ({ verifyPassword: auth.verify, loginAsDemo: auth.loginAsDemo, getCurrentUser: () => auth.user }));
 vi.mock('../src/services/api', () => ({ bbtalkApi: api }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => boundary.navigate }));
 vi.mock('../src/components/BBTalkEditor', () => ({
@@ -33,8 +34,9 @@ beforeEach(() => {
   localStorage.clear();
   localStorage.setItem('bbtalk_privacy_mode', 'true');
   localStorage.setItem('bbtalk_privacy_timestamp', '12345');
-  auth.user = { id: 1, username: 'u_alice', email: 'alice@example.com', display_name: 'Alice' };
+  auth.user = { id: 1, username: 'u_alice', email: 'alice@example.com', display_name: 'Alice', is_demo: false };
   auth.verify.mockResolvedValue({ success: true });
+  auth.loginAsDemo.mockResolvedValue({ success: true });
   api.createBBTalk.mockImplementation(async (data: { content: string }) => createdRecord(data.content));
   Object.defineProperty(window, 'innerWidth', { value: 1024, configurable: true, writable: true });
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -105,6 +107,16 @@ describe('password unlock', () => {
     fireEvent.change(passwordField(), { target: { value: 'correct' } });
     fireEvent.click(screen.getByRole('button', { name: '解锁' }));
     await waitFor(() => expect(auth.verify).toHaveBeenCalledWith('correct'));
+    await waitFor(() => expect(boundary.navigate).toHaveBeenCalledWith('/', { replace: true }));
+    expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull();
+  });
+
+  it('offers one-click demo unlock for demo sessions without requiring a password', async () => {
+    auth.user = { id: 2, username: 'demo', email: 'demo@example.com', display_name: 'Demo User', is_demo: true };
+    lockPage();
+    expect(screen.queryByPlaceholderText('请输入密码以继续')).toBeNull();
+    fireEvent.click(screen.getByTestId('demo-unlock-button'));
+    await waitFor(() => expect(auth.loginAsDemo).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(boundary.navigate).toHaveBeenCalledWith('/', { replace: true }));
     expect(localStorage.getItem('bbtalk_privacy_mode')).toBeNull();
   });

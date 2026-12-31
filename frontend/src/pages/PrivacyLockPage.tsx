@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../store/hooks'
 import { createBBTalkAsync } from '../store/slices/bbtalkSlice'
-import { verifyPassword, getCurrentUser } from '../services/auth'
+import { verifyPassword, getCurrentUser, loginAsDemo } from '../services/auth'
 import BBTalkEditor from '../components/BBTalkEditor'
 import type { BBTalkFormData } from '../types'
 
@@ -97,8 +97,30 @@ export default function PrivacyLockPage() {
     navigate('/login', { replace: true })
   }
 
-  const hasSessionUser = Boolean(getCurrentUser())
+  const currentUser = getCurrentUser()
+  const hasSessionUser = Boolean(currentUser)
+  const isDemoUser = Boolean(currentUser?.is_demo)
   const needsReauth = !hasSessionUser || Boolean(error && /未登录|已过期/.test(error))
+
+  // Demo 账号免密一键解锁（便于体验防偷窥锁屏与锁定态速记闭环）
+  const handleDemoUnlock = async () => {
+    setIsVerifying(true)
+    setError(null)
+    try {
+      const result = await loginAsDemo()
+      if (result.success) {
+        handleUnlock()
+      } else if (result.error && /未登录|已过期/.test(result.error)) {
+        handleReturnToLogin()
+      } else {
+        setError(result.error || '体验账号解锁失败，请重试')
+      }
+    } catch {
+      setError('解锁失败，请重试')
+    } finally {
+      setIsVerifying(false)
+    }
+  }
   
   // 密码验证解锁
   const handlePasswordUnlock = async (e: React.FormEvent) => {
@@ -286,6 +308,28 @@ export default function PrivacyLockPage() {
           
           {/* 解锁表单区域 */}
           <div className="flex-1 w-full">
+            {isDemoUser ? (
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="text-center sm:text-left">
+                  <p className="text-sm font-medium" style={{ color: 'var(--color-ink)' }}>
+                    演示模式防窥锁定体验
+                  </p>
+                  <p className="mt-0.5 text-xs leading-5" style={{ color: 'var(--color-muted)' }}>
+                    可在上方直接速记发布，再点击一键解锁查看全部记录
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDemoUnlock()}
+                  disabled={isVerifying}
+                  data-testid="demo-unlock-button"
+                  className="app-button app-button--primary shrink-0 whitespace-nowrap"
+                >
+                  {isVerifying ? '解锁中...' : '一键解锁体验'}
+                </button>
+              </div>
+            ) : (
+              <>
             {/* 移动端：优先显示生物识别按钮 */}
             {isMobile && isBiometricSupported && (
               <button
@@ -375,6 +419,8 @@ export default function PrivacyLockPage() {
                 )}
               </div>
             </form>
+              </>
+            )}
             
             {/* 错误提示与登录失效兜底 */}
             {error && (

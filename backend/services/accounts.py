@@ -6,6 +6,7 @@ from sqlalchemy import delete, select
 from backups.service import delete_user_backups
 from core.errors import fail
 from models import (
+    ApiToken,
     Attachment,
     BBTalk,
     Comment,
@@ -19,14 +20,18 @@ from models import (
     StorageConfig,
     SubmissionReceipt,
     Tag,
+    UserPreferences,
     WelcomeSettings,
 )
+from models.reminders import ReminderDay, ReminderDevice, ReminderPoint, ReminderSettings
 from services.email_codes import normalize_email
 from services.security import hash_password
 from storage.backends import Store
 from storage.service import config_values, store_for
 
 logger = logging.getLogger(__name__)
+DEMO_EMAIL = 'demo@example.com'
+DEMO_USERNAME = 'demo'
 WEAK_PASSWORDS = {
     'password',
     'password123',
@@ -38,20 +43,41 @@ WEAK_PASSWORDS = {
 }
 
 
-def user_data(user):
+def is_demo_account(user) -> bool:
+    if user is None:
+        return False
+    return (
+        normalize_email(getattr(user, 'email', '') or '') == DEMO_EMAIL
+        or (getattr(user, 'username', '') or '').strip().lower() == DEMO_USERNAME
+    )
+
+
+def is_protected_demo_user(user, settings=None) -> bool:
+    return bool(settings and getattr(settings, 'demo_login_enabled', False) and is_demo_account(user))
+
+
+def ensure_not_demo_user(user, settings, message='演示账号不支持此操作'):
+    if is_protected_demo_user(user, settings):
+        fail(403, message, code='demo_account_protected')
+
+
+def user_data(user, settings=None):
     return {
-        key: getattr(user, key)
-        for key in (
-            'id',
-            'username',
-            'email',
-            'display_name',
-            'avatar',
-            'bio',
-            'is_staff',
-            'create_time',
-            'last_login',
-        )
+        **{
+            key: getattr(user, key)
+            for key in (
+                'id',
+                'username',
+                'email',
+                'display_name',
+                'avatar',
+                'bio',
+                'is_staff',
+                'create_time',
+                'last_login',
+            )
+        },
+        'is_demo': is_protected_demo_user(user, settings),
     }
 
 
@@ -123,6 +149,12 @@ def delete_user(db, user):
     )
     for model in (
         WelcomeSettings,
+        UserPreferences,
+        ReminderPoint,
+        ReminderDay,
+        ReminderDevice,
+        ReminderSettings,
+        ApiToken,
         SessionToken,
         DesktopAuthorization,
         EmailCode,

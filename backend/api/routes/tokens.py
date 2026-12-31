@@ -1,12 +1,13 @@
 from datetime import timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 
 from api.dependencies import DB, CurrentUser
 from core.errors import APIError
 from models import ApiToken, now
+from services.accounts import ensure_not_demo_user
 from services.security import generate_api_token
 
 router = APIRouter(prefix='/api/v1/bbtalk/auth/tokens', tags=['API Tokens'])
@@ -52,7 +53,8 @@ def list_tokens(db: DB, user: CurrentUser):
 
 
 @router.post('', status_code=201)
-def create_token(data: CreateApiTokenInput, db: DB, user: CurrentUser):
+def create_token(data: CreateApiTokenInput, request: Request, db: DB, user: CurrentUser):
+    ensure_not_demo_user(user, request.app.state.settings, '演示账号不支持创建个人访问令牌')
     active_count = db.scalar(
         select(func.count())
         .select_from(ApiToken)

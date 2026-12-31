@@ -20,6 +20,7 @@ type FeedbackArea = 'profile' | 'password' | 'email' | 'delete';
 
 export default function AccountSettingsPage() {
   const user = getCurrentUser();
+  const isDemoUser = Boolean(user?.is_demo);
   const [currentEmail, setCurrentEmail] = useState(user?.email || '');
   const [profile, setProfile] = useState({ display_name: user?.display_name || '', bio: user?.bio || '' });
   const [password, setPassword] = useState({ old: '', next: '', confirm: '' });
@@ -202,8 +203,15 @@ export default function AccountSettingsPage() {
     }
   };
 
+  const formDisabled = busy || isDemoUser;
+
   return (
     <SettingsLayout title="账户设置" description="更新个人资料、登录邮箱与密码。" active="/settings/account" backLabel="返回设置">
+      {isDemoUser && (
+        <p role="status" data-testid="demo-account-guard-banner" className="status-banner status-banner--warning mb-6 !p-4 leading-6">
+          当前处于公共 Demo 体验模式：为保障所有访客正常体验，个人资料、密码、邮箱、个人访问令牌与注销账号均已受保护。
+        </p>
+      )}
       <div className="grid items-stretch gap-6 lg:grid-cols-2">
         <form onSubmit={saveProfile} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
           <h2 className="text-lg font-semibold">个人资料</h2>
@@ -212,6 +220,7 @@ export default function AccountSettingsPage() {
             label="显示名称"
             value={profile.display_name}
             maxLength={150}
+            disabled={formDisabled}
             onChange={e => setProfile({ ...profile, display_name: e.target.value })}
             autoComplete="nickname"
           />
@@ -219,11 +228,12 @@ export default function AccountSettingsPage() {
             label="简介"
             rows={3}
             value={profile.bio}
+            disabled={formDisabled}
             onChange={e => setProfile({ ...profile, bio: e.target.value })}
           />
           {feedbackArea === 'profile' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
           {feedbackArea === 'profile' && message && <p role="status" className="status-banner status-banner--success !p-3.5">{message}</p>}
-          <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>保存资料</Button></div>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={formDisabled}>保存资料</Button></div>
         </form>
 
         <form onSubmit={savePassword} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
@@ -234,6 +244,7 @@ export default function AccountSettingsPage() {
             type="password"
             required
             autoComplete="current-password"
+            disabled={formDisabled}
             value={password.old}
             onChange={e => setPassword({ ...password, old: e.target.value })}
           />
@@ -244,6 +255,7 @@ export default function AccountSettingsPage() {
             minLength={8}
             maxLength={128}
             autoComplete="new-password"
+            disabled={formDisabled}
             value={password.next}
             onChange={e => { setPassword({ ...password, next: e.target.value }); setConfirmError(''); }}
           />
@@ -256,11 +268,12 @@ export default function AccountSettingsPage() {
             minLength={8}
             maxLength={128}
             autoComplete="new-password"
+            disabled={formDisabled}
             value={password.confirm}
             onChange={e => { setPassword({ ...password, confirm: e.target.value }); setConfirmError(''); }}
           />
           {feedbackArea === 'password' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
-          <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>修改密码并退出登录</Button></div>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={formDisabled}>修改密码并退出登录</Button></div>
         </form>
 
         <form onSubmit={handleConfirmChangeEmail} className="settings-panel flex flex-col gap-5 p-5 sm:p-6">
@@ -292,7 +305,7 @@ export default function AccountSettingsPage() {
             placeholder="请输入当前密码"
             value={emailForm.password}
             onChange={e => setEmailForm({ ...emailForm, password: e.target.value })}
-            disabled={busy}
+            disabled={formDisabled}
           />
           <Input
             id="change-email-new"
@@ -303,7 +316,7 @@ export default function AccountSettingsPage() {
             placeholder="请输入新邮箱"
             value={emailForm.newEmail}
             onChange={e => setEmailForm({ ...emailForm, newEmail: e.target.value })}
-            disabled={busy}
+            disabled={formDisabled}
           />
           {emailCodeEnabled && emailVerificationRequired && (
             <div className="flex items-end gap-2">
@@ -317,13 +330,13 @@ export default function AccountSettingsPage() {
                   placeholder="请输入 6 位验证码"
                   value={emailForm.code}
                   onChange={e => setEmailForm({ ...emailForm, code: e.target.value })}
-                  disabled={busy}
+                  disabled={formDisabled}
                 />
               </div>
               <Button
                 type="button"
                 variant="secondary"
-                disabled={busy || sendingCode || emailCooldown > 0}
+                disabled={formDisabled || sendingCode || emailCooldown > 0}
                 onClick={handleSendEmailCode}
                 className="min-h-12 shrink-0 whitespace-nowrap"
               >
@@ -333,10 +346,10 @@ export default function AccountSettingsPage() {
           )}
           {feedbackArea === 'email' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
           {feedbackArea === 'email' && message && <p role="status" className="status-banner status-banner--success !p-3.5">{message}</p>}
-          <div className="mt-auto pt-1"><Button type="submit" disabled={busy || !policy || strictUnconfigured}>确认更换</Button></div>
+          <div className="mt-auto pt-1"><Button type="submit" disabled={formDisabled || !policy || strictUnconfigured}>确认更换</Button></div>
         </form>
 
-        <ApiTokenSection />
+        <ApiTokenSection disabled={isDemoUser} />
 
         <form onSubmit={handleDeleteAccount} className="settings-panel border-red-200 p-5 sm:p-6 lg:col-span-2">
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start">
@@ -360,10 +373,10 @@ export default function AccountSettingsPage() {
                 placeholder="请输入当前密码以确认"
                 value={deletePassword}
                 onChange={e => setDeletePassword(e.target.value)}
-                disabled={busy}
+                disabled={formDisabled}
               />
               {feedbackArea === 'delete' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
-              <Button type="submit" variant="danger" disabled={busy}>确认删除账号</Button>
+              <Button type="submit" variant="danger" disabled={formDisabled}>确认删除账号</Button>
             </div>
           </div>
         </form>

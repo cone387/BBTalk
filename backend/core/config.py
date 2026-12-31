@@ -77,6 +77,7 @@ class Settings:
     cors_all: bool = field(default_factory=lambda: boolean('CORS_ORIGIN_ALLOW_ALL'))
     cors_credentials: bool = field(default_factory=lambda: boolean('CORS_ALLOW_CREDENTIALS', True))
     registration_enabled: bool = field(default_factory=lambda: boolean('REGISTRATION_ENABLED'))
+    demo_login_enabled: bool = field(default_factory=lambda: boolean('DEMO_LOGIN_ENABLED'))
     email_code_enabled: bool = field(default_factory=default_email_code_enabled)
     email_verification_required: bool = field(default=None)
     recovery_enabled: bool = field(default=None)

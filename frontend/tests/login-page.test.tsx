@@ -7,6 +7,7 @@ import { preferencesApi, resetPreferencesCache } from '../src/services/api/prefe
 
 const auth = vi.hoisted(() => ({
   login: vi.fn(),
+  loginAsDemo: vi.fn(),
   loginWithCode: vi.fn(),
   sendEmailCode: vi.fn(),
   register: vi.fn(),
@@ -43,6 +44,7 @@ beforeEach(() => {
   localStorage.setItem('bbtalk_legal_consent_v1', 'true');
   auth.getAuthPolicy.mockResolvedValue(verifiedPolicy);
   auth.login.mockResolvedValue({ success: false, error: '邮箱或密码错误' });
+  auth.loginAsDemo.mockResolvedValue({ success: true });
   auth.loginWithCode.mockResolvedValue({ success: false, error: '验证码无效或已过期' });
   auth.sendEmailCode.mockResolvedValue({ success: true, message: '验证码已发送，请查收邮件（10 分钟内有效）', cooldownSeconds: 60 });
   auth.register.mockResolvedValue({ success: false, error: '该邮箱已注册，请直接登录' });
@@ -113,6 +115,23 @@ it('defaults legal consent to unchecked, persists changes, and seamlessly contin
   expect(localStorage.getItem('bbtalk_legal_consent_v1')).toBe('true');
   expect(auth.login).toHaveBeenCalledWith('alice@bbtalk.space', 'secret-password-1');
   expect(screen.getByText('登录成功！')).toBeTruthy();
+});
+
+it('renders one-click demo login button only when policy enables it and signs in without consent friction', async () => {
+  localStorage.removeItem('bbtalk_legal_consent_v1');
+  localStorage.setItem('bbtalk_saved_email', 'personal@bbtalk.space');
+  const { unmount } = await page({ ...verifiedPolicy, demo_login_enabled: false });
+  expect(screen.queryByTestId('demo-login-button')).toBeNull();
+  unmount();
+
+  await page({ ...verifiedPolicy, demo_login_enabled: true });
+  const demoButton = await screen.findByTestId('demo-login-button');
+  await act(async () => {
+    fireEvent.click(demoButton);
+  });
+  expect(auth.loginAsDemo).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('已进入 Demo 体验环境！')).toBeTruthy();
+  expect(localStorage.getItem('bbtalk_saved_email')).toBe('personal@bbtalk.space');
 });
 
 it('prompts legal consent before sending verification code and continues immediately upon agreement', async () => {

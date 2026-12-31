@@ -21,6 +21,7 @@ export interface UserInfo {
   display_name?: string;
   avatar?: string;
   bio?: string;
+  is_demo?: boolean;
 }
 
 export interface AuthPolicy {
@@ -28,6 +29,7 @@ export interface AuthPolicy {
   email_code_enabled: boolean;
   email_verification_required: boolean;
   password_recovery_enabled: boolean;
+  demo_login_enabled?: boolean;
 }
 
 interface LoginResponse {
@@ -96,15 +98,25 @@ export function setLegalConsent(agreed: boolean): void {
   } catch { /* ignore */ }
 }
 
-function readCachedUserEmail(): string {
+function readCachedUser(): Partial<UserInfo> | null {
   try {
     const raw = localStorage.getItem(USER_INFO_KEY);
-    if (!raw) return '';
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return typeof parsed?.email === 'string' ? parsed.email : '';
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<UserInfo>) : null;
   } catch {
-    return '';
+    return null;
   }
+}
+
+function readCachedUserEmail(): string {
+  const cached = readCachedUser();
+  if (!cached || cached.is_demo) return '';
+  return typeof cached.email === 'string' ? cached.email : '';
+}
+
+function isDemoSessionUser(user: Partial<UserInfo> | null): boolean {
+  return Boolean(user?.is_demo);
 }
 
 function markPrivacyUnlockedSession(): void {
@@ -152,11 +164,15 @@ export async function getAuthPolicy(signal?: AbortSignal): Promise<AuthPolicy> {
   const passwordRecoveryEnabled = typeof policy.password_recovery_enabled === 'boolean'
     ? policy.password_recovery_enabled
     : emailCodeEnabled;
+  const demoLoginEnabled = typeof policy.demo_login_enabled === 'boolean'
+    ? policy.demo_login_enabled
+    : false;
   return {
     registration_enabled: policy.registration_enabled,
     email_code_enabled: emailCodeEnabled,
     email_verification_required: emailVerificationRequired,
     password_recovery_enabled: passwordRecoveryEnabled,
+    demo_login_enabled: demoLoginEnabled,
   };
 }
 
@@ -286,7 +302,7 @@ async function doRefresh(): Promise<boolean> {
     } else {
       console.error('[Auth] Token 刷新失败:', response.status);
       if (response.status === 401 || response.status === 403) {
-        const emailToRemember = currentUser?.email || readCachedUserEmail();
+        const emailToRemember = isDemoSessionUser(currentUser) ? '' : (currentUser?.email || readCachedUserEmail());
         clearAuth();
         if (emailToRemember) rememberEmail(emailToRemember);
       } else {
@@ -429,6 +445,13 @@ export async function sendEmailCode(
  */
 export async function login(email: string, password: string): Promise<{ success: boolean; error?: string }> {
   return authenticateWith('/api/v1/bbtalk/auth/token', { email, password }, '登录失败', '登录');
+}
+
+/**
+ * 一键 Demo 账号免密体验登录
+ */
+export async function loginAsDemo(): Promise<{ success: boolean; error?: string }> {
+  return authenticateWith('/api/v1/bbtalk/auth/demo', {}, '体验登录失败', 'Demo 登录');
 }
 
 /**
@@ -613,6 +636,7 @@ async function fetchCurrentUser(): Promise<UserInfo | null> {
         display_name: data.display_name,
         avatar: data.avatar,
         bio: data.bio,
+        ...(typeof data.is_demo === 'boolean' ? { is_demo: data.is_demo } : {}),
       };
     }
     
@@ -669,10 +693,11 @@ export async function getUserInfo(): Promise<UserInfo | null> {
 /**
  * 登出
  */
-export async function logout(options?: { rememberEmail?: boolean }): Promise<void> {
+export async function logout(options?: { rememberEmail?: boolean; redirectTo?: string }): Promise<void> {
   const session = getAuthSessionScope();
   const refreshToken = getRefreshToken();
-  const emailToRemember = currentUser?.email || readCachedUserEmail();
+  const demoSession = isDemoSessionUser(currentUser) || isDemoSessionUser(readCachedUser());
+  const emailToRemember = demoSession ? '' : (currentUser?.email || readCachedUserEmail());
   
   // 如果有 refresh token，将其加入黑名单
   if (refreshToken) {
@@ -700,8 +725,8 @@ export async function logout(options?: { rememberEmail?: boolean }): Promise<voi
     rememberEmail(emailToRemember);
   }
   
-  // 重定向到登录页
-  window.location.href = '/login';
+  // 重定向到登录页（或调用方指定地址）
+  window.location.href = options?.redirectTo || '/login';
 }
 
 /**

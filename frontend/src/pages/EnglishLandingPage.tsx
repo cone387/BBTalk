@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config'
+import { getAuthPolicy, loginAsDemo } from '../services/auth'
+import { hydrateUserPreferences } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 import iosHome from '../assets/product/ios-home.png'
 import webWorkspace from '../assets/product/workspace.png'
@@ -22,6 +24,9 @@ export const ENGLISH_PAGE_TITLE = 'BBTalk — Self-Hosted Private Microblog & No
 export default function EnglishLandingPage() {
   const { isDark, setThemePreference } = useTheme()
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
+  const externalDemoUrl = getPublicSetting('VITE_DEMO_URL').trim()
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(false)
+  const [demoLaunching, setDemoLaunching] = useState(false)
   const [activeSection, setActiveSection] = useState<EnNavSectionId | null>(() => {
     if (typeof window === 'undefined') return null
     const hash = window.location.hash.replace(/^#/, '')
@@ -41,6 +46,41 @@ export default function EnglishLandingPage() {
       document.documentElement.lang = previousLang || 'zh-CN'
     }
   }, [])
+
+  useEffect(() => {
+    if (externalDemoUrl || typeof fetch !== 'function') return
+    const controller = new AbortController()
+    getAuthPolicy(controller.signal)
+      .then(policy => {
+        if (!controller.signal.aborted) {
+          setDemoLoginEnabled(policy.demo_login_enabled === true)
+        }
+      })
+      .catch(() => {})
+    return () => controller.abort()
+  }, [externalDemoUrl])
+
+  const handleDemoStart = async () => {
+    if (demoLaunching) return
+    setDemoLaunching(true)
+    try {
+      const result = await loginAsDemo()
+      if (result.success) {
+        localStorage.removeItem('bbtalk_privacy_mode')
+        localStorage.removeItem('bbtalk_privacy_timestamp')
+        localStorage.setItem('bbtalk_last_activity', String(Date.now()))
+        try { sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1') } catch { /* ignore */ }
+        void hydrateUserPreferences({ force: true, notify: false })
+        window.location.href = '/'
+        return
+      }
+      window.location.href = '/login'
+    } catch {
+      window.location.href = '/login'
+    } finally {
+      setDemoLaunching(false)
+    }
+  }
 
   useEffect(() => {
     let rafId = 0
@@ -181,7 +221,22 @@ export default function EnglishLandingPage() {
                 one-line Docker deployment, and official Web, iOS, Windows, and Android clients.
               </p>
               <div className="mt-8 flex flex-wrap gap-2.5">
-                <a href="#self-host" className="landing-cta-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap shadow-glow transition">
+                {externalDemoUrl ? (
+                  <a href={externalDemoUrl} data-testid="en-demo-cta" className="landing-cta-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap shadow-glow transition">
+                    Try Live Demo
+                  </a>
+                ) : demoLoginEnabled ? (
+                  <button
+                    type="button"
+                    disabled={demoLaunching}
+                    onClick={() => void handleDemoStart()}
+                    data-testid="en-demo-cta"
+                    className="landing-cta-primary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap shadow-glow transition disabled:opacity-60"
+                  >
+                    {demoLaunching ? 'Launching Demo...' : 'Try Live Demo'}
+                  </button>
+                ) : null}
+                <a href="#self-host" className={`${externalDemoUrl || demoLoginEnabled ? 'landing-cta-secondary' : 'landing-cta-primary shadow-glow'} inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap transition`}>
                   Self-Host with Docker
                 </a>
                 <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-cta-secondary inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-medium whitespace-nowrap transition">

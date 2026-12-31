@@ -123,3 +123,35 @@ it('shows the ICP filing link to MIIT only when VITE_SITE_ICP is configured', ()
     delete window.__BBTALK_CONFIG__
   }
 })
+
+it('shows one-click demo CTA when VITE_DEMO_URL is configured or policy enables demo login', async () => {
+  window.__BBTALK_CONFIG__ = { VITE_DEMO_URL: 'https://demo.bbtalk.space/demo' }
+  try {
+    const { unmount } = render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
+    const demoLink = screen.getByTestId('landing-demo-cta')
+    expect(demoLink.tagName).toBe('A')
+    expect(demoLink.getAttribute('href')).toBe('https://demo.bbtalk.space/demo')
+    unmount()
+  } finally {
+    delete window.__BBTALK_CONFIG__
+  }
+
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({
+      registration_enabled: false,
+      email_code_enabled: false,
+      email_verification_required: false,
+      password_recovery_enabled: false,
+      demo_login_enabled: true,
+    }),
+  }))
+  try {
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><LandingPage /></MemoryRouter>)
+    const demoButton = await screen.findByTestId('landing-demo-cta')
+    expect(demoButton.tagName).toBe('BUTTON')
+    expect(demoButton.textContent).toContain('一键体验 Demo')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

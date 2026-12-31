@@ -209,10 +209,12 @@
 
   .app-switch-track {
     @apply relative h-6 w-11 rounded-full transition-colors;
-    background: var(--color-line-strong);
+    background: #8494aa;
+    box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.14);
   }
   .dark .app-switch-track {
-    background: #334155;
+    background: #475569;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   }
   .app-switch-track::after {
     content: '';
@@ -294,11 +296,15 @@
   .calendar-day-btn {
     @apply relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm font-medium transition-all;
   }
-  .calendar-day-btn:hover {
+  .calendar-day-btn:not([aria-pressed="true"]):hover {
     filter: brightness(0.95);
   }
-  .dark .calendar-day-btn:hover {
+  .dark .calendar-day-btn:not([aria-pressed="true"]):hover {
     filter: brightness(1.16);
+  }
+  .calendar-day-btn[aria-pressed="true"]:hover {
+    filter: none;
+    background: var(--color-primary-hover) !important;
   }
   .calendar-day-btn--empty:hover {
     filter: none;

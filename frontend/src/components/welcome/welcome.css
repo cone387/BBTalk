@@ -1,7 +1,7 @@
 .welcome-page {
   --welcome-paper: #fff6f2;
   --welcome-ink: #40344f;
-  --welcome-muted: #75617d;
+  --welcome-muted: #53415c;
   min-height: 100%; min-height: 100dvh; color: var(--welcome-ink);
   background: linear-gradient(160deg, #ffe1d1 0%, #f7d9e8 35%, #e2ddff 64%, #c9e4f3 100%);
   display: flex; flex-direction: column; padding: 32px clamp(24px, 7vw, 112px);
@@ -44,7 +44,7 @@
 .welcome-page .app-button--primary:hover { background: #6445ac; }
 .welcome-page .app-button--ghost { min-height: 54px; padding-inline: 20px; border-radius: 16px; background: #fffbffb3; border: 1px solid #ffffffb3; color: #58446d; gap: 8px; }
 .welcome-page .app-button--ghost:hover { background: #fff9ff; }
-.welcome-bottom { margin-top: auto; padding-top: 24px; color: #58496c; }
+.welcome-bottom { margin-top: auto; padding-top: 24px; color: #3f3151; }
 .welcome-bottom button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
 .welcome-page button:focus-visible, .welcome-settings button:focus-visible { outline: 2px solid var(--color-primary, #2563eb); outline-offset: 3px; }
 .welcome-loading { min-height: 65vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: var(--color-muted, #64748b); }

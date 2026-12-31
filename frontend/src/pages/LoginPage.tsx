@@ -499,7 +499,7 @@ export default function LoginPage() {
                 <Button
                   type="button"
                   variant="ghost"
-                  className="mt-1 px-0 text-blue-700"
+                  className="mt-1 px-0 theme-primary-text"
                   onClick={() => {
                     setPolicyError(false);
                     setPolicyAttempt(value => value + 1);
@@ -513,7 +513,7 @@ export default function LoginPage() {
               <p role="status" className="py-2 text-sm text-gray-500">正在读取注册设置…</p>
             )}
             {siteIcp && (
-              <p className="mt-3 text-center text-xs text-gray-400">
+              <p className="mt-3 text-center text-xs" style={{ color: 'var(--color-faint)' }}>
                 <a
                   href={MIIT_BEIAN_URL}
                   target="_blank"

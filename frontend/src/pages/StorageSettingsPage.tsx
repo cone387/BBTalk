@@ -308,12 +308,12 @@ export default function StorageSettingsPage() {
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-gray-500">已在目标存储</span>
-                    <span className="font-medium text-green-600">{migrationPreview.already_on_target}</span>
+                    <span className="font-medium" style={{ color: 'var(--color-success-text)' }}>{migrationPreview.already_on_target}</span>
                   </div>
                 </div>
 
                 {migrationPreview.need_migrate === 0 ? (
-                  <div className="text-center py-2 text-green-600 text-sm">所有附件已在目标存储，无需迁移</div>
+                  <div className="text-center py-2 text-sm font-medium" style={{ color: 'var(--color-success-text)' }}>所有附件已在目标存储，无需迁移</div>
                 ) : (
                   <>
                     <div className="status-banner status-banner--warning !p-3">

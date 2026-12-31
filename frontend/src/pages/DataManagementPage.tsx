@@ -243,7 +243,7 @@ export default function DataManagementPage() {
                     <p className="text-sm text-gray-600" style={isDragOver ? { color: 'var(--color-primary-text)' } : undefined}>
                       {isValidating ? '正在校验文件…' : isDragOver ? '释放以校验并导入文件' : importFile ? importFile.name : '点击选择文件或拖拽到此处'}
                     </p>
-                    <p className="text-xs text-gray-400 mt-1">支持 JSON 和 ZIP 格式</p>
+                    <p className="text-xs mt-1" style={{ color: 'var(--color-faint)' }}>支持 JSON 和 ZIP 格式</p>
                   </div>
                   <input
                     type="file"

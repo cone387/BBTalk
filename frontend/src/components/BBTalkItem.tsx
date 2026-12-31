@@ -535,7 +535,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                         {attachment.originalFilename || attachment.filename || '附件'}
                       </span>
                       {attachment.fileSize && (
-                        <span className="text-xs text-gray-400 font-normal whitespace-nowrap">
+                        <span className="text-xs font-normal whitespace-nowrap" style={{ color: 'var(--color-faint)' }}>
                           ({formatFileSize(attachment.fileSize)})
                         </span>
                       )}
@@ -555,13 +555,13 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           <div className="flex items-center gap-3">
             <span className="text-gray-500 relative group/time cursor-help" title={fullDateString}>
               {formatRelativeTime(bbtalk.createdAt)}
-              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/time:block z-20 whitespace-nowrap">
-                <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
-                  <div className="font-medium">创建时间</div>
-                  <div className="text-xs mt-1">{fullDateString}</div>
-                  <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                </div>
-              </div>
+              <span className="absolute bottom-full left-0 mb-2 hidden group-hover/time:block z-20 whitespace-nowrap">
+                <span className="block bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
+                  <span className="block font-medium">创建时间</span>
+                  <span className="block text-xs mt-1">{fullDateString}</span>
+                  <span className="block absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></span>
+                </span>
+              </span>
             </span>
 
             {/* 时间与悬浮框 */}
@@ -578,12 +578,12 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </Icon>
               )}
-              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/device:block z-20 whitespace-nowrap">
-                <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
-                  <div className="text-xs">{isMobile ? '手机' : source}</div>
-                  <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                </div>
-              </div>
+              <span className="absolute bottom-full left-0 mb-2 hidden group-hover/device:block z-20 whitespace-nowrap">
+                <span className="block bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
+                  <span className="block text-xs">{isMobile ? '手机' : source}</span>
+                  <span className="block absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></span>
+                </span>
+              </span>
             </span>
 
             {/* 定位信息 */}
@@ -596,16 +596,16 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </Icon>
-                <div className="absolute bottom-full left-0 mb-2 hidden group-hover/location:block z-20 whitespace-nowrap">
-                  <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
-                    <div className="font-medium mb-1">定位信息</div>
-                    <div className="text-xs">
-                      <div>纬度: {location.latitude.toFixed(6)}</div>
-                      <div>经度: {location.longitude.toFixed(6)}</div>
-                    </div>
-                    <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                  </div>
-                </div>
+                <span className="absolute bottom-full left-0 mb-2 hidden group-hover/location:block z-20 whitespace-nowrap">
+                  <span className="block bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
+                    <span className="block font-medium mb-1">定位信息</span>
+                    <span className="block text-xs">
+                      <span className="block">纬度: {location.latitude.toFixed(6)}</span>
+                      <span className="block">经度: {location.longitude.toFixed(6)}</span>
+                    </span>
+                    <span className="block absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></span>
+                  </span>
+                </span>
               </span>
             )}
 

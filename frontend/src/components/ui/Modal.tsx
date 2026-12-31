@@ -41,7 +41,9 @@ const Modal: React.FC<ModalProps> = ({
     const focusable = () => Array.from(dialog.querySelectorAll<HTMLElement>(
       'button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
     )).filter(element => element.tabIndex >= 0 && !element.closest('[hidden], [inert]') && getComputedStyle(element).display !== 'none' && getComputedStyle(element).visibility !== 'hidden')
-    ;(focusable()[0] ?? dialog).focus()
+    if (!dialog.contains(document.activeElement)) {
+      (focusable()[0] ?? dialog).focus()
+    }
     const handleKey = (event: KeyboardEvent) => {
       if (openModals[openModals.length - 1] !== dialog) return
       if (event.key === 'Escape') {

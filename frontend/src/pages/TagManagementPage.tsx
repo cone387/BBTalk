@@ -128,7 +128,7 @@ function SortableTagRow({
         <Button variant="ghost" size="small" onClick={() => onEdit(tag)}>
           编辑
         </Button>
-        <Button variant="ghost" size="small" className="!text-red-600 dark:!text-red-400" onClick={() => onDelete(tag)}>
+        <Button variant="ghost" size="small" style={{ color: 'var(--color-danger-text)' }} onClick={() => onDelete(tag)}>
           删除
         </Button>
       </div>

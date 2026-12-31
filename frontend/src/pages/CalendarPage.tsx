@@ -349,7 +349,7 @@ export default function CalendarPage() {
                             {count > 0 && (
                               <span
                                 className="mt-1 h-1.5 w-1.5 rounded-full"
-                                style={{ background: isSelected ? '#ffffff' : 'var(--color-primary)' }}
+                                style={{ background: isSelected ? '#ffffff' : 'var(--color-primary-text)' }}
                               />
                             )}
                           </button>

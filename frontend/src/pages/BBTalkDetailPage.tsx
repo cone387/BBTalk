@@ -82,7 +82,7 @@ export default function BBTalkDetailPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </Icon>
           </div>
-          <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-ink)' }}>暂时无法打开记录</h2>
+          <h1 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-ink)' }}>暂时无法打开记录</h1>
           <p role="alert" className="text-sm mb-6" style={{ color: 'var(--color-muted)' }}>{error || '该记录可能已被删除、设为私密或需要登录查看'}</p>
           <div className="flex flex-wrap gap-3 justify-center">
             <button type="button" onClick={() => setAttempt(v => v + 1)} className="app-button theme-primary-soft">重新加载</button>

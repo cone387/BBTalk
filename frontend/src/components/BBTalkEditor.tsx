@@ -776,7 +776,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
             setContent((e.target as HTMLTextAreaElement).value)
           }}
           placeholder="你要BB什么？"
-          className="bbtalk-composer__input block w-full min-h-[56px] max-h-[400px] resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-gray-800 placeholder-gray-500 text-base leading-7"
+          className="bbtalk-composer__input block w-full min-h-[56px] max-h-[400px] resize-none rounded-lg border-0 bg-transparent px-2 py-2 text-gray-800 text-base leading-7"
           style={{ overflowY: 'auto' }}
           aria-label="记录内容"
           rows={2}
@@ -1041,6 +1041,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
             {/* 位置 */}
             <button
               onClick={handleGetLocation}
+              aria-pressed={Boolean(location)}
               className={`inline-flex items-center justify-center min-w-11 min-h-11 p-2 rounded-lg transition-colors group ${
                 location ? 'bg-green-50' : 'hover:bg-gray-50'
               }`}
@@ -1057,6 +1058,7 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
             {/* 可见性切换 */}
             <button
               onClick={() => setVisibility(prev => prev === 'private' ? 'public' : 'private')}
+              aria-pressed={visibility === 'public'}
               className={`inline-flex items-center justify-center min-w-11 min-h-11 p-2 rounded-lg transition-colors group ${
                 visibility === 'public' ? 'bg-blue-50' : 'hover:bg-gray-50'
               }`}

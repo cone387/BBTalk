@@ -60,18 +60,18 @@ function heatStyle(count: number, selected: boolean): React.CSSProperties {
   }
   if (count <= 2) {
     return {
-      background: 'color-mix(in srgb, var(--color-primary) 14%, transparent)',
+      background: 'var(--color-primary-soft)',
       color: 'var(--color-primary-text)',
     }
   }
   if (count <= 5) {
     return {
-      background: 'color-mix(in srgb, var(--color-primary) 28%, transparent)',
-      color: 'var(--color-primary-text)',
+      background: 'color-mix(in srgb, var(--color-primary) 26%, transparent)',
+      color: 'var(--color-ink)',
     }
   }
   return {
-    background: 'color-mix(in srgb, var(--color-primary) 46%, transparent)',
+    background: 'color-mix(in srgb, var(--color-primary) 44%, transparent)',
     color: 'var(--color-ink)',
   }
 }

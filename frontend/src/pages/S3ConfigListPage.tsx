@@ -207,7 +207,7 @@ export default function S3ConfigListPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
               </Icon>
             </div>
-            <h3 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">还没有 S3 配置</h3>
+            <h2 className="text-base sm:text-lg font-semibold text-gray-900 mb-2">还没有 S3 配置</h2>
             <p className="text-sm text-gray-500 mb-6">添加 AWS S3、阿里云 OSS、MinIO 等</p>
             <button
               onClick={handleCreate}
@@ -237,7 +237,7 @@ export default function S3ConfigListPage() {
                     
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-                        <h3 className="text-sm sm:text-base font-semibold text-gray-900 truncate">{config.name}</h3>
+                        <h2 className="text-sm sm:text-base font-semibold text-gray-900 truncate">{config.name}</h2>
                         {config.is_active && (
                           <span className="status-badge status-badge--success">
                             当前使用

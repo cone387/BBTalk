@@ -146,6 +146,7 @@ export default function TagManagementPage() {
   const [editingTag, setEditingTag] = useState<Tag | null>(null)
   const [editName, setEditName] = useState('')
   const [editColor, setEditColor] = useState(PRESET_COLORS[0])
+  const [modalError, setModalError] = useState('')
   const [saving, setSaving] = useState(false)
   const feedback = useActionFeedback()
 
@@ -185,6 +186,7 @@ export default function TagManagementPage() {
     const trimmed = newName.trim().replace(/^#/, '')
     if (!trimmed) return
     setSaving(true)
+    setModalError('')
     try {
       await tagApi.createTag({ name: trimmed, color: newColor })
       setNewName('')
@@ -192,13 +194,14 @@ export default function TagManagementPage() {
       setCreating(false)
       await dispatch(loadTags()).unwrap()
     } catch (error) {
-      feedback.report(error instanceof Error ? error.message : '创建标签失败，请重试')
+      setModalError(error instanceof Error ? error.message : '创建标签失败，请重试')
     } finally {
       setSaving(false)
     }
   }
 
   const openEdit = (tag: Tag) => {
+    setModalError('')
     setEditingTag(tag)
     setEditName(tag.name)
     setEditColor(tag.color || PRESET_COLORS[0])
@@ -210,12 +213,13 @@ export default function TagManagementPage() {
     const trimmed = editName.trim().replace(/^#/, '')
     if (!trimmed) return
     setSaving(true)
+    setModalError('')
     try {
       await tagApi.updateTag(editingTag.id, { name: trimmed, color: editColor })
       setEditingTag(null)
       await dispatch(loadTags()).unwrap()
     } catch (error) {
-      feedback.report(error instanceof Error ? error.message : '保存标签失败，请重试')
+      setModalError(error instanceof Error ? error.message : '保存标签失败，请重试')
     } finally {
       setSaving(false)
     }
@@ -239,7 +243,7 @@ export default function TagManagementPage() {
       description="重命名、更换颜色或拖动调整标签顺序，让碎碎念井井有条。"
       active="/settings/tags"
       action={
-        <Button variant="primary" onClick={() => setCreating(true)}>
+        <Button variant="primary" onClick={() => { setModalError(''); setCreating(true) }}>
           <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m-7-7h14" />
           </Icon>
@@ -284,22 +288,23 @@ export default function TagManagementPage() {
       <Modal
         visible={creating}
         title="新建标签"
-        onClose={() => !saving && setCreating(false)}
+        onClose={() => { if (!saving) { setCreating(false); setModalError('') } }}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setCreating(false)} disabled={saving}>取消</Button>
+            <Button variant="ghost" onClick={() => { setCreating(false); setModalError('') }} disabled={saving}>取消</Button>
             <Button variant="primary" loading={saving} disabled={!newName.trim()} onClick={handleCreate}>创建</Button>
           </div>
         }
       >
         <form onSubmit={handleCreate} className="space-y-5">
+          {modalError && <p role="alert" className="status-banner status-banner--danger !p-3">{modalError}</p>}
           <div>
             <label htmlFor="new-tag-name" className="app-field-label">标签名称</label>
             <input
               id="new-tag-name"
               type="text"
               value={newName}
-              onChange={e => setNewName(e.target.value)}
+              onChange={e => { setNewName(e.target.value); if (modalError) setModalError('') }}
               placeholder="例如：灵感、读书、日常"
               maxLength={32}
               autoFocus
@@ -317,22 +322,23 @@ export default function TagManagementPage() {
       <Modal
         visible={Boolean(editingTag)}
         title="编辑标签"
-        onClose={() => !saving && setEditingTag(null)}
+        onClose={() => { if (!saving) { setEditingTag(null); setModalError('') } }}
         footer={
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setEditingTag(null)} disabled={saving}>取消</Button>
+            <Button variant="ghost" onClick={() => { setEditingTag(null); setModalError('') }} disabled={saving}>取消</Button>
             <Button variant="primary" loading={saving} disabled={!editName.trim()} onClick={handleSaveEdit}>保存</Button>
           </div>
         }
       >
         <form onSubmit={handleSaveEdit} className="space-y-5">
+          {modalError && <p role="alert" className="status-banner status-banner--danger !p-3">{modalError}</p>}
           <div>
             <label htmlFor="edit-tag-name" className="app-field-label">标签名称</label>
             <input
               id="edit-tag-name"
               type="text"
               value={editName}
-              onChange={e => setEditName(e.target.value)}
+              onChange={e => { setEditName(e.target.value); if (modalError) setModalError('') }}
               maxLength={32}
               autoFocus
               className="app-input"

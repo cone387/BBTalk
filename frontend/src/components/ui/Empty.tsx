@@ -15,6 +15,7 @@ const Empty: React.FC<EmptyProps> = ({
     <div className="flex flex-col items-center justify-center py-12 text-center">
       {image || (
         <svg
+          aria-hidden="true"
           className="w-16 h-16 text-gray-300 mb-4"
           fill="none"
           stroke="currentColor"

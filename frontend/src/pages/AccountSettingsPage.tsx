@@ -219,8 +219,8 @@ export default function AccountSettingsPage() {
             value={profile.bio}
             onChange={e => setProfile({ ...profile, bio: e.target.value })}
           />
-          {feedbackArea === 'profile' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
-          {feedbackArea === 'profile' && message && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{message}</p>}
+          {feedbackArea === 'profile' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
+          {feedbackArea === 'profile' && message && <p role="status" className="status-banner status-banner--success !p-3.5">{message}</p>}
           <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>保存资料</Button></div>
         </form>
 
@@ -257,7 +257,7 @@ export default function AccountSettingsPage() {
             value={password.confirm}
             onChange={e => { setPassword({ ...password, confirm: e.target.value }); setConfirmError(''); }}
           />
-          {feedbackArea === 'password' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
+          {feedbackArea === 'password' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
           <div className="mt-auto pt-1"><Button type="submit" disabled={busy}>修改密码并退出登录</Button></div>
         </form>
 
@@ -265,7 +265,7 @@ export default function AccountSettingsPage() {
           <h2 className="text-lg font-semibold">更换邮箱</h2>
           <p className="text-sm text-gray-500">验证当前密码后可将登录邮箱变更为新的邮箱地址。</p>
           {strictUnconfigured && (
-            <p role="status" className="rounded-lg bg-amber-50 p-4 text-sm text-amber-800">
+            <p role="status" className="status-banner status-banner--warning !p-3.5">
               当前服务要求邮箱验证，但尚未配置邮件发送（SMTP），暂无法更换邮箱，请联系管理员。
             </p>
           )}
@@ -275,7 +275,7 @@ export default function AccountSettingsPage() {
               <Button
                 type="button"
                 variant="ghost"
-                className="mt-1 px-0 text-blue-700"
+                className="mt-1 px-0 theme-primary-text"
                 onClick={() => { setPolicyError(false); setPolicyAttempt(v => v + 1); }}
               >
                 重试读取设置
@@ -329,8 +329,8 @@ export default function AccountSettingsPage() {
               </Button>
             </div>
           )}
-          {feedbackArea === 'email' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
-          {feedbackArea === 'email' && message && <p role="status" className="rounded-lg bg-green-50 p-4 text-green-800">{message}</p>}
+          {feedbackArea === 'email' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
+          {feedbackArea === 'email' && message && <p role="status" className="status-banner status-banner--success !p-3.5">{message}</p>}
           <div className="mt-auto pt-1"><Button type="submit" disabled={busy || !policy || strictUnconfigured}>确认更换</Button></div>
         </form>
 

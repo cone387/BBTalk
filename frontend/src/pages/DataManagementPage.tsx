@@ -24,6 +24,7 @@ export default function DataManagementPage() {
   });
   const [isImporting, setIsImporting] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [importReport, setImportReport] = useState<{ partial: boolean; stats: ImportStats } | null>(null);
   
@@ -59,19 +60,15 @@ export default function DataManagementPage() {
     }
   };
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
+  const validateSelectedFile = async (file: File) => {
     setImportFile(file);
     setValidationResult(null);
     setIsValidating(true);
-    e.target.value = '';
-    
+
     try {
       const result = await dataApi.validateImport(file);
       setValidationResult(result);
-      
+
       if (result.valid) {
         setShowImportModal(true);
       } else {
@@ -81,6 +78,35 @@ export default function DataManagementPage() {
       console.error('文件验证失败:', error);
       showToast(error instanceof Error ? error.message : '文件验证失败', 'error');
     } finally { setIsValidating(false); }
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    e.target.value = '';
+    await validateSelectedFile(file);
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    if (isValidating || isImporting) return;
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLLabelElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+    if (isValidating || isImporting) return;
+    const file = e.dataTransfer.files?.[0];
+    if (file) {
+      void validateSelectedFile(file);
+    }
   };
 
   const handleImport = async () => {
@@ -202,13 +228,20 @@ export default function DataManagementPage() {
               </p>
               
               <div className="mb-4">
-                <label className="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-gray-300 rounded-xl hover:border-gray-400 transition-colors cursor-pointer bg-gray-50 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--color-primary)] focus-within:outline-offset-2">
+                <label
+                  onDragEnter={handleDragOver}
+                  onDragOver={handleDragOver}
+                  onDragLeave={handleDragLeave}
+                  onDrop={handleDrop}
+                  className="flex items-center justify-center w-full px-4 py-8 border-2 border-dashed border-gray-300 rounded-xl hover:border-gray-400 transition-colors cursor-pointer bg-gray-50 focus-within:outline focus-within:outline-2 focus-within:outline-[var(--color-primary)] focus-within:outline-offset-2"
+                  style={isDragOver ? { borderColor: 'var(--color-primary)', background: 'var(--color-primary-soft)' } : undefined}
+                >
                   <div className="text-center">
-                    <Icon className="w-12 h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <Icon className="w-12 h-12 text-gray-400 mx-auto mb-3" style={isDragOver ? { color: 'var(--color-primary-text)' } : undefined} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
                     </Icon>
-                    <p className="text-sm text-gray-600">
-                      {isValidating ? '正在校验文件…' : importFile ? importFile.name : '点击选择文件或拖拽到此处'}
+                    <p className="text-sm text-gray-600" style={isDragOver ? { color: 'var(--color-primary-text)' } : undefined}>
+                      {isValidating ? '正在校验文件…' : isDragOver ? '释放以校验并导入文件' : importFile ? importFile.name : '点击选择文件或拖拽到此处'}
                     </p>
                     <p className="text-xs text-gray-400 mt-1">支持 JSON 和 ZIP 格式</p>
                   </div>

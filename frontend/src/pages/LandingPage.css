@@ -5,8 +5,8 @@
   --lp-surface-muted: #f2f4f8;
   --lp-ink: #111827;
   --lp-ink-secondary: #374151;
-  --lp-muted: #626b7a;
-  --lp-faint: #78818f;
+  --lp-muted: #526074;
+  --lp-faint: #5e6c80;
   --lp-border: rgba(15, 23, 42, 0.09);
   --lp-border-strong: rgba(15, 23, 42, 0.16);
   --lp-glass: rgba(255, 255, 255, 0.9);
@@ -176,13 +176,13 @@
 }
 
 .landing-root .text-gradient {
-  background: linear-gradient(135deg, var(--lp-primary) 0%, #6366f1 55%, #a855f7 100%);
+  background: linear-gradient(135deg, var(--lp-primary) 0%, var(--color-accent, #7c3aed) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .dark .landing-root .text-gradient {
-  background: linear-gradient(135deg, var(--lp-primary-text) 0%, #818cf8 55%, #c084fc 100%);
+  background: linear-gradient(135deg, var(--lp-primary-text) 0%, var(--color-accent, #8b5cf6) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -239,6 +239,9 @@
 .dark .landing-root .border-black\/5,
 .dark .landing-root .border-black\/10 {
   border-color: var(--lp-border);
+}
+.dark .landing-root .hover\:border-black\/10:hover {
+  border-color: var(--lp-border-strong);
 }
 .dark .landing-root p,
 .dark .landing-root li span,

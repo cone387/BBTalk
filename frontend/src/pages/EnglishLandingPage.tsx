@@ -149,7 +149,7 @@ export default function EnglishLandingPage() {
               type="button"
               onClick={() => setThemePreference(isDark ? 'light' : 'dark')}
               aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="app-icon-button !min-h-9 !min-w-9 rounded-full"
+              className="app-icon-button rounded-full"
             >
               <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {isDark
@@ -256,7 +256,7 @@ export default function EnglishLandingPage() {
                 <img src={webWorkspace} width="1360" height="980" loading="lazy" alt="BBTalk Web Workspace" className="landing-media-frame w-full h-56 object-contain rounded-2xl border" />
                 <h3 className="mt-5 text-lg font-semibold">Web App (Desktop-First)</h3>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-                  Markdown, image/video/audio/file attachments with per-file retry, <code>#tag</code> sorting, calendar heatmap, IndexedDB local drafts, and Runtime Status checks.
+                  Markdown, image/video/audio/file attachments with per-file retry, <code>#tag</code> sorting, calendar heatmap, local browser drafts, and Runtime Status checks.
                 </p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-black/5">

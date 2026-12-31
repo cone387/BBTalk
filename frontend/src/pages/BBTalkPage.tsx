@@ -491,10 +491,10 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
 
   return (
     <div className="feed-layout">
-      <header className="shrink-0 border-b lg:hidden" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}>
+      <header className="shrink-0 border-b lg:sr-only" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}>
         <div className="mx-auto flex min-h-16 max-w-3xl items-center justify-between gap-3 px-4 sm:px-8">
-          <p className="text-lg font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>{isPublic ? '公开碎碎念' : '我的碎碎念'}</p>
-          <div className="flex items-center gap-1">
+          <h1 className="text-lg font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>{isPublic ? '公开碎碎念' : '我的碎碎念'}</h1>
+          <div className="flex items-center gap-1 lg:hidden">
             <button
               type="button"
               onClick={toggleDarkMode}
@@ -937,7 +937,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
         {tags.length === 0 ? <p className="py-4 text-sm text-gray-500">暂无标签</p> :
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={tags.map(tag => tag.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-1.5">{tags.map(tag => <SortableTagItem key={tag.id} tag={tag}
+              <div className="modal-tags-list space-y-1.5">{tags.map(tag => <SortableTagItem key={tag.id} tag={tag}
                 handlePosition="left" isSelected={selectedTagId === tag.id} count={tag.bbtalkCount || 0} onClick={() => selectTag(tag.id)} />)}</div>
             </SortableContext>
           </DndContext>}

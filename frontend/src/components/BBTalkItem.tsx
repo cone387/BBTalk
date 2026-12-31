@@ -588,7 +588,10 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
 
             {/* 定位信息 */}
             {location && location.latitude !== undefined && location.longitude !== undefined && (
-              <span className="relative group/location">
+              <span
+                className="relative group/location"
+                title={`定位：纬度 ${location.latitude.toFixed(4)}，经度 ${location.longitude.toFixed(4)}`}
+              >
                 <Icon className="w-4 h-4 text-green-600 cursor-help" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />

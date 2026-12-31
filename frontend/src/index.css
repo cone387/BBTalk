@@ -13,8 +13,8 @@
 
   --color-ink: #111827;
   --color-ink-secondary: #334155;
-  --color-muted: #64748b;
-  --color-faint: #788596;
+  --color-muted: #526074;
+  --color-faint: #5e6c80;
 
   --color-line: rgba(15, 23, 42, 0.08);
   --color-line-subtle: rgba(15, 23, 42, 0.05);
@@ -521,10 +521,15 @@
   .feed-tags-panel .tag-all-button,
   .feed-tags-panel .tag-nav-button { min-height: 36px; padding-top: 6px; padding-bottom: 6px; }
   .feed-tags-panel .tag-drag-handle { position: absolute; left: 8px; min-width: 24px; min-height: 36px; background: var(--color-subtle); pointer-events: none; }
+  .modal-tags-list .tag-drag-handle { position: absolute; left: 12px; z-index: 1; min-width: 24px; min-height: 36px; background: var(--color-subtle); pointer-events: none; }
   .feed-tags-panel .tag-list-row:hover .tag-drag-handle,
-  .feed-tags-panel .tag-list-row:focus-within .tag-drag-handle { pointer-events: auto; }
+  .feed-tags-panel .tag-list-row:focus-within .tag-drag-handle,
+  .modal-tags-list .tag-list-row:hover .tag-drag-handle,
+  .modal-tags-list .tag-list-row:focus-within .tag-drag-handle { pointer-events: auto; }
   .feed-tags-panel .tag-list-row:hover .tag-symbol,
-  .feed-tags-panel .tag-list-row:focus-within .tag-symbol { opacity: 0; }
+  .feed-tags-panel .tag-list-row:focus-within .tag-symbol,
+  .modal-tags-list .tag-list-row:hover .tag-symbol,
+  .modal-tags-list .tag-list-row:focus-within .tag-symbol { opacity: 0; }
 }
 
 @media (hover: none), (pointer: coarse) {
@@ -633,7 +638,8 @@ textarea:focus, select:focus:not(:focus-visible), [contenteditable="true"]:focus
 .bbtalk-item .record-content > :first-child { padding-right: 40px; }
 .record-tag { background: var(--color-primary-soft); color: var(--color-primary-text); }
 .record-actions { padding-top: 0; font-size: 12px; }
-.record-actions svg { width: 14px; height: 14px; color: var(--color-faint); }
+.record-actions svg { width: 14px; height: 14px; }
+.record-actions svg:not([class*="text-"]) { color: var(--color-faint); }
 .record-timestamp { font-variant-numeric: tabular-nums; }
 
 /* Markdown reading & search highlight semantics */
@@ -717,6 +723,7 @@ select.app-input option {
 }
 
 .bbtalk-composer__input { background-color: transparent; color: var(--color-ink); }
+.bbtalk-composer__input::placeholder { color: var(--color-faint); }
 
 .bbtalk-composer--dragging {
   background-color: var(--color-primary-soft);

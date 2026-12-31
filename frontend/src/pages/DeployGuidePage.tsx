@@ -39,7 +39,7 @@ export default function DeployGuidePage() {
               type="button"
               onClick={() => setThemePreference(isDark ? 'light' : 'dark')}
               aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-              className="app-icon-button !min-h-9 !min-w-9 rounded-full"
+              className="app-icon-button rounded-full"
             >
               <Icon className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {isDark

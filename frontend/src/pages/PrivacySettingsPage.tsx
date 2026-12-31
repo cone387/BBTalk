@@ -3,7 +3,7 @@ import { getPublicSetting } from '../config';
 import SettingsLayout from '../components/layout/SettingsLayout';
 import { useEffect, useState } from 'react';
 import { usePrivacyEnabled } from '../hooks/usePrivacyEnabled';
-import { preferencesApi } from '../services/api/preferencesApi';
+import { hydrateUserPreferences, preferencesApi } from '../services/api/preferencesApi';
 
 export default function PrivacySettingsPage() {
   const [privacyEnabled, setPrivacyEnabled] = usePrivacyEnabled();
@@ -22,15 +22,11 @@ export default function PrivacySettingsPage() {
 
   useEffect(() => {
     let active = true;
-    void preferencesApi.get().then(prefs => {
-      if (!active) return;
+    void hydrateUserPreferences({ force: true }).then(prefs => {
+      if (!active || !prefs) return;
       setPrivacyEnabled(prefs.privacy_enabled);
       setPrivacyTimeoutMinutes(prefs.privacy_timeout_minutes);
       setShowCountdown(prefs.show_privacy_countdown);
-      try {
-        localStorage.setItem('privacy_timeout_minutes', String(prefs.privacy_timeout_minutes));
-        localStorage.setItem('show_privacy_countdown', String(prefs.show_privacy_countdown));
-      } catch { /* ignore */ }
     }).catch(() => {});
     return () => { active = false; };
   }, [setPrivacyEnabled]);

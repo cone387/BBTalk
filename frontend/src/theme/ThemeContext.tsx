@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   THEME_ACCENTS,
   THEME_STORAGE_KEY,
@@ -13,7 +13,8 @@ import {
   type ThemePreference,
 } from './themes'
 import { getAccessToken } from '../services/auth'
-import { preferencesApi } from '../services/api/preferencesApi'
+import { subscribeAuthSession } from '../services/authSessionScope'
+import { hydrateUserPreferences, markPreferencesMutated, preferencesApi, subscribePreferences } from '../services/api/preferencesApi'
 
 interface ThemeContextValue {
   themeMode: ThemeMode
@@ -41,7 +42,7 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 function readSystemDark(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
+  return Boolean(window.matchMedia('(prefers-color-scheme: dark)')?.matches)
 }
 
 function readInitialModeAndAccent(): { mode: ThemeMode; accent: ThemeAccent } {
@@ -82,15 +83,26 @@ export function applyDocumentTheme(isDark: boolean, accent: ThemeAccent): void {
   }
 }
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  autoHydrate = true,
+}: {
+  children: React.ReactNode
+  autoHydrate?: boolean
+}) {
   const initial = useMemo(() => readInitialModeAndAccent(), [])
   const [themeMode, setThemeModeState] = useState<ThemeMode>(initial.mode)
   const [themeAccent, setThemeAccentState] = useState<ThemeAccent>(initial.accent)
   const [systemDark, setSystemDark] = useState<boolean>(readSystemDark)
+  const themeModeRef = useRef<ThemeMode>(themeMode)
+  const themeAccentRef = useRef<ThemeAccent>(themeAccent)
+  themeModeRef.current = themeMode
+  themeAccentRef.current = themeAccent
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return
     const media = window.matchMedia('(prefers-color-scheme: dark)')
+    if (!media) return
     const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches)
     setSystemDark(media.matches)
     if (typeof media.addEventListener === 'function') {
@@ -101,23 +113,40 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => media.removeListener?.(handleChange)
   }, [])
 
-  // Hydrate shared preferences from backend when authenticated
+  // Sync theme state whenever preferences are hydrated or updated anywhere in the app
   useEffect(() => {
-    if (!getAccessToken()) return
-    let active = true
-    void preferencesApi.get().then(prefs => {
-      if (!active) return
-      if (isValidThemeMode(prefs.theme_mode)) {
-        setThemeModeState(prefs.theme_mode)
-        try { localStorage.setItem(THEME_MODE_KEY, prefs.theme_mode) } catch { /* ignore */ }
+    return subscribePreferences(prefs => {
+      const nextMode = isValidThemeMode(prefs.theme_mode) ? prefs.theme_mode : undefined
+      const nextAccent = isValidThemeAccent(prefs.theme_accent) ? prefs.theme_accent : undefined
+      if (nextMode) {
+        themeModeRef.current = nextMode
+        setThemeModeState(nextMode)
       }
-      if (isValidThemeAccent(prefs.theme_accent)) {
-        setThemeAccentState(prefs.theme_accent)
-        try { localStorage.setItem(THEME_ACCENT_KEY, prefs.theme_accent) } catch { /* ignore */ }
+      if (nextAccent) {
+        themeAccentRef.current = nextAccent
+        setThemeAccentState(nextAccent)
       }
-    }).catch(() => { /* offline or legacy server: keep local preference */ })
-    return () => { active = false }
+      if (nextMode || nextAccent) {
+        const resolvedMode = nextMode ?? themeModeRef.current
+        const resolvedAccent = nextAccent ?? themeAccentRef.current
+        const resolvedDark = resolvedMode === 'dark' || (resolvedMode === 'system' && readSystemDark())
+        applyDocumentTheme(resolvedDark, resolvedAccent)
+      }
+    })
   }, [])
+
+  // Standalone ThemeProvider usage: hydrate shared preferences when authenticated
+  useEffect(() => {
+    if (!autoHydrate) return
+    if (getAccessToken()) {
+      void hydrateUserPreferences()
+    }
+    return subscribeAuthSession(() => {
+      if (getAccessToken()) {
+        void hydrateUserPreferences()
+      }
+    })
+  }, [autoHydrate])
 
   useEffect(() => {
     const onStorage = (event: StorageEvent) => {
@@ -146,6 +175,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     if (!isValidThemeMode(mode)) return
+    markPreferencesMutated()
     setThemeModeState(mode)
     try {
       localStorage.setItem(THEME_MODE_KEY, mode)
@@ -156,6 +186,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setThemeAccent = useCallback((nextAccent: ThemeAccent) => {
     if (!isValidThemeAccent(nextAccent)) return
+    markPreferencesMutated()
     setThemeAccentState(nextAccent)
     try {
       localStorage.setItem(THEME_ACCENT_KEY, nextAccent)

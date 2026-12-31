@@ -19,6 +19,7 @@ import Icon from '../components/ui/Icon';
 import Modal from '../components/ui/Modal';
 import { BrandMark } from '../components/AppBrand';
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config';
+import { hydrateUserPreferences } from '../services/api/preferencesApi';
 
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode';
 const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp';
@@ -155,6 +156,9 @@ export default function LoginPage() {
     localStorage.removeItem(PRIVACY_TIMESTAMP_KEY);
     localStorage.setItem('bbtalk_last_activity', String(Date.now()));
     try { sessionStorage.setItem('bbtalk_privacy_unlocked_session', '1'); } catch { /* ignore */ }
+    // 登录成功后在跳转前预拉取云端主题与防窥偏好并写入本地存储（不闪烁当前登录页），
+    // 确保无痕/新设备进入首页时从首帧即按账号主题渲染。
+    void hydrateUserPreferences({ force: true, notify: false });
     setSuccess(message);
     redirectTimer.current = window.setTimeout(() => {
       window.location.href = loginDestination();

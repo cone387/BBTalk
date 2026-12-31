@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 const render = (ui: React.ReactNode) => renderComponent(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>);
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import LoginPage from '../src/pages/LoginPage';
+import { preferencesApi, resetPreferencesCache } from '../src/services/api/preferencesApi';
 
 const auth = vi.hoisted(() => ({
   login: vi.fn(),
@@ -37,6 +38,8 @@ const noSmtpPolicy = {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
+  resetPreferencesCache();
   localStorage.setItem('bbtalk_legal_consent_v1', 'true');
   auth.getAuthPolicy.mockResolvedValue(verifiedPolicy);
   auth.login.mockResolvedValue({ success: false, error: '邮箱或密码错误' });
@@ -592,6 +595,26 @@ it('ignores late sendEmailCode, register, and resetPassword results after unmoun
   submit();
   view3.unmount();
   await act(async () => finishReset({ success: true }));
+});
+
+it('prefetches cloud theme preferences into localStorage before redirecting after login', async () => {
+  const getPrefs = vi.spyOn(preferencesApi, 'get').mockResolvedValue({
+    privacy_enabled: true,
+    privacy_timeout_minutes: 5,
+    show_privacy_countdown: true,
+    theme_mode: 'light',
+    theme_accent: 'rose',
+  });
+  auth.login.mockImplementationOnce(async () => {
+    localStorage.setItem('bbtalk_access_token', 'fresh-token');
+    return { success: true };
+  });
+  await page();
+  credentials();
+  await act(async () => submit());
+  await waitFor(() => expect(getPrefs).toHaveBeenCalledTimes(1));
+  expect(localStorage.getItem('bbtalk_theme_mode')).toBe('light');
+  expect(localStorage.getItem('bbtalk_theme_accent')).toBe('rose');
 });
 
 it('displays an optional ICP filing link pointing to MIIT when configured', async () => {

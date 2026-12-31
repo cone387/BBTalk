@@ -38,7 +38,7 @@ import UndoToast from '../components/UndoToast'
 import SkeletonCard from '../components/SkeletonCard'
 import UserAvatar from '../components/UserAvatar'
 import { bbtalkApi, tagApi } from '../services/api'
-import { preferencesApi } from '../services/api/preferencesApi'
+import { hydrateUserPreferences } from '../services/api/preferencesApi'
 import { useTheme } from '../theme/ThemeContext'
 
 // Props 接口
@@ -192,15 +192,11 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
   useEffect(() => {
     if (isPublic) return
     let active = true
-    void preferencesApi.get().then(prefs => {
-      if (!active) return
+    void hydrateUserPreferences().then(prefs => {
+      if (!active || !prefs) return
       setPrivacyEnabled(prefs.privacy_enabled)
       setPrivacyTimeoutMinutes(prefs.privacy_timeout_minutes)
       setShowCountdown(prefs.show_privacy_countdown)
-      try {
-        localStorage.setItem('privacy_timeout_minutes', String(prefs.privacy_timeout_minutes))
-        localStorage.setItem('show_privacy_countdown', String(prefs.show_privacy_countdown))
-      } catch { /* ignore */ }
     }).catch(() => {})
     return () => { active = false }
   }, [isPublic, setPrivacyEnabled])

@@ -4,8 +4,10 @@ import { lazy, Suspense, useEffect, useState, useRef } from 'react'
 import { store } from './store'
 import { getAccessToken, initAuth } from './services/auth'
 import { subscribeAuthSession } from './services/authSessionScope'
+import { hydrateUserPreferences } from './services/api/preferencesApi'
 import WelcomeGate from './components/welcome/WelcomeGate'
 import { ThemeProvider } from './theme/ThemeContext'
+import { hasStoredThemePreference } from './theme/themes'
 
 const BBTalkPage = lazy(() => import('./pages/BBTalkPage'))
 const LandingPage = lazy(() => import('./pages/LandingPage'))
@@ -178,7 +180,7 @@ function PrivacyModeChecker({
 
 export default function App({ basename = '/' }: AppProps) {
   return (
-    <ThemeProvider>
+    <ThemeProvider autoHydrate={false}>
       <Provider store={store}>
         <BrowserRouter basename={basename} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <RouteSeoSync />
@@ -230,7 +232,16 @@ function ApplicationRoutes() {
         
         const authenticated = await initAuth()
         console.log('[BBTalk] 认证结果:', authenticated)
-        
+
+        if (authenticated) {
+          // 本地尚无缓存主题时，在展示工作区前短超时等待云端主题同步，避免先暗色后跳亮色
+          if (!hasStoredThemePreference()) {
+            await hydrateUserPreferences({ timeoutMs: 800 })
+          } else {
+            void hydrateUserPreferences()
+          }
+        }
+
         return { ready: true, authenticated, error: null }
       } catch (error) {
         console.error('[BBTalk] 初始化错误:', error)
@@ -250,7 +261,11 @@ function ApplicationRoutes() {
   useEffect(() => {
     if (!authReady || isWujie) return
     return subscribeAuthSession(() => {
-      setIsAuthenticated(Boolean(getAccessToken()))
+      const authed = Boolean(getAccessToken())
+      setIsAuthenticated(authed)
+      if (authed) {
+        void hydrateUserPreferences()
+      }
     })
   }, [authReady, isWujie])
 

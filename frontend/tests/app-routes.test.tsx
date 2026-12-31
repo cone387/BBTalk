@@ -1,8 +1,13 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const boundary = vi.hoisted(() => ({ initAuth: vi.fn(), token: 'token' as string | null }));
+const boundary = vi.hoisted(() => ({ initAuth: vi.fn(), token: 'token' as string | null, getPreferences: vi.fn() }));
 vi.mock('../src/services/api/welcomeApi', () => ({ welcomeApi: { next: async () => ({ quote: null }) } }));
+vi.mock('../src/services/api/preferencesApi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/services/api/preferencesApi')>();
+  actual.preferencesApi.get = boundary.getPreferences;
+  return actual;
+});
 vi.mock('../src/services/auth', () => ({
   initAuth: boundary.initAuth,
   getCurrentUser: () => null,
@@ -27,8 +32,13 @@ vi.mock('../src/pages/StatusPage', () => ({ default: () => <div>状态页</div> 
 beforeEach(() => {
   vi.resetModules();
   localStorage.clear();
+  sessionStorage.clear();
+  document.documentElement.className = '';
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.accent;
   boundary.token = 'token';
   boundary.initAuth.mockResolvedValue(true);
+  boundary.getPreferences.mockRejectedValue(new Error('offline'));
   Object.defineProperty(HTMLElement.prototype, 'scrollTo', { value: vi.fn(), configurable: true });
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -66,6 +76,58 @@ describe('authentication bootstrap', () => {
     boundary.initAuth.mockRejectedValue(new Error('token 解析失败'));
     const view = await mountApp();
     expect(await view.findByText('产品介绍页')).toBeTruthy();
+  });
+
+  it('waits for cloud theme hydration before rendering private home when local theme storage is empty', async () => {
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: (query: string) => ({
+        matches: query === '(prefers-color-scheme: dark)',
+        media: query,
+        onchange: null,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }),
+    });
+    try {
+      let resolvePrefs!: (value: {
+        privacy_enabled: boolean
+        privacy_timeout_minutes: number
+        show_privacy_countdown: boolean
+        theme_mode: 'light' | 'dark' | 'system'
+        theme_accent: 'blue' | 'green' | 'rose' | 'orange'
+      }) => void;
+      boundary.getPreferences.mockReturnValue(new Promise(resolve => { resolvePrefs = resolve; }));
+
+      const view = await mountApp();
+      await waitFor(() => expect(boundary.getPreferences).toHaveBeenCalledTimes(1));
+      // Still on loading state while waiting for initial cloud theme in incognito/clean storage
+      expect(view.queryByText('私有主页')).toBeNull();
+      expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+      resolvePrefs({
+        privacy_enabled: true,
+        privacy_timeout_minutes: 5,
+        show_privacy_countdown: true,
+        theme_mode: 'light',
+        theme_accent: 'blue',
+      });
+
+      expect(await view.findByText('私有主页')).toBeTruthy();
+      expect(document.documentElement.classList.contains('dark')).toBe(false);
+      expect(localStorage.getItem('bbtalk_theme_mode')).toBe('light');
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
   });
 
   it('trusts the host app in wujie micro-frontend mode without probing', async () => {

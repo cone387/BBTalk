@@ -35,3 +35,14 @@ export function isValidThemeAccent(value: string | null | undefined): value is T
 export function getAccentByKey(key: ThemeAccent): AccentOption {
   return THEME_ACCENTS.find(a => a.key === key) ?? THEME_ACCENTS[0]
 }
+
+export function hasStoredThemePreference(): boolean {
+  try {
+    if (isValidThemeMode(localStorage.getItem(THEME_MODE_KEY))) return true
+    const legacy = localStorage.getItem(THEME_STORAGE_KEY)
+    return legacy === 'system' || legacy === 'light' || legacy === 'dark'
+      || legacy === 'green' || legacy === 'rose' || legacy === 'orange'
+  } catch {
+    return false
+  }
+}

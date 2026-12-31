@@ -7,6 +7,7 @@ import { ApiError } from '../src/services/api/apiClient';
 const auth = vi.hoisted(() => ({
   user: null as { id: number; username: string; email: string; display_name?: string; bio?: string } | null,
   logout: vi.fn(),
+  clearRememberedEmail: vi.fn(),
   updateCachedUser: vi.fn(),
   getAuthPolicy: vi.fn(),
 }));
@@ -18,6 +19,7 @@ const api = vi.hoisted(() => ({
 vi.mock('../src/services/auth', () => ({
   getCurrentUser: () => auth.user,
   logout: auth.logout,
+  clearRememberedEmail: auth.clearRememberedEmail,
   updateCachedUser: auth.updateCachedUser,
   getAuthPolicy: auth.getAuthPolicy,
 }));
@@ -204,7 +206,8 @@ describe('delete account', () => {
     await waitFor(() => expect(api.post).toHaveBeenCalledWith('/api/v1/bbtalk/user/delete-account', {
       password: 'secret-pass',
     }));
-    expect(auth.logout).toHaveBeenCalledTimes(1);
+    expect(auth.clearRememberedEmail).toHaveBeenCalledTimes(1);
+    expect(auth.logout).toHaveBeenCalledWith({ rememberEmail: false });
   });
 
   it('reports delete-account errors without logging out', async () => {

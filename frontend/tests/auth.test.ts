@@ -349,3 +349,36 @@ it('does not alter privacy lock state during initAuth on desktop authorize route
     history.pushState({}, '', '/')
   }
 })
+
+it('remembers email on normal logout and clears remembered email when requested (account deletion)', async () => {
+  seed()
+  const auth = await import('../src/services/auth')
+  fetchMock.mockResolvedValueOnce(response(user))
+  await auth.initAuth()
+  fetchMock.mockResolvedValueOnce(response({ message: 'ok' }))
+
+  const location = { href: '/' }
+  const browser = new Proxy(window, { get: (target, key) => key === 'location' ? location : Reflect.get(target, key) })
+  vi.stubGlobal('window', browser)
+
+  await auth.logout()
+  expect(auth.getRememberedEmail()).toBe('alice@example.com')
+  expect(location.href).toBe('/login')
+
+  seed()
+  fetchMock.mockResolvedValueOnce(response(user))
+  await auth.initAuth()
+  fetchMock.mockResolvedValueOnce(response({ message: 'ok' }))
+  await auth.logout({ rememberEmail: false })
+  expect(auth.getRememberedEmail()).toBe('')
+})
+
+it('persists and clears versioned legal consent state', async () => {
+  const auth = await import('../src/services/auth')
+  expect(auth.getLegalConsent()).toBe(false)
+  auth.setLegalConsent(true)
+  expect(localStorage.getItem(auth.LEGAL_CONSENT_KEY)).toBe('true')
+  expect(auth.getLegalConsent()).toBe(true)
+  auth.setLegalConsent(false)
+  expect(auth.getLegalConsent()).toBe(false)
+})

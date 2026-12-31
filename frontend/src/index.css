@@ -461,9 +461,73 @@
   .feed-column { @apply mx-auto w-full; max-width: 820px; }
   .auth-layout { @apply flex min-h-full items-center justify-center px-6 py-10; background: var(--color-page); color: var(--color-ink); }
   .auth-panel { @apply w-full max-w-[400px]; }
-  .auth-heading { @apply mb-8; }
-  .auth-heading h1 { @apply mt-5 text-2xl font-semibold tracking-tight; color: var(--color-ink); }
-  .auth-heading p { @apply mt-2 text-sm leading-6; color: var(--color-muted); }
+  .auth-heading { @apply mb-7; }
+  .auth-heading h1 { @apply mt-4 text-2xl font-semibold tracking-tight; color: var(--color-ink); }
+  .auth-heading p { @apply mt-1.5 text-sm leading-6; color: var(--color-muted); }
+
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: var(--color-subtle);
+    border: 1px solid var(--color-line-subtle);
+  }
+  .dark .auth-tabs {
+    background: rgba(0, 0, 0, 0.24);
+    border-color: var(--color-line);
+  }
+  .auth-tab {
+    @apply min-h-10 rounded-lg px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    color: var(--color-muted);
+    background: transparent;
+  }
+  .auth-tab:hover:not(:disabled):not(.auth-tab--active) {
+    color: var(--color-ink);
+  }
+  .auth-tab--active {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 0 0 1px var(--color-line);
+  }
+  .dark .auth-tab--active {
+    background: #2a3140;
+    color: var(--color-ink);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--color-line-strong);
+  }
+
+  .auth-consent {
+    @apply flex items-start gap-2.5 text-[13px] leading-5;
+    color: var(--color-muted);
+  }
+  .auth-consent-link {
+    color: var(--color-primary-text);
+    text-underline-offset: 2px;
+  }
+  .auth-consent-link:hover {
+    text-decoration: underline;
+  }
+
+  .auth-footer {
+    @apply mt-6 border-t pt-4;
+    border-color: var(--color-line-subtle);
+  }
+  .auth-footer-links {
+    @apply flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px];
+    color: var(--color-muted);
+  }
+  .auth-footer-link {
+    @apply inline-flex min-h-10 items-center rounded-md px-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+    color: var(--color-muted);
+  }
+  .auth-footer-link:hover:not(:disabled) {
+    color: var(--color-primary-text);
+  }
+  .auth-footer-sep {
+    color: var(--color-faint);
+    user-select: none;
+  }
 
   /* Theme-aware primary pill/badge helpers */
   .theme-primary-bg { background: var(--color-primary); color: #ffffff; }
@@ -500,7 +564,7 @@
       padding: 36px;
       max-width: 440px;
       border: 1px solid var(--color-line);
-      border-radius: 12px;
+      border-radius: var(--radius-surface);
       background: var(--color-surface);
       box-shadow: var(--shadow-surface);
     }

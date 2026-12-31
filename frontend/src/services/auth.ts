@@ -51,6 +51,62 @@ const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode';
 const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp';
 const PRIVACY_UNLOCKED_SESSION_KEY = 'bbtalk_privacy_unlocked_session';
 
+export const SAVED_EMAIL_KEY = 'bbtalk_saved_email';
+export const LEGAL_CONSENT_KEY = 'bbtalk_legal_consent_v1';
+const LEGACY_REMEMBER_EMAIL_KEY = 'bbtalk_remember_email';
+
+export function getRememberedEmail(): string {
+  try {
+    return (localStorage.getItem(SAVED_EMAIL_KEY) || '').trim();
+  } catch {
+    return '';
+  }
+}
+
+export function rememberEmail(email: string): void {
+  const normalized = email.trim().toLowerCase();
+  if (!normalized) return;
+  try {
+    localStorage.setItem(SAVED_EMAIL_KEY, normalized);
+  } catch { /* ignore */ }
+}
+
+export function clearRememberedEmail(): void {
+  try {
+    localStorage.removeItem(SAVED_EMAIL_KEY);
+    localStorage.removeItem(LEGACY_REMEMBER_EMAIL_KEY);
+  } catch { /* ignore */ }
+}
+
+export function getLegalConsent(): boolean {
+  try {
+    return localStorage.getItem(LEGAL_CONSENT_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setLegalConsent(agreed: boolean): void {
+  try {
+    if (agreed) {
+      localStorage.setItem(LEGAL_CONSENT_KEY, 'true');
+    } else {
+      localStorage.removeItem(LEGAL_CONSENT_KEY);
+    }
+  } catch { /* ignore */ }
+}
+
+function readCachedUserEmail(): string {
+  try {
+    const raw = localStorage.getItem(USER_INFO_KEY);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.email === 'string' ? parsed.email : '';
+  } catch {
+    return '';
+  }
+}
+
 function markPrivacyUnlockedSession(): void {
   try { sessionStorage.setItem(PRIVACY_UNLOCKED_SESSION_KEY, '1'); } catch { /* ignore */ }
 }
@@ -607,9 +663,10 @@ export async function getUserInfo(): Promise<UserInfo | null> {
 /**
  * 登出
  */
-export async function logout(): Promise<void> {
+export async function logout(options?: { rememberEmail?: boolean }): Promise<void> {
   const session = getAuthSessionScope();
   const refreshToken = getRefreshToken();
+  const emailToRemember = currentUser?.email || readCachedUserEmail();
   
   // 如果有 refresh token，将其加入黑名单
   if (refreshToken) {
@@ -631,6 +688,11 @@ export async function logout(): Promise<void> {
   // 清除本地认证信息
   if (getAuthSessionScope() !== session) return;
   clearAuth();
+  if (options?.rememberEmail === false) {
+    clearRememberedEmail();
+  } else if (emailToRemember) {
+    rememberEmail(emailToRemember);
+  }
   
   // 重定向到登录页
   window.location.href = '/login';

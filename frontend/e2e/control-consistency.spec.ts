@@ -34,6 +34,7 @@ test('form errors identify fields and controls retain usable geometry', async ({
   await expectNeutralFocus(page.getByLabel('密码', { exact: true }))
   await page.getByLabel('邮箱', { exact: true }).fill(email)
   await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByLabel('记录内容')).toBeVisible()
   await expectNeutralFocus(page.getByRole('searchbox').filter({ visible: true }))

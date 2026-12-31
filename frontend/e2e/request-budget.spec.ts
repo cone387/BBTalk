@@ -100,8 +100,9 @@ test('production login, filters, search and focus meet request budgets', async (
   await seedRecords(page, account.headers)
   const budget = new BudgetRecorder(page, info)
   await budget.measure('login_page', 1, () => page.goto('/login'))
-  await page.getByPlaceholder('请输入邮箱').fill(account.email)
-  await page.getByPlaceholder('请输入密码').fill(password)
+  await page.getByLabel('邮箱', { exact: true }).fill(account.email)
+  await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await budget.measure('login_submit', 4, async () => {
     await page.getByRole('button', { name: '登录', exact: true }).click()
     await expect(cards(page)).toHaveCount(6)

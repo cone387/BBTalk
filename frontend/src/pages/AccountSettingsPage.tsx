@@ -7,6 +7,7 @@ import Textarea from '../components/ui/Textarea';
 import ApiTokenSection from '../components/ApiTokenSection';
 import { ApiError, apiClient } from '../services/api/apiClient';
 import {
+  clearRememberedEmail,
   getAuthPolicy,
   getCurrentUser,
   logout,
@@ -192,7 +193,8 @@ export default function AccountSettingsPage() {
     try {
       await apiClient.post('/api/v1/bbtalk/user/delete-account', { password: deletePassword });
       setDeletePassword('');
-      await logout();
+      clearRememberedEmail();
+      await logout({ rememberEmail: false });
     } catch (e) {
       setError(e instanceof Error ? e.message : '删除账号失败，请重试');
     } finally {

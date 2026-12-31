@@ -29,6 +29,18 @@ export default defineConfig(({ mode }) => {
           target: proxyTarget,
           changeOrigin: true,
         },
+        '/privacy-policy': {
+          target: proxyTarget,
+          changeOrigin: true,
+        },
+        '/terms': {
+          target: proxyTarget,
+          changeOrigin: true,
+        },
+        '/support': {
+          target: proxyTarget,
+          changeOrigin: true,
+        },
       },
     },
     resolve: {

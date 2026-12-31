@@ -7,8 +7,9 @@ async function prepareUser(page: Page) {
   const response = await page.request.post('/api/v1/bbtalk/auth/register', { data: { email, password } })
   expect(response.status()).toBe(201)
   await page.goto('/login')
-  await page.getByPlaceholder('请输入邮箱').fill(email)
-  await page.getByPlaceholder('请输入密码').fill(password)
+  await page.getByLabel('邮箱', { exact: true }).fill(email)
+  await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   return email
 }
 
@@ -110,7 +111,7 @@ test('closed registration keeps existing login available', async ({ page }) => {
   }))
   await prepareUser(page)
   await expect(page.getByText('当前服务未开放注册，请联系管理员')).toBeVisible()
-  await expect(page.getByRole('button', { name: '创建新账户' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: '注册账号' })).toHaveCount(0)
   await login(page)
 })
 
@@ -123,17 +124,18 @@ test('registration policy failure can be retried and throttling preserves creden
   await expect(page.getByText('无法读取注册设置，已有账户可继续登录。')).toBeVisible()
   policyFails = false
   await page.getByRole('button', { name: '重试读取注册设置' }).click()
-  await page.getByRole('button', { name: '创建新账户' }).click()
+  await page.getByRole('button', { name: '注册账号' }).click()
   await expect(page.getByRole('heading', { name: '注册 BBTalk' })).toBeVisible()
-  await page.getByRole('button', { name: '登录已有账户' }).click()
+  await page.getByRole('button', { name: '返回登录' }).click()
   await page.route('**/auth/token', route => route.fulfill({ status: 429,
     headers: { 'Retry-After': '42' }, json: { code: 'rate_limited', error: '请求过于频繁，请 42 秒后重试', retry_after: 42 } }))
-  await page.getByPlaceholder('请输入邮箱').fill('existing-account@example.com')
-  await page.getByPlaceholder('请输入密码').fill(password)
+  await page.getByLabel('邮箱', { exact: true }).fill('existing-account@bbtalk.space')
+  await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByText('请求过于频繁，请 42 秒后重试')).toBeVisible()
-  await expect(page.getByPlaceholder('请输入邮箱')).toHaveValue('existing-account@example.com')
-  await expect(page.getByPlaceholder('请输入密码')).toHaveValue(password)
+  await expect(page.getByLabel('邮箱', { exact: true })).toHaveValue('existing-account@bbtalk.space')
+  await expect(page.getByLabel('密码', { exact: true })).toHaveValue(password)
 })
 
 

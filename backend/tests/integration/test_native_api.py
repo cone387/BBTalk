@@ -168,7 +168,7 @@ class FastAPIContractTests(TestCase):
         self.assertIn('attachment', download.headers['content-disposition'])
 
     def test_public_pages_admin_and_invalid_requests(self):
-        for path in ['/privacy-policy/', '/support/', '/admin/login']:
+        for path in ['/privacy-policy/', '/terms/', '/support/', '/admin/login']:
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, (path, response.text[:200]))
             self.assertIn('text/html', response.headers['content-type'])

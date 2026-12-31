@@ -8,6 +8,7 @@ test('desktop keeps its sidebar and authenticated login visits return to the fee
   await page.goto('/login')
   await page.getByLabel('邮箱', { exact: true }).fill(email)
   await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByLabel('记录内容')).toBeVisible()
   await page.goto('/login')
@@ -106,6 +107,7 @@ test('settings keep a desktop workspace and adapt only when the window narrows',
   await page.goto('/login')
   await page.getByLabel('邮箱', { exact: true }).fill(email)
   await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByLabel('记录内容')).toBeVisible()
   for (const width of [1440, 1024, 768, 375, 1440]) {

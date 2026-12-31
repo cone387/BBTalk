@@ -50,6 +50,11 @@ def privacy():
     return _render_static_page('privacy_policy_view.html')
 
 
+@router.get('/terms/', response_class=HTMLResponse, include_in_schema=False)
+def terms():
+    return _render_static_page('terms_view.html')
+
+
 @router.get('/support/', response_class=HTMLResponse, include_in_schema=False)
 def support():
     return _render_static_page('support_view.html')

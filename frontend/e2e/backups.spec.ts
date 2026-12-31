@@ -6,8 +6,9 @@ async function login(page: Page) {
   const password = 'backup-browser-2026'
   expect((await page.request.post('/api/v1/bbtalk/auth/register', { data: { email, password } })).status()).toBe(201)
   await page.goto('/login')
-  await page.getByPlaceholder('请输入邮箱').fill(email)
-  await page.getByPlaceholder('请输入密码').fill(password)
+  await page.getByLabel('邮箱', { exact: true }).fill(email)
+  await page.getByLabel('密码', { exact: true }).fill(password)
+  await page.getByRole('checkbox', { name: /服务条款/ }).check()
   await page.getByRole('button', { name: '登录', exact: true }).click()
   await expect(page.getByLabel('记录内容')).toBeEnabled()
 }

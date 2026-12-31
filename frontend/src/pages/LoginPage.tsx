@@ -1,48 +1,88 @@
-import { useState, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  getAuthPolicy,
+  getLegalConsent,
+  getRememberedEmail,
   login,
   loginWithCode,
-  sendEmailCode,
   register,
+  rememberEmail,
   resetPassword,
-  getAuthPolicy,
+  sendEmailCode,
+  setLegalConsent,
   type AuthPolicy,
 } from '../services/auth';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Icon from '../components/ui/Icon';
+import Modal from '../components/ui/Modal';
 import { BrandMark } from '../components/AppBrand';
 import { getPublicSetting, MIIT_BEIAN_URL } from '../config';
 
-const REMEMBER_EMAIL_KEY = 'bbtalk_remember_email';
-const SAVED_EMAIL_KEY = 'bbtalk_saved_email';
 const PRIVACY_STATE_KEY = 'bbtalk_privacy_mode';
 const PRIVACY_TIMESTAMP_KEY = 'bbtalk_privacy_timestamp';
 
 type AuthMode = 'login' | 'register' | 'reset';
 type LoginMethod = 'password' | 'code';
+type PendingConsentAction = 'submit' | 'send_code' | null;
 
 function loginDestination() {
   const next = new URLSearchParams(window.location.search).get('next');
   return next?.startsWith('/desktop/authorize?') ? next : '/';
 }
 
+function PasswordVisibilityToggle({
+  visible,
+  disabled,
+  labelShow = '显示密码',
+  labelHide = '隐藏密码',
+  onToggle,
+}: {
+  visible: boolean;
+  disabled: boolean;
+  labelShow?: string;
+  labelHide?: string;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={visible ? labelHide : labelShow}
+      aria-pressed={visible}
+      onClick={onToggle}
+      disabled={disabled}
+      className="app-icon-button !min-h-10 !min-w-10 disabled:opacity-50"
+    >
+      <Icon className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        {visible
+          ? <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+          : <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />}
+      </Icon>
+    </button>
+  );
+}
+
 export default function LoginPage() {
+  const [rememberedEmail, setRememberedEmail] = useState(() => getRememberedEmail());
   const [mode, setMode] = useState<AuthMode>('login');
   const [loginMethod, setLoginMethod] = useState<LoginMethod>('password');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(() => rememberedEmail);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [code, setCode] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [registerCodeSent, setRegisterCodeSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [sendingCode, setSendingCode] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [rememberEmail, setRememberEmail] = useState(true);
+  const [agreedLegal, setAgreedLegal] = useState(() => getLegalConsent());
+  const [consentModalOpen, setConsentModalOpen] = useState(false);
+  const [pendingConsentAction, setPendingConsentAction] = useState<PendingConsentAction>(null);
 
   const [policy, setPolicy] = useState<AuthPolicy | null>(null);
   const [policyError, setPolicyError] = useState(false);
@@ -56,10 +96,20 @@ export default function LoginPage() {
   const emailVerificationRequired = policy?.email_verification_required === true;
   const passwordRecoveryEnabled = policy?.password_recovery_enabled === true;
   const strictUnconfigured = Boolean(policy && !policy.email_code_enabled && policy.email_verification_required);
+  const registerRequiresCode = mode === 'register' && emailCodeEnabled && emailVerificationRequired;
+  const isRegisterStepOne = registerRequiresCode && !registerCodeSent;
   const showCodeRow = (mode === 'login' && loginMethod === 'code')
-    || (mode === 'register' && emailCodeEnabled && emailVerificationRequired)
+    || (registerRequiresCode && registerCodeSent)
     || mode === 'reset';
   const showPasswordRow = (mode === 'login' && loginMethod === 'password') || mode === 'register' || mode === 'reset';
+  const busy = loading || sendingCode;
+
+  // 仅在 rememberedEmail 自身变化时同步，用户主动清空邮箱时绝不强行回填。
+  useEffect(() => {
+    if (rememberedEmail) {
+      setEmail(rememberedEmail);
+    }
+  }, [rememberedEmail]);
 
   useEffect(() => {
     mounted.current = true;
@@ -90,23 +140,14 @@ export default function LoginPage() {
     return () => controller.abort();
   }, [policyAttempt]);
 
-  // 初始化时读取保存的邮箱
-  useEffect(() => {
-    const remembered = localStorage.getItem(REMEMBER_EMAIL_KEY) !== 'false';
-    setRememberEmail(remembered);
-    if (remembered) {
-      setEmail(localStorage.getItem(SAVED_EMAIL_KEY) || '');
-    }
-  }, []);
-
   const persistRememberedEmail = (normalizedEmail: string) => {
-    if (rememberEmail) {
-      localStorage.setItem(REMEMBER_EMAIL_KEY, 'true');
-      localStorage.setItem(SAVED_EMAIL_KEY, normalizedEmail);
-    } else {
-      localStorage.setItem(REMEMBER_EMAIL_KEY, 'false');
-      localStorage.removeItem(SAVED_EMAIL_KEY);
-    }
+    rememberEmail(normalizedEmail);
+    setRememberedEmail(normalizedEmail);
+  };
+
+  const updateLegalConsent = (agreed: boolean) => {
+    setAgreedLegal(agreed);
+    setLegalConsent(agreed);
   };
 
   const completeAuthentication = (message: string) => {
@@ -123,6 +164,8 @@ export default function LoginPage() {
   const switchMode = (nextMode: AuthMode, keepSuccess = false) => {
     setMode(nextMode);
     setShowPassword(false);
+    setShowConfirmPassword(false);
+    setRegisterCodeSent(false);
     setError(null);
     if (!keepSuccess) setSuccess(null);
     setCooldown(0);
@@ -131,17 +174,73 @@ export default function LoginPage() {
     if (nextMode !== 'login') setPassword('');
   };
 
-  const handleSendCode = async () => {
-    if (sendingCode || cooldown > 0 || loading) return;
+  const switchLoginMethod = (nextMethod: LoginMethod) => {
+    setLoginMethod(nextMethod);
+    setShowPassword(false);
     setError(null);
     setSuccess(null);
-    const normalizedEmail = email.trim().toLowerCase();
-    if (!normalizedEmail) {
-      setError('请输入邮箱');
-      document.getElementById('email')?.focus();
-      return;
+    setCode('');
+  };
+
+  const handleEmailChange = (value: string) => {
+    setEmail(value);
+    if (cooldown > 0) setCooldown(0);
+    if (registerCodeSent) {
+      setRegisterCodeSent(false);
+      setCode('');
+      setSuccess(null);
+    } else if ((mode === 'login' && loginMethod === 'code') || mode === 'reset') {
+      if (code) setCode('');
+      if (success) setSuccess(null);
     }
+  };
+
+  const handlePasswordChange = (value: string) => {
+    setPassword(value);
+    if (mode === 'register' && registerCodeSent) {
+      setRegisterCodeSent(false);
+      setCode('');
+      setSuccess(null);
+    }
+  };
+
+  const validateRegisterPassword = (): string | null => {
+    if (!password) {
+      document.getElementById('password')?.focus();
+      return '请输入邮箱和密码';
+    }
+    if (password.length < 8) {
+      document.getElementById('password')?.focus();
+      return '密码长度至少需要 8 位';
+    }
+    if (/^\d+$/.test(password)) {
+      document.getElementById('password')?.focus();
+      return '密码不能为纯数字，请使用至少 8 位的复杂密码';
+    }
+    return null;
+  };
+
+  const validateSendCode = (normalizedEmail: string): string | null => {
+    if (mode === 'register') {
+      if (registrationEnabled !== true) return '当前服务未开放注册，请联系管理员';
+      if (strictUnconfigured) return '当前服务要求邮箱验证，但尚未配置邮件发送，暂无法注册';
+      if (!normalizedEmail) {
+        document.getElementById('email')?.focus();
+        return '请输入邮箱';
+      }
+      return validateRegisterPassword();
+    }
+    if (!normalizedEmail) {
+      document.getElementById('email')?.focus();
+      return '请输入邮箱';
+    }
+    return null;
+  };
+
+  const executeSendCode = async (normalizedEmail: string) => {
+    if (sendingCode || cooldown > 0 || loading) return;
     const purpose = mode === 'register' ? 'register' : mode === 'reset' ? 'reset_password' : 'login';
+    persistRememberedEmail(normalizedEmail);
     setSendingCode(true);
     try {
       const result = await sendEmailCode(normalizedEmail, purpose);
@@ -149,13 +248,41 @@ export default function LoginPage() {
       if (result.success) {
         setCooldown(result.cooldownSeconds || 60);
         setSuccess(result.message || '验证码已发送，请查收邮件');
+        if (mode === 'register') {
+          setRegisterCodeSent(true);
+          window.setTimeout(() => {
+            if (mounted.current) document.getElementById('code')?.focus();
+          }, 0);
+        }
       } else {
         if (result.retryAfter) setCooldown(result.retryAfter);
         setError(result.error || '验证码发送失败');
       }
+    } catch (err) {
+      if (!mounted.current) return;
+      console.error('[Login] 发送验证码错误:', err);
+      setError('操作失败，请稍后重试');
     } finally {
       if (mounted.current) setSendingCode(false);
     }
+  };
+
+  const handleSendCode = async (consentGranted = agreedLegal) => {
+    if (sendingCode || cooldown > 0 || loading) return;
+    setError(null);
+    setSuccess(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    const validationError = validateSendCode(normalizedEmail);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    if (!consentGranted) {
+      setPendingConsentAction('send_code');
+      setConsentModalOpen(true);
+      return;
+    }
+    await executeSendCode(normalizedEmail);
   };
 
   const validateSubmission = (normalizedEmail: string, trimmedCode: string): string | null => {
@@ -180,13 +307,11 @@ export default function LoginPage() {
         document.getElementById(!normalizedEmail ? 'email' : 'password')?.focus();
         return '请输入邮箱和密码';
       }
+      const passwordError = validateRegisterPassword();
+      if (passwordError) return passwordError;
       if (emailVerificationRequired && !trimmedCode) {
         document.getElementById('code')?.focus();
         return '请输入邮箱验证码';
-      }
-      if (password !== confirmPassword) {
-        document.getElementById('confirmPassword')?.focus();
-        return '两次输入的密码不一致';
       }
       return null;
     }
@@ -201,20 +326,8 @@ export default function LoginPage() {
     return null;
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeSubmit = async (normalizedEmail: string, trimmedCode: string) => {
     if (submitting.current) return;
-    setError(null);
-    setSuccess(null);
-
-    const normalizedEmail = email.trim().toLowerCase();
-    const trimmedCode = code.trim();
-    const validationError = validateSubmission(normalizedEmail, trimmedCode);
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
-
     submitting.current = true;
     setLoading(true);
     try {
@@ -230,6 +343,7 @@ export default function LoginPage() {
           setError(result.error || '登录失败');
         }
       } else if (mode === 'register') {
+        persistRememberedEmail(normalizedEmail);
         const result = await register({
           email: normalizedEmail,
           password,
@@ -250,6 +364,7 @@ export default function LoginPage() {
         });
         if (!mounted.current) return;
         if (result.success) {
+          persistRememberedEmail(normalizedEmail);
           setLoginMethod('password');
           setPassword('');
           switchMode('login', true);
@@ -270,6 +385,54 @@ export default function LoginPage() {
     }
   };
 
+  const submitForm = async (consentGranted = agreedLegal) => {
+    if (submitting.current || sendingCode) return;
+    if (isRegisterStepOne) {
+      await handleSendCode(consentGranted);
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    const trimmedCode = code.trim();
+    const validationError = validateSubmission(normalizedEmail, trimmedCode);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    if (!consentGranted) {
+      setPendingConsentAction('submit');
+      setConsentModalOpen(true);
+      return;
+    }
+
+    await executeSubmit(normalizedEmail, trimmedCode);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void submitForm();
+  };
+
+  const handleConsentCancel = () => {
+    setConsentModalOpen(false);
+    setPendingConsentAction(null);
+  };
+
+  const handleConsentContinue = () => {
+    const action = pendingConsentAction;
+    updateLegalConsent(true);
+    setConsentModalOpen(false);
+    setPendingConsentAction(null);
+    if (action === 'send_code') {
+      void handleSendCode(true);
+    } else if (action === 'submit') {
+      void submitForm(true);
+    }
+  };
+
   const siteName = getPublicSetting('VITE_SITE_NAME');
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim();
   const headingTitle = mode === 'login' ? `登录 ${siteName}` : mode === 'register' ? `注册 ${siteName}` : '找回密码';
@@ -279,61 +442,141 @@ export default function LoginPage() {
       ? '创建账户，开始你的第一条记录。'
       : '通过邮箱验证码重置登录密码。';
 
+  const submitLabel = isRegisterStepOne
+    ? (sendingCode ? '发送中...' : cooldown > 0 ? `${cooldown}s 后重试` : '获取验证码')
+    : loading
+      ? '处理中...'
+      : mode === 'login'
+        ? '登录'
+        : mode === 'register'
+          ? '完成注册并登录'
+          : '重置密码';
+
+  const footerItems: Array<{ key: string; node: React.ReactNode }> = [];
+  if (mode === 'login') {
+    if (registrationEnabled === true) {
+      footerItems.push({
+        key: 'register',
+        node: (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => switchMode('register')}
+            className="auth-footer-link"
+          >
+            注册账号
+          </button>
+        ),
+      });
+    }
+    if (emailCodeEnabled && passwordRecoveryEnabled) {
+      footerItems.push({
+        key: 'reset',
+        node: (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => switchMode('reset')}
+            className="auth-footer-link"
+          >
+            忘记密码
+          </button>
+        ),
+      });
+    }
+  } else {
+    footerItems.push({
+      key: 'back-login',
+      node: (
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => switchMode('login')}
+          className="auth-footer-link"
+        >
+          返回登录
+        </button>
+      ),
+    });
+  }
+  footerItems.push({
+    key: 'about',
+    node: (
+      <Link to="/about" className="auth-footer-link">
+        了解 {siteName}
+      </Link>
+    ),
+  });
+
   return (
     <div className="app-page auth-layout !py-6">
       <main className="auth-panel">
         <section aria-labelledby="auth-title">
-          <div className="auth-heading !mb-6">
+          <div className="auth-heading">
             <BrandMark className="h-10 w-10 drop-shadow-sm" gradientId="login-brand-coral" />
-            <h1 id="auth-title" className="!mt-4">{headingTitle}</h1>
+            <h1 id="auth-title">{headingTitle}</h1>
             <p>{headingSubtitle}</p>
           </div>
+
           {mode === 'login' && emailCodeEnabled && (
-            <div className="mb-5 grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+            <div className="auth-tabs mb-5" role="group" aria-label="登录方式">
               <button
                 type="button"
                 aria-pressed={loginMethod === 'password'}
-                disabled={loading}
-                onClick={() => { setLoginMethod('password'); setError(null); setSuccess(null); }}
-                className={`min-h-11 rounded-lg text-sm font-medium transition-colors ${
-                  loginMethod === 'password' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                }`}
+                disabled={busy}
+                onClick={() => switchLoginMethod('password')}
+                className={`auth-tab ${loginMethod === 'password' ? 'auth-tab--active' : ''}`}
               >
-                密码登录
+                账号密码登录
               </button>
               <button
                 type="button"
                 aria-pressed={loginMethod === 'code'}
-                disabled={loading}
-                onClick={() => { setLoginMethod('code'); setShowPassword(false); setError(null); setSuccess(null); }}
-                className={`min-h-11 rounded-lg text-sm font-medium transition-colors ${
-                  loginMethod === 'code' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-600 hover:text-gray-900'
-                }`}
+                disabled={busy}
+                onClick={() => switchLoginMethod('code')}
+                className={`auth-tab ${loginMethod === 'code' ? 'auth-tab--active' : ''}`}
               >
                 验证码登录
               </button>
             </div>
           )}
-          <form onSubmit={handleSubmit} className="space-y-5" aria-describedby={error ? 'auth-error' : undefined}>
+
+          <form onSubmit={handleSubmit} className="space-y-4" aria-describedby={error ? 'auth-error' : undefined}>
             {mode === 'register' && strictUnconfigured && (
-              <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-800">
+              <p role="status" className="status-banner status-banner--warning !p-3.5 leading-6">
                 当前服务要求邮箱验证，但尚未配置邮件发送（SMTP），暂无法注册，请联系管理员。
               </p>
             )}
+
             <Input
               id="email"
               name="email"
               label="邮箱"
               type="email"
+              inputMode="email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="请输入邮箱"
-              autoComplete="email"
+              onChange={e => handleEmailChange(e.target.value)}
+              placeholder="you@bbtalk.space"
+              autoComplete={mode === 'login' ? 'username' : 'email'}
               autoCapitalize="none"
               spellCheck={false}
               disabled={loading}
             />
-            {showCodeRow && (
+
+            {mode === 'register' && (
+              <Input
+                id="displayName"
+                name="displayName"
+                label="昵称（可选）"
+                value={displayName}
+                onChange={e => setDisplayName(e.target.value)}
+                placeholder="请输入昵称"
+                autoComplete="nickname"
+                disabled={loading}
+              />
+            )}
+
+            {mode !== 'register' && showCodeRow && (
               <div className="flex items-end gap-2">
                 <div className="min-w-0 flex-1">
                   <Input
@@ -353,13 +596,14 @@ export default function LoginPage() {
                   type="button"
                   variant="secondary"
                   disabled={loading || sendingCode || cooldown > 0}
-                  onClick={handleSendCode}
+                  onClick={() => void handleSendCode()}
                   className="min-h-12 shrink-0 whitespace-nowrap"
                 >
                   {sendingCode ? '发送中...' : cooldown > 0 ? `${cooldown}s 后重试` : '获取验证码'}
                 </Button>
               </div>
             )}
+
             {showPasswordRow && (
               <Input
                 id="password"
@@ -367,151 +611,167 @@ export default function LoginPage() {
                 label={mode === 'reset' ? '新密码' : '密码'}
                 type={showPassword ? 'text' : 'password'}
                 value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder={mode === 'login' ? '请输入密码' : mode === 'reset' ? '请输入新密码（至少 8 位，不能为纯数字）' : '请输入密码（至少 8 位，不能为纯数字）'}
+                onChange={e => handlePasswordChange(e.target.value)}
+                placeholder={mode === 'login' ? '请输入密码' : '至少 8 位，不能为纯数字'}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 disabled={loading}
                 suffix={
-                  <button
-                    type="button"
-                    aria-label={showPassword ? '隐藏密码' : '显示密码'}
-                    aria-pressed={showPassword}
-                    onClick={() => setShowPassword(value => !value)}
+                  <PasswordVisibilityToggle
+                    visible={showPassword}
                     disabled={loading}
-                    className="app-icon-button !min-h-10 !min-w-10 disabled:opacity-50"
-                  >
-                    <Icon className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      {showPassword
-                        ? <path strokeLinecap="round" strokeLinejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-                        : <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />}
-                    </Icon>
-                  </button>
+                    onToggle={() => setShowPassword(value => !value)}
+                  />
                 }
               />
             )}
-            {(mode === 'register' || mode === 'reset') && (
+
+            {mode === 'register' && showCodeRow && (
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    id="code"
+                    name="code"
+                    label="验证码"
+                    value={code}
+                    onChange={e => setCode(e.target.value)}
+                    placeholder="请输入 6 位验证码"
+                    inputMode="numeric"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    disabled={loading}
+                  />
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={loading || sendingCode || cooldown > 0}
+                  onClick={() => void handleSendCode()}
+                  className="min-h-12 shrink-0 whitespace-nowrap"
+                >
+                  {sendingCode ? '发送中...' : cooldown > 0 ? `${cooldown}s 后重试` : '重新发送'}
+                </Button>
+              </div>
+            )}
+
+            {mode === 'reset' && (
               <Input
                 id="confirmPassword"
                 name="confirmPassword"
-                label={mode === 'reset' ? '确认新密码' : '确认密码'}
-                type="password"
+                label="确认新密码"
+                type={showConfirmPassword ? 'text' : 'password'}
                 value={confirmPassword}
                 onChange={e => setConfirmPassword(e.target.value)}
-                placeholder={mode === 'reset' ? '请再次输入新密码' : '请再次输入密码'}
+                placeholder="请再次输入新密码"
                 autoComplete="new-password"
                 disabled={loading}
-              />
-            )}
-            {mode === 'login' && (
-              <div className="flex items-center justify-between gap-3">
-                <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm text-gray-600">
-                  <input
-                    type="checkbox"
-                    checked={rememberEmail}
-                    onChange={e => setRememberEmail(e.target.checked)}
+                suffix={
+                  <PasswordVisibilityToggle
+                    visible={showConfirmPassword}
                     disabled={loading}
-                    className="app-checkbox"
+                    labelShow="显示确认密码"
+                    labelHide="隐藏确认密码"
+                    onToggle={() => setShowConfirmPassword(value => !value)}
                   />
-                  记住邮箱
-                </label>
-                {emailCodeEnabled && passwordRecoveryEnabled && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    disabled={loading}
-                    onClick={() => switchMode('reset')}
-                    className="px-2 theme-primary-text hover:opacity-80"
-                  >
-                    忘记密码？
-                  </Button>
-                )}
-              </div>
-            )}
-            {mode === 'register' && (
-              <Input
-                id="displayName"
-                name="displayName"
-                label="昵称（可选）"
-                value={displayName}
-                onChange={e => setDisplayName(e.target.value)}
-                placeholder="请输入昵称"
-                autoComplete="nickname"
-                disabled={loading}
+                }
               />
             )}
+
             {error && (
-              <p id="auth-error" role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-700">
+              <p id="auth-error" role="alert" className="status-banner status-banner--danger !p-3.5 leading-6">
                 {error}
               </p>
             )}
             {success && (
-              <p role="status" className="rounded-xl bg-green-50 px-4 py-3 text-sm leading-6 text-green-800">
+              <p role="status" className="status-banner status-banner--success !p-3.5 leading-6">
                 {success}
               </p>
             )}
-            <Button
-              type="submit"
-              size="large"
-              loading={loading}
-              disabled={mode === 'register' && strictUnconfigured}
-              className="w-full"
-            >
-              {loading ? '处理中...' : mode === 'login' ? '登录' : mode === 'register' ? '注册' : '重置密码'}
-            </Button>
+
+            <div className="pt-1">
+              <Button
+                type="submit"
+                size="large"
+                loading={isRegisterStepOne ? sendingCode : loading}
+                disabled={mode === 'register' && (strictUnconfigured || (isRegisterStepOne && cooldown > 0))}
+                className="w-full"
+              >
+                {submitLabel}
+              </Button>
+            </div>
+
+            <div className="auth-consent pt-0.5">
+              <input
+                id="auth-legal-consent"
+                type="checkbox"
+                checked={agreedLegal}
+                onChange={e => updateLegalConsent(e.target.checked)}
+                disabled={busy}
+                aria-label="已阅读并同意服务条款与隐私政策"
+                className="app-checkbox mt-0.5"
+              />
+              <span className="min-w-0">
+                <label htmlFor="auth-legal-consent" className="cursor-pointer select-none">
+                  已阅读并同意{' '}
+                </label>
+                <a
+                  href="/terms/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="auth-consent-link whitespace-nowrap"
+                >
+                  服务条款
+                </a>
+                {' '}与{' '}
+                <a
+                  href="/privacy-policy/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="auth-consent-link whitespace-nowrap"
+                >
+                  隐私政策
+                </a>
+              </span>
+            </div>
           </form>
-          <div className="mt-6 border-t border-gray-100 pt-4">
-            <Link to="/about" className="mb-2 flex min-h-11 items-center justify-center rounded-lg text-sm theme-primary-text hover:underline">
-              了解 BBTalk · 产品介绍
-            </Link>
-            {mode === 'reset' && (
-              <div className="flex justify-center text-sm">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={loading}
-                  onClick={() => switchMode('login')}
-                  className="px-2 theme-primary-text hover:opacity-80"
-                >
-                  返回登录
-                </Button>
-              </div>
-            )}
-            {mode !== 'reset' && (registrationEnabled === true || mode === 'register') && (
-              <div className="flex flex-wrap items-center justify-center gap-x-1 text-sm">
-                <span className="text-gray-500">{mode === 'login' ? '还没有账户？' : '已有账户？'}</span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  disabled={loading}
-                  onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-                  className="px-2 theme-primary-text hover:opacity-80"
-                >
-                  {mode === 'login' ? '创建新账户' : '登录已有账户'}
-                </Button>
-              </div>
-            )}
+
+          <div className="auth-footer">
+            <div className="auth-footer-links">
+              {footerItems.map((item, index) => (
+                <Fragment key={item.key}>
+                  {index > 0 && <span className="auth-footer-sep" aria-hidden="true">·</span>}
+                  {item.node}
+                </Fragment>
+              ))}
+            </div>
+
             {mode === 'login' && registrationEnabled === false && (
-              <p className="py-2 text-sm leading-6 text-gray-500">当前服务未开放注册，请联系管理员</p>
+              <p className="mt-2 text-center text-xs leading-5" style={{ color: 'var(--color-muted)' }}>
+                当前服务未开放注册，请联系管理员
+              </p>
             )}
+
             {policyError && (
-              <div role="status" className="text-sm leading-6 text-gray-600">
+              <div role="status" className="mt-2 text-center text-xs leading-5" style={{ color: 'var(--color-muted)' }}>
                 <p>无法读取注册设置，已有账户可继续登录。</p>
-                <Button
+                <button
                   type="button"
-                  variant="ghost"
-                  className="mt-1 px-0 theme-primary-text"
+                  className="mt-1 inline-flex min-h-9 items-center font-medium theme-primary-text hover:underline"
                   onClick={() => {
                     setPolicyError(false);
                     setPolicyAttempt(value => value + 1);
                   }}
                 >
                   重试读取注册设置
-                </Button>
+                </button>
               </div>
             )}
+
             {registrationEnabled === null && !policyError && (
-              <p role="status" className="py-2 text-sm text-gray-500">正在读取注册设置…</p>
+              <p role="status" className="mt-2 text-center text-xs" style={{ color: 'var(--color-faint)' }}>
+                正在读取注册设置…
+              </p>
             )}
+
             {siteIcp && (
               <p className="mt-3 text-center text-xs" style={{ color: 'var(--color-faint)' }}>
                 <a
@@ -527,6 +787,50 @@ export default function LoginPage() {
           </div>
         </section>
       </main>
+
+      <Modal
+        visible={consentModalOpen}
+        title="服务条款与隐私政策"
+        width="25rem"
+        onClose={handleConsentCancel}
+        footer={
+          <div className="flex items-center justify-end gap-2.5">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleConsentCancel}
+              className="!bg-[var(--color-surface)] border border-[var(--color-line-strong)] hover:!bg-[var(--color-hover)]"
+            >
+              暂不同意
+            </Button>
+            <Button type="button" variant="primary" onClick={handleConsentContinue}>
+              同意并继续
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm leading-6" style={{ color: 'var(--color-ink-secondary)' }}>
+          继续前，请阅读并同意 {siteName} 的{' '}
+          <a
+            href="/terms/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="auth-consent-link whitespace-nowrap font-medium"
+          >
+            《服务条款》
+          </a>
+          {' '}与{' '}
+          <a
+            href="/privacy-policy/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="auth-consent-link whitespace-nowrap font-medium"
+          >
+            《隐私政策》
+          </a>
+          ，我们将仅在提供账号验证与个人记录同步所需范围内处理您的数据。
+        </p>
+      </Modal>
     </div>
   );
 }

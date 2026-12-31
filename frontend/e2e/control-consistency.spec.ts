@@ -102,7 +102,7 @@ test('form errors identify fields and controls retain usable geometry', async ({
   await s3.getByLabel('端点 URL', { exact: true }).fill('invalid-endpoint')
   await s3.getByRole('button', { name: '保存', exact: true }).click()
   await expect(s3.getByLabel('端点 URL', { exact: true })).toHaveAccessibleDescription('请输入完整的 http:// 或 https:// 端点 URL')
-  await s3.getByLabel('端点 URL', { exact: true }).fill('https://storage.example.invalid')
+  await s3.getByLabel('端点 URL', { exact: true }).fill('https://93.184.216.34')
   await s3.getByRole('button', { name: '保存', exact: true }).click()
   await expect(s3).toHaveCount(0)
   for (const name of ['激活', '测试', '编辑', '删除']) {

@@ -37,6 +37,7 @@ export type SubmissionInput = Pick<
 export interface DrainOutboxOptions {
   respectBackoff?: boolean;
   targetId?: string;
+  awaitActive?: boolean;
 }
 
 export const MAX_CONCURRENT_SUBMISSIONS = 3;
@@ -47,7 +48,7 @@ export const MAX_AUTO_ATTEMPTS = 3;
 export const RETRY_BACKOFF_MS = [15_000, 45_000] as const;
 
 export function isActionableOutboxEntry(entry: Pick<QueuedSubmission, 'state' | 'paused'>): boolean {
-  return Boolean(entry.paused || entry.state === 'failed' || entry.state === 'conflict');
+  return entry.state !== 'synced' && Boolean(entry.paused || entry.state === 'failed' || entry.state === 'conflict');
 }
 
 export function needsServerVerification(
@@ -74,6 +75,7 @@ let preferredEntryId: string | null = null;
 const listeners = new Set<() => void>();
 
 onSessionChange(() => {
+  preferredEntryId = null;
   const currentGeneration = getSession().generation;
   for (const active of activeEntries.values()) {
     if (active.generation !== currentGeneration) {
@@ -228,6 +230,9 @@ export function retrySubmission(id: string, resolvedVersion?: string, session = 
 export async function cancelSubmission(id: string, session = getSession()) {
   assertSession(session);
   const key = operationKey(session.generation, id);
+  if (resolvingEntries.has(key)) {
+    throw new Error('正在核对结果，请等待本次操作结束后再处理');
+  }
   const active = activeEntries.get(key);
   if (active) {
     active.cancelled = true;
@@ -236,7 +241,9 @@ export async function cancelSubmission(id: string, session = getSession()) {
   await mutate(session, entries => {
     const entry = entries.find(item => item.id === id);
     if (!entry || entry.state === 'synced') return;
-    const reason = '已停止同步，可修改记录或重试';
+    const reason = needsServerVerification(entry)
+      ? '已停止同步，请先核对结果或重试'
+      : '已停止同步，可修改记录或重试';
     entry.state = 'failed';
     entry.paused = false;
     entry.error = reason;
@@ -657,6 +664,7 @@ export async function drainOutbox(
     typeof priorityOrOptions === 'string' ? { targetId: priorityOrOptions } : priorityOrOptions || {};
   const respectBackoff = Boolean(opts.respectBackoff);
   const targetId = opts.targetId || preferredEntryId || undefined;
+  const awaitActive = opts.awaitActive !== false;
   preferredEntryId = null;
 
   const attemptedInPass = new Set<string>();
@@ -742,6 +750,7 @@ export async function drainOutbox(
 
   await scheduleAvailable();
   if (!launchedInPass.size) {
+    if (!awaitActive) return;
     const existingEntries = targetId
       ? ([activeEntries.get(operationKey(session.generation, targetId))].filter(Boolean) as ActiveEntry[])
       : activeForGeneration(session.generation);

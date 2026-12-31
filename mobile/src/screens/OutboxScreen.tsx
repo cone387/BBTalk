@@ -78,6 +78,8 @@ export default function OutboxScreen() {
   const [previewImage, setPreviewImage] = useState<string | null>(null);
   const [brokenMediaIds, setBrokenMediaIds] = useState<Record<string, boolean>>({});
   const resolvingRef = React.useRef(false);
+  const retryingIdsRef = React.useRef(new Set<string>());
+  const loadSeqRef = React.useRef(0);
 
   const resolve = (entry: QueuedSubmission, choice: 'cancel' | 'keep-server' | 'save-new') => {
     const operation = createPrivacyOperation();
@@ -126,12 +128,13 @@ export default function OutboxScreen() {
       if (locked) { setItems([]); return; }
       const session = getSession();
       const load = () => {
+        const seq = ++loadSeqRef.current;
         void listOutbox(session)
           .then(value => {
-            if (active && isCurrentSession(session)) { setItems([...value].reverse()); setError(''); }
+            if (active && seq === loadSeqRef.current && isCurrentSession(session)) { setItems([...value].reverse()); setError(''); }
           })
-          .catch(() => { if (active && isCurrentSession(session)) setError('无法读取同步记录，请重试'); })
-          .finally(() => { if (active) setLoading(false); });
+          .catch(() => { if (active && seq === loadSeqRef.current && isCurrentSession(session)) setError('无法读取同步记录，请重试'); })
+          .finally(() => { if (active && seq === loadSeqRef.current) setLoading(false); });
       };
       load();
       const unsubscribe = onOutboxChange(load);
@@ -140,23 +143,27 @@ export default function OutboxScreen() {
   );
 
   const retry = async (entry: QueuedSubmission, version?: string) => {
-    if (historyIsLocked() || resolvingRef.current) return;
+    if (historyIsLocked() || resolvingRef.current || retryingIdsRef.current.has(entry.id)) return;
     const session = getSession();
+    retryingIdsRef.current.add(entry.id);
     setMessage('正在同步…');
     try {
       await retrySubmission(entry.id, version, session);
       await drainOutbox(session, () => true, { targetId: entry.id, respectBackoff: true });
-      if (!isCurrentSession(session)) return;
+      if (!isCurrentSession(session) || historyIsLocked()) return;
       const updated = (await listOutbox(session)).find(item => item.id === entry.id);
+      if (!isCurrentSession(session) || historyIsLocked()) return;
       if (!updated || updated.state === 'synced') setMessage('');
       else if (updated.state === 'conflict') setMessage('存在编辑冲突，请先比较后处理');
       else setMessage(updated.error ? `同步未完成：${updated.error}` : '同步未完成，请检查网络后重试');
     } catch (e: any) {
-      if (isCurrentSession(session)) {
+      if (isCurrentSession(session) && !historyIsLocked()) {
         const reason = e?.message || '重试失败，内容仍保留在本机';
         setError(reason);
         setMessage(`同步失败：${reason}`);
       }
+    } finally {
+      retryingIdsRef.current.delete(entry.id);
     }
   };
 

@@ -9,8 +9,8 @@ import { isSyncOnline, updateSyncConnectivity } from '../services/syncConnectivi
 export default function OutboxSync() {
   useEffect(() => {
     let active = true;
-    let inFlight = false;
-    let pendingKick: 'none' | 'respect' | 'ignore' = 'none';
+    let activeDrains = 0;
+    let pendingWake = false;
     let backoffTimer: ReturnType<typeof setTimeout> | null = null;
     let retryScheduleSeq = 0;
     let wasBackgrounded = AppState.currentState === 'background';
@@ -26,10 +26,10 @@ export default function OutboxSync() {
     const scheduleNextRetry = () => {
       clearBackoffTimer();
       const seq = ++retryScheduleSeq;
-      if (!canRun() || inFlight) return;
+      if (!canRun()) return;
       void nextOutboxRetryDelay(getSession())
         .then(delay => {
-          if (!active || seq !== retryScheduleSeq || inFlight || delay === null || !canRun()) return;
+          if (!active || seq !== retryScheduleSeq || delay === null || !canRun()) return;
           clearBackoffTimer();
           backoffTimer = setTimeout(() => {
             backoffTimer = null;
@@ -41,23 +41,20 @@ export default function OutboxSync() {
 
     const kick = (ignoreBackoff = false) => {
       if (!canRun()) return;
-      if (inFlight) {
-        if (ignoreBackoff) pendingKick = 'ignore';
-        else if (pendingKick === 'none') pendingKick = 'respect';
-        return;
+      // If a wake event (network recovery / return from background) arrives while a drain is active,
+      // record pendingWake so any currently running entry that settles with a failure retries immediately.
+      if (ignoreBackoff && activeDrains > 0) {
+        pendingWake = true;
       }
-      inFlight = true;
-      retryScheduleSeq += 1;
-      clearBackoffTimer();
-      void drainOutbox(getSession(), canRun, { respectBackoff: !ignoreBackoff })
+      activeDrains += 1;
+      void drainOutbox(getSession(), canRun, { respectBackoff: !ignoreBackoff, awaitActive: false })
         .catch(() => {})
         .finally(() => {
-          inFlight = false;
+          activeDrains = Math.max(0, activeDrains - 1);
           if (!active) return;
-          const next = pendingKick;
-          pendingKick = 'none';
-          if (next !== 'none' && canRun()) {
-            kick(next === 'ignore');
+          if (pendingWake && activeDrains === 0 && canRun()) {
+            pendingWake = false;
+            kick(true);
             return;
           }
           scheduleNextRetry();
@@ -105,7 +102,10 @@ export default function OutboxSync() {
         kick(returningFromBackground);
       }
     });
-    const queue = onOutboxChange(() => kick(false));
+    const queue = onOutboxChange(() => {
+      kick(false);
+      scheduleNextRetry();
+    });
     const session = onSessionChange(() => kick(true));
     const timer = setInterval(() => kick(false), 30000);
     syncConnectivity();

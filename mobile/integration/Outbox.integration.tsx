@@ -7,6 +7,7 @@ import OutboxNotice from '../src/components/OutboxNotice';
 import OutboxScreen from '../src/screens/OutboxScreen';
 import { enqueueSubmission, listOutbox, drainOutbox, MAX_AUTO_ATTEMPTS } from '../src/services/outbox';
 import { apiClient } from '../src/services/api/apiClient';
+import { uploadRetainedMedia } from '../src/services/pendingMedia';
 import { setSession, clearSession, getSession } from '../src/services/session';
 import { setHistoryLocked, setHistoryPrivacyReady } from '../src/services/historyPrivacy';
 import { updateSyncConnectivity } from '../src/services/syncConnectivity';
@@ -310,4 +311,90 @@ test('uncertain failed entry hides edit button, warns server may have saved on d
     await Promise.resolve();
   });
   expect((await listOutbox()).find(item => item.id === entry.id)).toBeTruthy();
+});
+
+test('mounted OutboxSync syncs a new text record immediately and honors another entry backoff timer while a heavy video is still uploading', async () => {
+  jest.useFakeTimers();
+  try {
+    let resolveVideo!: (att: any) => void;
+    (uploadRetainedMedia as jest.Mock).mockImplementationOnce(
+      () => new Promise(resolve => { resolveVideo = resolve; }),
+    );
+    let textAttempts = 0;
+    (apiClient.post as jest.Mock).mockImplementation(async (_url: string, body: any) => {
+      if (body.content === '退避重传记录') {
+        textAttempts += 1;
+        if (textAttempts === 1) throw new Error('短暂超时');
+        return { ...wire, uid: 'retried-record', content: body.content };
+      }
+      return { ...wire, uid: `rec-${body.content}`, content: body.content };
+    });
+
+    await enqueueSubmission({
+      ...input(),
+      id: 'slow_video_sync',
+      sourceDraftKey: `compose_draft:${getSession().scope}:locked:video`,
+      payload: { ...input().payload, content: '大视频上传' },
+      pendingMedia: [{ id: 'vid1', uri: 'file:///heavy.mp4', name: 'heavy.mp4', mime: 'video/mp4', size: 12 * 1024 * 1024 }],
+    });
+    await enqueueSubmission({
+      ...input(),
+      id: 'retrying_text_sync',
+      sourceDraftKey: `compose_draft:${getSession().scope}:locked:retrying`,
+      payload: { ...input().payload, content: '退避重传记录' },
+      pendingMedia: [],
+    });
+
+    const view = render(<OutboxSync />);
+    await act(async () => {
+      mockNetwork({ isConnected: true, isInternetReachable: true });
+      await Promise.resolve();
+    });
+
+    await waitFor(async () => {
+      const items = await listOutbox();
+      expect(items.find(i => i.id === 'slow_video_sync')?.state).toBe('syncing');
+      expect(items.find(i => i.id === 'retrying_text_sync')).toMatchObject({ state: 'queued', attempts: 1 });
+    });
+
+    // Enqueue a brand-new text record while the heavy video is still uploading -> must sync immediately!
+    await act(async () => {
+      await enqueueSubmission({
+        ...input(),
+        id: 'fast_new_text',
+        sourceDraftKey: `compose_draft:${getSession().scope}:locked:fast`,
+        payload: { ...input().payload, content: '并发新文本' },
+        pendingMedia: [],
+      });
+      await Promise.resolve();
+    });
+    await waitFor(async () => {
+      const items = await listOutbox();
+      expect(items.find(i => i.id === 'fast_new_text')?.state).toBe('synced');
+      expect(items.find(i => i.id === 'slow_video_sync')?.state).toBe('syncing');
+    });
+
+    // Advance 16s while the heavy video is STILL uploading -> retrying_text_sync must retry on time and succeed!
+    await act(async () => {
+      jest.advanceTimersByTime(16_000);
+      await Promise.resolve();
+    });
+    await waitFor(async () => {
+      const items = await listOutbox();
+      expect(items.find(i => i.id === 'retrying_text_sync')?.state).toBe('synced');
+      expect(items.find(i => i.id === 'slow_video_sync')?.state).toBe('syncing');
+    });
+
+    // Finish the slow video cleanly
+    await act(async () => {
+      resolveVideo({ uid: 'vid-att', type: 'video', url: '/vid' });
+      await Promise.resolve();
+    });
+    await waitFor(async () => {
+      expect((await listOutbox()).find(i => i.id === 'slow_video_sync')?.state).toBe('synced');
+    });
+    view.unmount();
+  } finally {
+    jest.useRealTimers();
+  }
 });

@@ -77,9 +77,9 @@ export default function BackupPanel() {
       <Button className="min-h-[44px]" variant="secondary" loading={loading} onClick={() => { void refresh() }}>刷新备份状态</Button>
     </div>
     {error && <p role="alert" className="mb-3 text-sm text-red-700">{error}</p>}
-    {data?.latest && <p role={failed ? 'alert' : 'status'} className={`mb-3 rounded-lg p-3 text-sm ${failed ? 'bg-amber-50 text-amber-900' : 'bg-blue-50 text-blue-900'}`}>
+    {data?.latest && <p role={failed ? 'alert' : 'status'} className={`status-banner mb-3 !p-3 ${failed ? 'status-banner--warning text-amber-900' : 'status-banner--info'}`}>
       {data.latest.status === 'running' ? '服务器正在创建备份，可稍后回来查看。' : data.latest.message}
-      {data.latest.finished_at && <span className="mt-1 block text-xs">{new Date(data.latest.finished_at).toLocaleString('zh-CN', { hour12: false })}</span>}
+      {data.latest.finished_at && <span className="mt-1 block text-xs opacity-85">{new Date(data.latest.finished_at).toLocaleString('zh-CN', { hour12: false })}</span>}
     </p>}
     {data && data.items.length === 0 && <p className="py-4 text-sm text-gray-500">暂无服务器备份</p>}
     <ul className="divide-y divide-gray-100">

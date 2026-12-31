@@ -5,10 +5,12 @@ import Modal from '../components/ui/Modal';
 import SettingsLayout from '../components/layout/SettingsLayout';
 import { useState, useEffect } from 'react';
 import { settingsApi } from '../services/api/settingsApi';
+import { useActionFeedback } from '../hooks/useActionFeedback';
 import type { StorageSettings, StorageSettingsUpdate } from '../types';
 import Toast from '../components/ui/Toast';
 
 export default function S3ConfigListPage() {
+  const feedback = useActionFeedback();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -148,15 +150,21 @@ export default function S3ConfigListPage() {
     }
   };
 
-  const handleDelete = async (config: StorageSettings) => {
-    if (!confirm(`确定要删除配置 "${config.name}" 吗？`)) return;
-    try {
-      await settingsApi.deleteStorageSettings(config.id);
-      setSuccess('配置已删除');
-      await loadConfigs();
-    } catch (err: any) {
-      setError(err.message || '删除配置失败');
-    }
+  const handleDelete = (config: StorageSettings) => {
+    feedback.confirm({
+      title: '删除 S3 配置',
+      message: `确定要删除配置 "${config.name}" 吗？删除后无法恢复。`,
+      confirmLabel: '确认删除',
+      action: async () => {
+        try {
+          await settingsApi.deleteStorageSettings(config.id);
+          setSuccess('配置已删除');
+          await loadConfigs();
+        } catch (err: any) {
+          setError(err.message || '删除配置失败');
+        }
+      },
+    });
   };
 
   const handleTestConnection = async (config: StorageSettings) => {
@@ -187,6 +195,7 @@ export default function S3ConfigListPage() {
   return (
     <SettingsLayout title="S3 配置管理" description="添加和验证云存储连接。" active="/settings/storage" backTo="/settings/storage" backLabel="返回存储设置" action={<button type="button" onClick={handleCreate} className="app-button app-button--primary">新建配置</button>}>
 
+      {feedback.feedback}
       {error && <Toast message={error} type="error" onClose={() => setError(null)} />}
       {success && <Toast message={success} type="success" onClose={() => setSuccess(null)} />}
 
@@ -194,7 +203,7 @@ export default function S3ConfigListPage() {
         {configList.length === 0 ? (
           <div className="settings-panel p-8 sm:p-12 text-center">
             <div className="w-16 h-16 sm:w-20 sm:h-20 bg-gray-50 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Icon className="w-8 h-8 sm:w-10 sm:h-10 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <Icon className="w-8 h-8 sm:w-10 sm:h-10 theme-primary-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
               </Icon>
             </div>
@@ -229,12 +238,12 @@ export default function S3ConfigListPage() {
                       <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
                         <h3 className="text-sm sm:text-base font-semibold text-gray-900 truncate">{config.name}</h3>
                         {config.is_active && (
-                          <span className="px-1.5 py-0.5 bg-green-100 text-green-700 text-xs sm:text-xs font-medium rounded-full whitespace-nowrap">
+                          <span className="status-badge status-badge--success">
                             当前使用
                           </span>
                         )}
                         {!config.is_s3_configured && (
-                          <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 text-xs sm:text-xs font-medium rounded-full whitespace-nowrap">
+                          <span className="status-badge status-badge--warning">
                             未完成
                           </span>
                         )}

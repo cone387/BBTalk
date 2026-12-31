@@ -410,7 +410,7 @@ export default function LoginPage() {
                     checked={rememberEmail}
                     onChange={e => setRememberEmail(e.target.checked)}
                     disabled={loading}
-                    className="h-4 w-4 rounded border-gray-300 accent-blue-600"
+                    className="app-checkbox"
                   />
                   记住邮箱
                 </label>
@@ -420,7 +420,7 @@ export default function LoginPage() {
                     variant="ghost"
                     disabled={loading}
                     onClick={() => switchMode('reset')}
-                    className="px-2 text-blue-700 hover:text-blue-800"
+                    className="px-2 theme-primary-text hover:opacity-80"
                   >
                     忘记密码？
                   </Button>
@@ -460,7 +460,7 @@ export default function LoginPage() {
             </Button>
           </form>
           <div className="mt-6 border-t border-gray-100 pt-4">
-            <Link to="/about" className="mb-2 flex min-h-11 items-center justify-center rounded-lg text-sm text-blue-700 hover:underline">
+            <Link to="/about" className="mb-2 flex min-h-11 items-center justify-center rounded-lg text-sm theme-primary-text hover:underline">
               了解 BBTalk · 产品介绍
             </Link>
             {mode === 'reset' && (
@@ -470,7 +470,7 @@ export default function LoginPage() {
                   variant="ghost"
                   disabled={loading}
                   onClick={() => switchMode('login')}
-                  className="px-2 text-blue-700 hover:text-blue-800"
+                  className="px-2 theme-primary-text hover:opacity-80"
                 >
                   返回登录
                 </Button>
@@ -484,7 +484,7 @@ export default function LoginPage() {
                   variant="ghost"
                   disabled={loading}
                   onClick={() => switchMode(mode === 'login' ? 'register' : 'login')}
-                  className="px-2 text-blue-700 hover:text-blue-800"
+                  className="px-2 theme-primary-text hover:opacity-80"
                 >
                   {mode === 'login' ? '创建新账户' : '登录已有账户'}
                 </Button>

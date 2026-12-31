@@ -57,7 +57,7 @@ export default function DeployGuidePage() {
       <main id="deploy-main">
         <section className="grid-bg py-16 md:py-24 border-b" style={{ borderColor: 'var(--lp-border)' }}>
           <div className="max-w-4xl mx-auto px-6">
-            <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ring-1" style={{ color: '#0052A3', background: '#EFF6FF', borderColor: '#DBEAFE' }}>
+            <span className="landing-badge inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full">
               Docker 单容器 · SQLite / PostgreSQL / MySQL · 本地 &amp; S3 存储
             </span>
             <h1 className="mt-5 text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
@@ -159,19 +159,19 @@ docker compose up -d`}
                 <div className="bg-white rounded-2xl p-6 border border-black/5">
                   <h3 className="font-semibold text-base">官方四端直连你的服务器</h3>
                   <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-                    配置好 HTTPS 反向代理后，在 <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#0A84FF' }}>iOS App Store</a>、
-                    <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#0A84FF' }}>Windows Microsoft Store</a> 或 Android 客户端填入你的域名即可登录同步。
+                    配置好 HTTPS 反向代理后，在 <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-link underline">iOS App Store</a>、
+                    <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link underline">Windows Microsoft Store</a> 或 Android 客户端填入你的域名即可登录同步。
                   </p>
                 </div>
               </div>
               <div className="mt-6 flex flex-wrap gap-4 text-sm">
-                <a href="https://github.com/cone387/BBTalk/blob/master/docs/image-deployment.md" target="_blank" rel="noopener noreferrer" className="font-medium hover:underline" style={{ color: '#0A84FF' }}>
+                <a href="https://github.com/cone387/BBTalk/blob/master/docs/image-deployment.md" target="_blank" rel="noopener noreferrer" className="landing-link font-medium hover:underline">
                   查看完整镜像升级与回滚文档 →
                 </a>
-                <a href="https://github.com/cone387/BBTalk/blob/master/docs/configuration.md" target="_blank" rel="noopener noreferrer" className="font-medium hover:underline" style={{ color: '#0A84FF' }}>
+                <a href="https://github.com/cone387/BBTalk/blob/master/docs/configuration.md" target="_blank" rel="noopener noreferrer" className="landing-link font-medium hover:underline">
                   查看全部 .env 配置说明 →
                 </a>
-                <Link to="/compare" className="font-medium hover:underline" style={{ color: '#0A84FF' }}>
+                <Link to="/compare" className="landing-link font-medium hover:underline">
                   查看 BBTalk 与 Flomo / Memos 对比 →
                 </Link>
               </div>
@@ -190,19 +190,20 @@ docker compose up -d`}
               {siteIcp && (
                 <>
                   {' · '}
-                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">
+                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="landing-footer-link">
                     {siteIcp}
                   </a>
                 </>
               )}
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
-            <Link to="/" className="hover:text-[#0A84FF]">首页</Link>
-            <Link to="/compare" className="hover:text-[#0A84FF]">产品对比</Link>
-            <Link to="/en" className="hover:text-[#0A84FF]">English</Link>
-            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
-            <a href="/support/" className="hover:text-[#0A84FF]">支持与反馈</a>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
+            <Link to="/" className="landing-footer-link">首页</Link>
+            <Link to="/compare" className="landing-footer-link">产品对比</Link>
+            <Link to="/en" className="landing-footer-link">English</Link>
+            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-footer-link">GitHub</a>
+            <a href="/privacy-policy/" className="landing-footer-link">隐私政策</a>
+            <a href="/support/" className="landing-footer-link">支持与反馈</a>
           </div>
         </div>
       </footer>

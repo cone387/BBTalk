@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import WorkspaceSidebar from '../components/layout/WorkspaceSidebar'
+import BBTalkEditor from '../components/BBTalkEditor'
 import BBTalkItem from '../components/BBTalkItem'
 import ImagePreview from '../components/ImagePreview'
 import MemoryReviewPanel from '../components/MemoryReviewPanel'
@@ -12,7 +13,7 @@ import { useActionFeedback } from '../hooks/useActionFeedback'
 import { usePrivacyEnabled } from '../hooks/usePrivacyEnabled'
 import { usePrivacyMode } from '../hooks/usePrivacyMode'
 import { getPublicSetting } from '../config'
-import type { BBTalk } from '../types'
+import type { Attachment, BBTalk } from '../types'
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 
@@ -103,6 +104,8 @@ export default function CalendarPage() {
 
   const [selectedDate, setSelectedDate] = useState<string | null>(todayKey)
   const [records, setRecords] = useState<BBTalk[]>([])
+  const [editingRecord, setEditingRecord] = useState<BBTalk | null>(null)
+  const [isSavingEdit, setIsSavingEdit] = useState(false)
   const [loadingRecords, setLoadingRecords] = useState(false)
   const [recordsError, setRecordsError] = useState(false)
   const [previewImage, setPreviewImage] = useState<{ src: string; alt: string; images?: { src: string; alt: string }[] } | null>(null)
@@ -203,26 +206,64 @@ export default function CalendarPage() {
     window.setTimeout(() => setCopyTip(false), 2000)
   }
 
+  const handleSaveEdit = async (
+    target: BBTalk,
+    data: {
+      content: string
+      expectedUpdatedAt?: string
+      tags: string[]
+      attachments: Attachment[]
+      visibility: 'public' | 'private' | 'friends'
+    },
+  ) => {
+    setIsSavingEdit(true)
+    try {
+      const tagObjects = data.tags.map(tagName => ({
+        id: '',
+        name: tagName,
+        color: '',
+        sortOrder: 0,
+        createdAt: '',
+        updatedAt: '',
+        isDeleted: false,
+      }))
+      const updated = await bbtalkApi.updateBBTalk(
+        target.id,
+        {
+          content: data.content,
+          tags: tagObjects,
+          visibility: data.visibility,
+          attachments: data.attachments,
+        },
+        data.expectedUpdatedAt ?? target.updatedAt,
+      )
+      setRecords(prev => prev.map(item => (item.id === updated.id ? updated : item)))
+      setEditingRecord(null)
+    } finally {
+      setIsSavingEdit(false)
+    }
+  }
+
   return (
     <div className="app-page workspace-layout pb-mobile-nav">
       <WorkspaceSidebar active="/calendar" />
       <div className="workspace-content">
         <header className="workspace-topbar lg:hidden">
-          <p className="text-lg font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>日历回顾</p>
+          <span className="text-sm font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>BBTalk</span>
           {!isCurrentMonth && (
             <Button variant="ghost" size="small" onClick={goToday}>回到今天</Button>
           )}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
+        <main className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-8 lg:py-10">
           {feedback.feedback}
-          <div className="page-heading hidden lg:flex">
+          <div className="page-heading !mb-5 lg:!mb-8">
             <div>
               <h1>日历回顾</h1>
               <p>按日期翻看曾经写下的碎碎念，留住每一个平凡而闪光的瞬间。</p>
             </div>
             {!isCurrentMonth && (
-              <Button variant="secondary" onClick={goToday}>回到今天</Button>
+              <Button variant="secondary" className="hidden lg:inline-flex" onClick={goToday}>回到今天</Button>
             )}
           </div>
 
@@ -298,7 +339,7 @@ export default function CalendarPage() {
                             onClick={() => setSelectedDate(key)}
                             aria-pressed={isSelected}
                             aria-label={`${year}年${monthIndex + 1}月${day}日，${count} 条记录`}
-                            className="relative flex aspect-square flex-col items-center justify-center rounded-xl text-sm font-medium transition-all hover:bg-black/5 dark:hover:bg-white/5"
+                            className={`calendar-day-btn ${count === 0 && !isSelected ? 'calendar-day-btn--empty' : ''}`}
                             style={{
                               ...heatStyle(count, isSelected),
                               boxShadow: isToday && !isSelected ? 'inset 0 0 0 1.5px var(--color-primary)' : undefined,
@@ -381,15 +422,26 @@ export default function CalendarPage() {
               ) : (
                 <div className="space-y-4">
                   {records.map(record => (
-                    <BBTalkItem
-                      key={record.id}
-                      bbtalk={record}
-                      onTogglePin={handleTogglePin}
-                      onEdit={item => navigate(`/detail/${item.id}`)}
-                      onDelete={handleDelete}
-                      onPreviewImage={setPreviewImage}
-                      onShareSuccess={handleShareSuccess}
-                    />
+                    editingRecord?.id === record.id ? (
+                      <div key={record.id} data-record-id={record.id} className="feed-surface rounded-2xl p-4 sm:p-6">
+                        <BBTalkEditor
+                          editing={editingRecord}
+                          isPublishing={isSavingEdit}
+                          onPublish={data => handleSaveEdit(record, data)}
+                          onCancelEdit={() => setEditingRecord(null)}
+                        />
+                      </div>
+                    ) : (
+                      <BBTalkItem
+                        key={record.id}
+                        bbtalk={record}
+                        onTogglePin={handleTogglePin}
+                        onEdit={setEditingRecord}
+                        onDelete={handleDelete}
+                        onPreviewImage={setPreviewImage}
+                        onShareSuccess={handleShareSuccess}
+                      />
+                    )
                   ))}
                 </div>
               )}
@@ -400,9 +452,16 @@ export default function CalendarPage() {
 
       {/* 复制成功提示 */}
       {copyTip && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50">
-          <div className="bg-green-500 text-white px-5 py-2.5 rounded-lg shadow-lg flex items-center gap-2 text-sm font-medium">
-            <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div role="status" aria-live="polite" className="fixed top-20 left-1/2 z-50 animate-fade-in">
+          <div
+            className="flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-medium shadow-lg"
+            style={{
+              background: 'var(--color-surface)',
+              borderColor: 'var(--color-success-border)',
+              color: 'var(--color-success-text)',
+            }}
+          >
+            <Icon className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </Icon>
             链接已复制
@@ -420,7 +479,7 @@ export default function CalendarPage() {
         />
       )}
 
-      {/* 移动端底部导航栏（与 App 端 记录 / 日历 / 我的 保持一致） */}
+      {/* 移动端底部导航栏（与 Feed 页保持 4 Tab 结构一致，避免切换时重心跳动） */}
       <div
         role="navigation"
         aria-label="移动导航"
@@ -450,6 +509,18 @@ export default function CalendarPage() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
             </Icon>
             <span className="text-xs mt-0.5 font-medium">日历</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => navigate('/settings/tags')}
+            className="flex flex-col items-center justify-center flex-1 h-full min-w-0"
+            style={{ color: 'var(--color-muted)' }}
+          >
+            <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+            </Icon>
+            <span className="text-xs mt-0.5">标签</span>
           </button>
 
           <button

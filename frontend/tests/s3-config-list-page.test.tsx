@@ -231,17 +231,23 @@ describe('card actions', () => {
 
   it('requires confirmation before deleting and reports failures', async () => {
     api.list.mockResolvedValue([config()]);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
     render(<S3ConfigListPage />);
     fireEvent.click(await screen.findByRole('button', { name: '删除' }));
+    const cancelDialog = screen.getByRole('dialog', { name: '删除 S3 配置' });
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: '取消' }));
     expect(api.remove).not.toHaveBeenCalled();
-    confirm.mockReturnValue(true);
+
     api.remove.mockRejectedValue(new Error('删除被拒'));
     fireEvent.click(screen.getByRole('button', { name: '删除' }));
+    const failDialog = screen.getByRole('dialog', { name: '删除 S3 配置' });
+    fireEvent.click(within(failDialog).getByRole('button', { name: '确认删除' }));
     await waitFor(() => expect(api.remove).toHaveBeenCalledWith(1));
     expect(await screen.findByText('删除被拒')).toBeTruthy();
+
     api.remove.mockResolvedValue(undefined);
     fireEvent.click(screen.getByRole('button', { name: '删除' }));
+    const okDialog = screen.getByRole('dialog', { name: '删除 S3 配置' });
+    fireEvent.click(within(okDialog).getByRole('button', { name: '确认删除' }));
     expect(await screen.findByText('配置已删除')).toBeTruthy();
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(2));
   });

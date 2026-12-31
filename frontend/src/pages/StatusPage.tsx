@@ -19,7 +19,7 @@ function CheckCard({ title, check, children }: { title: string; check: Check; ch
   return <section className="settings-panel p-5 space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-      <span className={`rounded-full px-3 py-1 text-sm font-medium ${healthy ? 'bg-green-50 text-green-800' : 'bg-amber-50 text-amber-900'}`}>{labels[check.status] || '待核对'}</span>
+      <span className={`status-badge px-3 py-1 text-sm ${healthy ? 'status-badge--success' : 'status-badge--warning'}`}>{labels[check.status] || '待核对'}</span>
     </div>
     <p className="text-sm leading-6 text-gray-700">{check.message}</p>
     {children}
@@ -49,20 +49,20 @@ export default function StatusPage() {
           <p>查看当前账号的存储与最近备份情况。</p>
           {data && <p>检查时间：{new Date(data.checked_at).toLocaleString('zh-CN')}{error ? '（上次结果）' : ''}</p>}
         </div>
-        <button type="button" disabled={loading} onClick={() => void refresh()} className="min-h-11 rounded-xl bg-blue-600 px-4 font-medium text-white hover:bg-blue-700 disabled:opacity-60">{loading ? '正在检查…' : '重新检查'}</button>
+        <button type="button" disabled={loading} onClick={() => void refresh()} className="app-button app-button--primary">{loading ? '正在检查…' : '重新检查'}</button>
       </div>
-      {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
+      {error && <p role="alert" className="status-banner status-banner--danger">{error}</p>}
       {loading && !data && <p role="status" className="py-6 text-gray-600">正在检查服务、存储和备份…</p>}
       {data && <>
         <CheckCard title="服务连接" check={data.service} />
         <CheckCard title="当前存储" check={data.storage}>
           <p className="text-sm text-gray-600">{modes[data.storage.mode] || '未识别存储类型'}</p>
-          <Link to="/settings/storage" className="inline-flex min-h-11 items-center text-sm text-blue-700 underline">管理存储</Link>
+          <Link to="/settings/storage" className="inline-flex min-h-11 items-center text-sm font-medium theme-primary-text hover:underline">管理存储</Link>
         </CheckCard>
         <CheckCard title="最近备份" check={data.backup}>
           {data.backup.count !== undefined && <p className="text-sm text-gray-600">可用备份：{data.backup.count} 份</p>}
           {data.backup.latest_completed_at && <p className="text-sm leading-6 text-gray-600">最近可用备份：{new Date(data.backup.latest_completed_at).toLocaleString('zh-CN')} · {size(data.backup.latest_size || 0)}</p>}
-          <Link to="/settings/data" className="inline-flex min-h-11 items-center text-sm text-blue-700 underline">管理与创建备份</Link>
+          <Link to="/settings/data" className="inline-flex min-h-11 items-center text-sm font-medium theme-primary-text hover:underline">管理与创建备份</Link>
         </CheckCard>
         {data.diagnostics && <div className="space-y-4 border-t border-gray-200 pt-5">
           <h2 className="text-lg font-semibold text-gray-900">管理员诊断</h2>

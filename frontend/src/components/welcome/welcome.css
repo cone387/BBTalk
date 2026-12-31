@@ -46,18 +46,18 @@
 .welcome-page .app-button--ghost:hover { background: #fff9ff; }
 .welcome-bottom { margin-top: auto; padding-top: 24px; color: #58496c; }
 .welcome-bottom button { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; }
-.welcome-page button:focus-visible, .welcome-settings button:focus-visible { outline: 3px solid #2563eb; outline-offset: 4px; }
+.welcome-page button:focus-visible, .welcome-settings button:focus-visible { outline: 3px solid var(--color-primary, #2563eb); outline-offset: 4px; }
 .welcome-loading { min-height: 65vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; color: #63738a; }
-.welcome-error, .welcome-form-error { color: #a32626; background: #fff1f1; border-radius: 10px; padding: 14px 18px; font-size: 14px; margin-block: 16px; }
+.welcome-error, .welcome-form-error { color: #a32626; background: #fff1f1; border: 1px solid #fecaca; border-radius: 10px; padding: 14px 18px; font-size: 14px; margin-block: 16px; }
 .welcome-preference { padding: 24px; margin-bottom: 28px; }
 .welcome-toggle-label { display: flex; justify-content: space-between; align-items: center; gap: 24px; min-height: 48px; cursor: pointer; }
 .welcome-toggle-label strong { display: block; font-size: 16px; font-weight: 600; }
 .welcome-toggle-label span span, .welcome-preference > p { display: block; font-size: 13px; line-height: 1.8; color: #63738a; margin-top: 7px; }
 .welcome-toggle-label input { appearance: none; width: 44px; height: 26px; border-radius: 20px; background: #94a3b8; cursor: pointer; position: relative; flex-shrink: 0; }
 .welcome-toggle-label input::after { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 150ms ease; }
-.welcome-toggle-label input:checked { background: #2563eb; }
+.welcome-toggle-label input:checked { background: var(--color-primary, #2563eb); }
 .welcome-toggle-label input:checked::after { transform: translateX(18px); }
-.welcome-save-status { display: block; min-height: 20px; margin-top: 10px; font-size: 12px; color: #32704d; }
+.welcome-save-status { display: block; min-height: 20px; margin-top: 10px; font-size: 12px; color: var(--color-success-text, #32704d); }
 .welcome-settings-columns { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: 32px; align-items: start; }
 .welcome-editor { padding: 24px; }
 .welcome-editor h2, .welcome-pool h2 { font-weight: 600; font-size: 16px; }
@@ -65,7 +65,7 @@
 .welcome-editor label { display: block; font-size: 13px; margin-bottom: 9px; }
 .welcome-editor textarea, .welcome-editor input { display: block; width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; background: white; font-size: 16px; line-height: 1.7; color: #22334d; }
 .welcome-editor textarea { resize: vertical; min-height: 160px; }
-.welcome-editor textarea:focus, .welcome-editor input:focus { outline: 2px solid #2563eb; outline-offset: 2px; }
+.welcome-editor textarea:focus, .welcome-editor input:focus { outline: 2px solid var(--color-primary, #2563eb); outline-offset: 2px; }
 .welcome-character-count { display: block; text-align: right; color: #63738a; font-size: 12px; margin: 7px 0 20px; }
 .welcome-editor-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .welcome-pool-heading { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 20px; }
@@ -88,6 +88,8 @@
 .dark .welcome-sun { background: linear-gradient(145deg, #dba685, #b5707c); box-shadow: 0 0 90px 30px #ad7c8120; }
 .dark .welcome-bottom { color: #e0d7ef; }
 .dark .welcome-page .app-button--ghost { background: #403750; border-color: #73617f; color: #f1e8fa; }
+.dark .welcome-page .app-button--ghost:hover { background: #504564; border-color: #8c779b; color: #ffffff; }
+.dark .welcome-error, .dark .welcome-form-error { background: rgba(239, 68, 68, 0.16); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
 .dark .welcome-editor textarea, .dark .welcome-editor input { background: #1e293b; color: #e0e8f5; border-color: #526480; }
 .dark .welcome-settings p, .dark .welcome-settings span, .dark .welcome-item-actions button { color: #a5b3c8; }
 .dark .welcome-pool-item, .dark .welcome-empty { border-color: #364965; }

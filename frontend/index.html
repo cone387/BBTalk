@@ -3,9 +3,9 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F8F9FB" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F9FB" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#181B22" />
+    <meta name="theme-color" content="#F7F8FA" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F8FA" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14161B" />
     <title>BBTalk · 你的私人碎碎念 — 防偷窥锁屏 · 开源自托管个人微博与多端笔记</title>
     <meta name="description" content="BBTalk 是一款主打防偷窥锁屏与锁定态速记的开源自托管个人微博与碎碎念应用：离开自动模糊历史记录、不解锁即可直接记一笔，支持 Markdown、图音视频附件、本地与 S3 在线迁移、一行 Docker 部署及 Web / Windows / iOS / Android 官方全端同步。" />
     <meta name="keywords" content="BBTalk, 防偷窥笔记, 防偷窥锁屏, 锁定态速记, 私人碎碎念, 个人微博, 开源自托管笔记, Flomo 开源替代, Memos 替代, Docker 自托管, Markdown 笔记, 多端同步笔记, self-hosted microblog" />
@@ -142,7 +142,7 @@
           if (isDark) root.classList.add('dark');
           root.style.colorScheme = isDark ? 'dark' : 'light';
           var meta = document.querySelector('meta[name="theme-color"]:not([media])');
-          if (meta) meta.setAttribute('content', isDark ? '#181B22' : '#F8F9FB');
+          if (meta) meta.setAttribute('content', isDark ? '#14161B' : '#F7F8FA');
         } catch (e) {}
       })();
     </script>
@@ -153,7 +153,7 @@
         align-items: center;
         justify-content: center;
         height: 100vh;
-        background: #F8F9FB;
+        background: #F7F8FA;
         gap: 16px;
       }
       #app-loading .app-loading-spinner {
@@ -165,12 +165,12 @@
         animation: spin .8s linear infinite;
       }
       #app-loading .app-loading-text {
-        color: #6B7280;
+        color: #64748B;
         font-size: 14px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
       }
       .dark #app-loading {
-        background: #181B22;
+        background: #14161B;
       }
       .dark #app-loading .app-loading-spinner {
         border-color: #334155;

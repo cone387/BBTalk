@@ -28,9 +28,22 @@ export function AttachmentVideo({ src, ...props }: ComponentProps<'video'> & { s
     } catch (e) { if (mounted.current) setError(e instanceof Error ? e.message : '加载失败'); }
     finally { if (mounted.current) setBusy(false); }
   };
-  if (path && !blobUrl) return <div className="rounded-lg bg-gray-100 p-4">
-    <button className="min-h-11 text-blue-700" disabled={busy} onClick={load}>{busy ? '正在加载视频…' : error ? '加载失败，重试视频' : '加载视频'}</button>
-    {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+  if (path && !blobUrl) return <div
+    className="flex flex-col items-start gap-2 rounded-xl border px-4 py-3"
+    style={{ background: 'var(--color-subtle)', borderColor: 'var(--color-line)' }}
+  >
+    <button
+      type="button"
+      className="inline-flex min-h-11 items-center gap-2 text-sm font-medium theme-primary-text hover:underline disabled:opacity-60"
+      disabled={busy}
+      onClick={load}
+    >
+      <svg aria-hidden="true" className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M8 5.14v14l11-7-11-7z" />
+      </svg>
+      {busy ? '正在加载视频…' : error ? '加载失败，重试视频' : '加载视频'}
+    </button>
+    {error && <p role="alert" className="text-sm" style={{ color: 'var(--color-danger-text)' }}>{error}</p>}
   </div>;
   return <video {...props} src={blobUrl || src} />;
 }

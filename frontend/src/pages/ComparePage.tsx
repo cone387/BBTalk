@@ -57,7 +57,7 @@ export default function ComparePage() {
       <main id="compare-main">
         <section className="grid-bg py-16 md:py-24 border-b" style={{ borderColor: 'var(--lp-border)' }}>
           <div className="max-w-4xl mx-auto px-6">
-            <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ring-1" style={{ color: '#0052A3', background: '#EFF6FF', borderColor: '#DBEAFE' }}>
+            <span className="landing-badge inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full">
               防偷窥锁屏 · 官方四端 · MIT 开源自托管
             </span>
             <h1 className="mt-5 text-3xl sm:text-5xl font-bold tracking-tight leading-tight">
@@ -72,18 +72,27 @@ export default function ComparePage() {
         <section className="py-16">
           <div className="max-w-4xl mx-auto px-6 space-y-14">
             <div>
-              <h2 className="text-2xl md:text-3xl font-bold tracking-tight">核心维度客观对比</h2>
-              <div className="mt-6 overflow-x-auto rounded-2xl border" style={{ borderColor: 'var(--lp-border)' }}>
-                <table className="w-full text-left text-sm border-collapse">
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="text-2xl md:text-3xl font-bold tracking-tight">核心维度客观对比</h2>
+                <span className="text-xs sm:hidden shrink-0" style={{ color: 'var(--lp-faint)' }}>左右滑动查看 →</span>
+              </div>
+              <div
+                tabIndex={0}
+                role="region"
+                aria-label="核心维度客观对比表"
+                className="mt-6 overflow-x-auto rounded-2xl border"
+                style={{ borderColor: 'var(--lp-border)' }}
+              >
+                <table className="landing-table w-full min-w-[680px] text-left text-sm border-collapse">
                   <thead>
                     <tr className="landing-section-alt border-b" style={{ borderColor: 'var(--lp-border)' }}>
-                      <th className="p-4 font-semibold">对比维度</th>
-                      <th className="p-4 font-semibold">BBTalk</th>
-                      <th className="p-4 font-semibold">闭源云端卡片笔记（如 Flomo）</th>
-                      <th className="p-4 font-semibold">纯后端开源方案（如 Memos）</th>
+                      <th className="p-4 font-semibold w-[148px] whitespace-nowrap">对比维度</th>
+                      <th className="p-4 font-semibold min-w-[200px]">BBTalk</th>
+                      <th className="p-4 font-semibold min-w-[165px]">闭源云端卡片笔记（如 Flomo）</th>
+                      <th className="p-4 font-semibold min-w-[165px]">纯后端开源方案（如 Memos）</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y" style={{ borderColor: 'var(--lp-border)' }}>
+                  <tbody>
                     <tr>
                       <td className="p-4 font-medium">工位防偷窥锁屏</td>
                       <td className="p-4">超时自动模糊历史内容 + <strong>锁定态无需解锁直接速记发布</strong>；移动端支持 Face ID / 生物识别</td>
@@ -120,7 +129,7 @@ export default function ComparePage() {
             </div>
 
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-black/5">
-              <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#0A84FF' }}>KILLER FEATURE</span>
+              <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">KILLER FEATURE</span>
               <h2 className="mt-2 text-2xl font-bold tracking-tight">为什么「防偷窥锁屏 + 锁定态直接速记」如此重要？</h2>
               <p className="mt-3 text-sm md:text-base leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
                 绝大多数私人碎碎念（吐槽、情绪、未成形的想法、账号备忘）都是在<strong>工位、地铁、咖啡馆</strong>等半公共环境里冒出来的。
@@ -172,19 +181,20 @@ export default function ComparePage() {
               {siteIcp && (
                 <>
                   {' · '}
-                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">
+                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="landing-footer-link">
                     {siteIcp}
                   </a>
                 </>
               )}
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
-            <Link to="/" className="hover:text-[#0A84FF]">首页</Link>
-            <Link to="/deploy" className="hover:text-[#0A84FF]">自托管指南</Link>
-            <Link to="/en" className="hover:text-[#0A84FF]">English</Link>
-            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
-            <a href="/support/" className="hover:text-[#0A84FF]">支持与反馈</a>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
+            <Link to="/" className="landing-footer-link">首页</Link>
+            <Link to="/deploy" className="landing-footer-link">自托管指南</Link>
+            <Link to="/en" className="landing-footer-link">English</Link>
+            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-footer-link">GitHub</a>
+            <a href="/privacy-policy/" className="landing-footer-link">隐私政策</a>
+            <a href="/support/" className="landing-footer-link">支持与反馈</a>
           </div>
         </div>
       </footer>

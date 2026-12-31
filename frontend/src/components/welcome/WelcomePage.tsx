@@ -6,6 +6,7 @@ import { usePrivacyEnabled } from '../../hooks/usePrivacyEnabled'
 import { getPublicSetting } from '../../config'
 import Button from '../ui/Button'
 import Icon from '../ui/Icon'
+import { BrandMark } from '../AppBrand'
 import './welcome.css'
 
 export default function WelcomePage({ quote, onEnter, onNext, onSettings, busy = false, error, preview = false }: {
@@ -34,7 +35,7 @@ export default function WelcomePage({ quote, onEnter, onNext, onSettings, busy =
       <span className="welcome-spark welcome-spark-two">✦</span>
     </div>
     <header className="welcome-top">
-      <span className="welcome-brand"><span className="welcome-brand-mark" aria-hidden="true">bb</span>BBTalk</span>
+      <span className="welcome-brand"><BrandMark className="w-8 h-8 shrink-0" gradientId="welcome-brand-coral" />BBTalk</span>
       <span className="welcome-date">{preview ? '扉页预览' : <><span>{date.toLocaleDateString('zh-CN', { month: 'long', day: 'numeric' })}</span><span>{date.toLocaleDateString('zh-CN', { weekday: 'long' })}</span></>}</span>
     </header>
     <div className="welcome-reading">

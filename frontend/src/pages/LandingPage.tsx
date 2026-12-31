@@ -56,10 +56,10 @@ export default function LandingPage() {
       if (elements.length === 0) return null
 
       const viewportH = window.innerHeight || 800
-      const probeY = Math.min(200, Math.max(120, Math.round(viewportH * 0.25)))
+      const probeY = Math.min(360, Math.max(180, Math.round(viewportH * 0.38)))
       const lastRect = elements[elements.length - 1].el.getBoundingClientRect()
       const firstRect = elements[0].el.getBoundingClientRect()
-      const scrolledToBottom = firstRect.top < 0 && lastRect.bottom <= viewportH + 24
+      const scrolledToBottom = firstRect.top < 0 && lastRect.bottom <= viewportH + 40
 
       if (scrolledToBottom) {
         return elements[elements.length - 1].id
@@ -184,8 +184,8 @@ export default function LandingPage() {
 <section className="grid-bg relative overflow-hidden">
   <div className="max-w-6xl mx-auto px-6 pt-16 md:pt-24 pb-20 md:pb-28 grid md:grid-cols-2 gap-10 lg:gap-16 items-center">
     <div className="anim-fade-up">
-      <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ring-1" style={{"color": "#0052A3", "background": "#EFF6FF", "borderColor": "#DBEAFE"}}>
-        <span className="w-1.5 h-1.5 rounded-full" style={{"background": "#0A84FF"}}></span>
+      <span className="landing-badge inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full">
+        <span className="w-1.5 h-1.5 rounded-full" style={{ background: 'var(--lp-primary)' }}></span>
         防偷窥锁屏 · 官方四端 · 开源自托管
       </span>
       <h1 className="mt-6 text-[32px] sm:text-5xl md:text-[52px] lg:text-[60px] font-bold tracking-tight leading-[1.1]">
@@ -197,7 +197,7 @@ export default function LandingPage() {
         随手一记，留给之后的自己。离开自动模糊历史记录，不解锁也能直接记一笔；支持 Markdown、图音视频附件与官方四端同步。
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link to="/app" className="landing-cta-primary inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-glow transition">
+        <Link to="/app" className="landing-cta-hero inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-medium shadow-soft transition">
           立即开始
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M5 12h14M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"></path></svg>
         </Link>
@@ -224,7 +224,7 @@ export default function LandingPage() {
       <div className="blob" style={{"width": "240px", "height": "240px", "background": "#E9D5FF", "bottom": "-30px", "left": "-20px"}}></div>
       <div className="relative mx-auto w-[260px] sm:w-[280px] md:w-[320px] max-w-full aspect-[9/19] rounded-[3rem] p-3 shadow-soft anim-float" style={{"background": "#0B0B0E"}}>
         <div className="absolute top-2 left-1/2 -translate-x-1/2 w-24 h-6 rounded-b-2xl z-10 pointer-events-none" style={{"background": "#0B0B0E"}}></div>
-        <a href={iosHome} target="_blank" rel="noopener noreferrer" aria-label="查看 iOS 界面大图" className="block w-full h-full rounded-[2.5rem] overflow-hidden" style={{"background": "#F2F2F7"}}>
+        <a href={iosHome} target="_blank" rel="noopener noreferrer" aria-label="查看 iOS 界面大图" className="landing-media-frame block w-full h-full rounded-[2.5rem] overflow-hidden">
           <img src={iosHome} width="1178" height="2556" alt="BBTalk iOS 当前界面" className="w-full h-full object-contain" />
         </a>
       </div>
@@ -249,12 +249,12 @@ export default function LandingPage() {
 <section id="demo" className="pt-20 md:pt-28">
   <div className="max-w-5xl mx-auto px-6">
     <div className="text-center max-w-2xl mx-auto">
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRODUCT FILM · 21S</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">PRODUCT FILM · 21S</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">21 秒看懂 BBTalk</h2>
       <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>随手记录、真实防偷窥锁屏、锁定态快速记录，以及一行 Docker 命令开源自部署。</p>
     </div>
     <div className="mt-10 bg-white rounded-3xl p-3 sm:p-5 border border-black/5 shadow-soft">
-      <div className="relative aspect-video rounded-2xl overflow-hidden border border-black/5" style={{"background": "#F6F7FB"}}>
+      <div className="landing-media-frame relative aspect-video rounded-2xl overflow-hidden border">
         <video
           ref={promoVideoRef}
           src={promoVideo}
@@ -271,14 +271,14 @@ export default function LandingPage() {
             type="button"
             onClick={handlePlayPromo}
             aria-label="播放 BBTalk 21 秒产品宣传视频"
-            className="group absolute inset-0 flex flex-col items-center justify-center bg-black/5 hover:bg-black/10 transition cursor-pointer"
+            className="landing-demo-overlay group absolute inset-0 flex items-end justify-center pb-4 sm:pb-7 transition cursor-pointer"
           >
-            <span className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-white shadow-glow group-hover:scale-105 transition" style={{"background": "rgba(11,11,14,0.82)", "backdropFilter": "blur(12px)"}}>
-              <svg aria-hidden="true" focusable="false" className="w-7 h-7 sm:w-8 sm:h-8 ml-1" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M8 5.14v14l11-7-11-7z" />
-              </svg>
-            </span>
-            <span className="mt-4 px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border border-white/80 shadow-sm" style={{"background": "rgba(255,255,255,0.88)", "color": "#1C1C1E", "backdropFilter": "blur(12px)"}}>
+            <span className="landing-demo-pill inline-flex items-center gap-2.5 rounded-full pl-3 pr-5 py-2 text-xs sm:text-sm font-medium shadow-lg transition-transform group-hover:scale-[1.03]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full" style={{ background: 'var(--lp-primary)', color: '#ffffff' }}>
+                <svg aria-hidden="true" focusable="false" className="w-4 h-4 ml-0.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5.14v14l11-7-11-7z" />
+                </svg>
+              </span>
               播放宣传片 · 00:21
             </span>
           </button>
@@ -296,32 +296,34 @@ export default function LandingPage() {
 <section id="screens" className="pt-20 md:pt-28">
   <div className="max-w-6xl mx-auto px-6">
     <div className="text-center max-w-2xl mx-auto">
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>ON YOUR DEVICES</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">ON YOUR DEVICES</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">在不同设备上，接着记录</h2>
       <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>手机上记下日常，浏览器里整理回顾，工作时从桌面快速记一笔。</p>
     </div>
     <div className="mt-14 grid md:grid-cols-2 gap-5">
-      <figure className="bg-white rounded-3xl p-6 border border-black/5">
-        <a href={webWorkspace} target="_blank" rel="noopener noreferrer" aria-label="查看 Web 界面大图" className="flex items-center justify-center h-[240px] sm:h-[320px] rounded-2xl overflow-hidden border border-black/5" style={{"background": "#F2F2F7"}}>
+      <figure className="bg-white rounded-3xl p-6 border border-black/5 flex flex-col">
+        <a href={webWorkspace} target="_blank" rel="noopener noreferrer" aria-label="查看 Web 界面大图" className="landing-media-frame flex items-center justify-center h-[240px] sm:h-[320px] rounded-2xl overflow-hidden border">
           <img src={webWorkspace} width="1360" height="980" loading="lazy" alt="BBTalk Web 当前界面" className="w-full h-full object-contain" />
         </a>
-        <figcaption>
+        <figcaption className="flex flex-1 flex-col">
           <h3 className="mt-5 text-lg font-semibold tracking-tight">Web · 完整的记录空间</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>在浏览器里编辑与发布，通过搜索、标签和置顶整理记录。草稿自动保存，附件上传失败可重试，存储与备份设置集中管理。</p>
           <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>正式 Web 实际界面 · 示例内容 · 点击图片查看大图</p>
-          <Link to="/app" className="inline-flex items-center min-h-11 mt-3 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>打开 Web 版 →</Link>
+          <div className="mt-auto pt-3">
+            <Link to="/app" className="landing-link inline-flex items-center min-h-11 text-sm font-medium hover:underline">打开 Web 版 →</Link>
+          </div>
         </figcaption>
       </figure>
-      <figure className="bg-white rounded-3xl p-6 border border-black/5">
-        <a href={desktopCompose} target="_blank" rel="noopener noreferrer" aria-label="查看桌面端界面大图" className="flex items-center justify-center h-[240px] sm:h-[320px] p-3 rounded-2xl overflow-hidden border border-black/5" style={{"background": "#F2F2F7"}}>
+      <figure className="bg-white rounded-3xl p-6 border border-black/5 flex flex-col">
+        <a href={desktopCompose} target="_blank" rel="noopener noreferrer" aria-label="查看桌面端界面大图" className="landing-media-frame flex items-center justify-center h-[240px] sm:h-[320px] p-3 rounded-2xl overflow-hidden border">
           <img src={desktopCompose} width="880" height="398" loading="lazy" alt="BBTalk 桌面快捷记录当前界面" className="w-full h-full object-contain" />
         </a>
-        <figcaption>
+        <figcaption className="flex flex-1 flex-col">
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面端 · 随手记一笔</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>通过系统托盘或全局快捷键唤起轻量窗口。支持截图、拖拽附件与标签，关闭前保留草稿；发布后可在同一服务器的 Web 和手机端查看。</p>
           <p className="mt-3 text-xs" style={{ color: 'var(--lp-muted)' }}>Windows 桌面端实际界面 · 示例内容 · 点击图片查看大图</p>
-          <div className="mt-3 flex flex-wrap items-center gap-4">
-            <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-11 text-sm font-medium hover:underline" style={{"color": "#0A84FF"}}>从 Microsoft Store 获取 →</a>
+          <div className="mt-auto pt-3 flex flex-wrap items-center gap-4">
+            <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link inline-flex items-center min-h-11 text-sm font-medium hover:underline">从 Microsoft Store 获取 →</a>
             <a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="inline-flex items-center min-h-11 text-sm hover:underline" style={{ color: 'var(--lp-muted)' }}>直装包 (.exe)</a>
           </div>
         </figcaption>
@@ -334,7 +336,7 @@ export default function LandingPage() {
 <section id="features" className="py-20 md:py-28">
   <div className="max-w-6xl mx-auto px-6">
     <div className="text-center max-w-2xl mx-auto">
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>CORE FEATURES</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">CORE FEATURES</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">为「想随手记下一切」而生</h2>
       <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>每一项功能都来自真实使用场景，不堆砌、不打扰。</p>
     </div>
@@ -342,7 +344,7 @@ export default function LandingPage() {
     <div className="mt-14 grid md:grid-cols-2 lg:grid-cols-3 gap-5">
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EFF6FF", "color": "#0A84FF"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#3B82F6' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">Markdown 原生支持</h3>
@@ -350,7 +352,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#F5F3FF", "color": "#A855F7"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#A855F7' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">附件 · 图音视频</h3>
@@ -358,7 +360,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#FDF2F8", "color": "#EC4899"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#EC4899' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">智能标签系统</h3>
@@ -366,7 +368,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#ECFDF5", "color": "#10B981"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#10B981' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">防偷窥锁屏 · 锁定态速记</h3>
@@ -374,7 +376,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#FFFBEB", "color": "#F59E0B"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#F59E0B' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">数据自由</h3>
@@ -382,7 +384,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#F0F9FF", "color": "#0EA5E9"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#0EA5E9' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">多端同步</h3>
@@ -390,7 +392,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EEF2FF", "color": "#6366F1"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#6366F1' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">语音速记</h3>
@@ -398,7 +400,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#FFF1F2", "color": "#F43F5E"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#F43F5E' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">位置标记</h3>
@@ -406,7 +408,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#F0FDFA", "color": "#14B8A6"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#14B8A6' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">本地或云存储</h3>
@@ -414,7 +416,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#EFF6FF", "color": "#0A84FF"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#3B82F6' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">草稿与恢复</h3>
@@ -422,7 +424,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#F5F3FF", "color": "#7C3AED"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#8B5CF6' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">记录管理</h3>
@@ -430,7 +432,7 @@ export default function LandingPage() {
         </div>
 
         <div className="group relative bg-white rounded-3xl p-6 border border-black/5 hover-lift">
-          <div className="feature-icon-wrap w-12 h-12 rounded-2xl flex items-center justify-center" style={{"background": "#ECFEFF", "color": "#0891B2"}}>
+          <div className="feature-icon-wrap landing-feature-icon w-12 h-12 rounded-2xl flex items-center justify-center" style={{ '--icon-color': '#06B6D4' } as React.CSSProperties}>
             <svg aria-hidden="true" focusable="false" className="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
           </div>
           <h3 className="mt-5 text-lg font-semibold tracking-tight">桌面快捷记录</h3>
@@ -448,10 +450,10 @@ export default function LandingPage() {
   <div className="blob" style={{"width": "220px", "height": "220px", "background": "#FBCFE8", "top": "60px", "right": "-40px", "opacity": ".25"}}></div>
   <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center relative">
     <div>
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>PRIVACY LOCK · ANTI-PEEP</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">PRIVACY LOCK · ANTI-PEEP</span>
       <h2 className="mt-3 text-3xl md:text-5xl font-bold leading-[1.1] tracking-tight" style={{ color: 'var(--lp-ink)' }}>
         工位防偷窥，<br />
-        <span style={{"background": "linear-gradient(135deg,#0A84FF,#BF5AF2)", "WebkitBackgroundClip": "text", "backgroundClip": "text", "color": "transparent"}}>数据只属于你自己。</span>
+        <span className="text-gradient">数据只属于你自己。</span>
       </h2>
       <p className="mt-6 leading-relaxed max-w-lg" style={{ color: 'var(--lp-muted)' }}>
         在办公室或咖啡馆写私人碎碎念，再也不用担心旁人一瞥。离开超时自动模糊屏幕历史内容，刷新依旧保持锁定，
@@ -514,14 +516,14 @@ export default function LandingPage() {
 <section id="deploy" className="landing-section-alt py-20 md:py-28">
   <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
     <div>
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>SELF-HOSTED</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">SELF-HOSTED</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">一行命令，自己当老板</h2>
       <p className="mt-4 leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
         完全开源 + Docker 单容器，无需复杂依赖。把 BBTalk 部署在兼容的 NAS、VPS 或自建服务器上，
         数据存储由你配置；服务器、域名和存储费用由你承担。
       </p>
       <div className="mt-6 flex flex-wrap gap-5">
-        <Link to="/deploy" className="inline-flex items-center gap-2 font-medium hover:gap-3 transition-all" style={{"color": "#0A84FF"}}>
+        <Link to="/deploy" className="landing-link inline-flex items-center gap-2 font-medium hover:gap-3 transition-all">
           Docker 部署指南
           <svg aria-hidden="true" focusable="false" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </Link>
@@ -530,7 +532,7 @@ export default function LandingPage() {
         </Link>
       </div>
     </div>
-    <div className="min-w-0 overflow-x-auto rounded-2xl p-6 shadow-soft text-xs sm:text-sm font-mono leading-relaxed" style={{"background": "#0B0B0E"}}>
+    <div className="min-w-0 overflow-x-auto rounded-2xl p-6 shadow-soft text-xs sm:text-sm font-mono leading-relaxed border border-white/10" style={{"background": "#0B0B0E"}}>
       <div className="flex items-center gap-1.5 mb-4">
         <div className="w-3 h-3 rounded-full bg-red-400"></div>
         <div className="w-3 h-3 rounded-full bg-yellow-400"></div>
@@ -550,44 +552,44 @@ export default function LandingPage() {
 
 {/* Download */}
 <section id="download" className="py-20 md:py-28">
-  <div className="max-w-3xl mx-auto px-6 text-center">
-    <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>GET STARTED</span>
+  <div className="max-w-4xl mx-auto px-6 text-center">
+    <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">GET STARTED</span>
     <h2 className="mt-3 text-3xl md:text-5xl font-bold tracking-tight">现在就开始记录</h2>
     <p className="mt-4" style={{ color: 'var(--lp-muted)' }}>先从 Web 开始 · 无需安装 · 支持自托管</p>
-    <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl mx-auto">
-      <Link to="/app" className="landing-cta-primary inline-flex items-center justify-center gap-3 px-5 py-4 rounded-2xl shadow-glow transition">
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+    <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-3.5 max-w-4xl mx-auto">
+      <Link to="/app" className="landing-cta-primary inline-flex items-center justify-center gap-2.5 px-4 py-4 rounded-2xl shadow-glow transition">
+        <svg aria-hidden="true" focusable="false" className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".78"}}>立即使用</div>
-          <div className="font-semibold text-sm">Web 网页版</div>
+          <div className="text-[10px] uppercase tracking-wider whitespace-nowrap" style={{"opacity": ".82"}}>立即使用</div>
+          <div className="font-semibold text-sm whitespace-nowrap">Web 网页版</div>
         </div>
       </Link>
-      <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#1C1C1E"}}>
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+      <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2.5 text-white px-4 py-4 rounded-2xl border border-white/15 shadow-sm hover:opacity-90 transition" style={{"background": "#1C1C1E"}}>
+        <svg aria-hidden="true" focusable="false" className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>App Store</div>
-          <div className="font-semibold text-sm">iOS 客户端</div>
+          <div className="text-[10px] uppercase tracking-wider whitespace-nowrap" style={{"opacity": ".85"}}>App Store</div>
+          <div className="font-semibold text-sm whitespace-nowrap">iOS 客户端</div>
         </div>
       </a>
-      <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h9.5V13H2V3.5zm10.5 0H22V13h-9.5V3.5zM2 14h9.5v9.5H2V14zm10.5 0H22v9.5h-9.5V14z"/></svg>
+      <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2.5 text-white px-4 py-4 rounded-2xl shadow-sm hover:opacity-90 transition" style={{"background": "#0A84FF"}}>
+        <svg aria-hidden="true" focusable="false" className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.5h9.5V13H2V3.5zm10.5 0H22V13h-9.5V3.5zM2 14h9.5v9.5H2V14zm10.5 0H22v9.5h-9.5V14z"/></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>Microsoft Store</div>
-          <div className="font-semibold text-sm">Windows 桌面端</div>
+          <div className="text-[10px] uppercase tracking-wider whitespace-nowrap" style={{"opacity": ".88"}}>Microsoft Store</div>
+          <div className="font-semibold text-sm whitespace-nowrap">Windows 桌面端</div>
         </div>
       </a>
-      <a href="/downloads/android/BBTalk-latest.apk" download className="inline-flex items-center justify-center gap-3 text-white px-5 py-4 rounded-2xl shadow-glow hover:opacity-90 transition" style={{"background": "#10B981"}}>
-        <svg aria-hidden="true" focusable="false" className="w-6 h-6 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+      <a href="/downloads/android/BBTalk-latest.apk" download className="inline-flex items-center justify-center gap-2.5 text-white px-4 py-4 rounded-2xl shadow-sm hover:opacity-90 transition" style={{"background": "#059669"}}>
+        <svg aria-hidden="true" focusable="false" className="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
         <div className="text-left">
-          <div className="text-[10px] uppercase tracking-wider" style={{"opacity": ".85"}}>直接下载 · APK</div>
-          <div className="font-semibold text-sm">Android 客户端</div>
+          <div className="text-[10px] uppercase tracking-wider whitespace-nowrap" style={{"opacity": ".88"}}>直接下载 · APK</div>
+          <div className="font-semibold text-sm whitespace-nowrap">Android 客户端</div>
         </div>
       </a>
     </div>
-    <div className="mt-8 space-y-3 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-      <p>iOS：<a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>App Store 官方商店（推荐）</a>（支持中国大陆、港澳台、日、新、马区，支持锁屏/桌面小组件与系统分享扩展）</p>
-      <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>Microsoft Store 官方商店（推荐）</a> · 或<a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="underline" style={{ color: 'var(--lp-primary)' }}>下载 Windows 安装包</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: 'var(--lp-primary)' }}>GitHub Releases</a>），macOS 用户可先使用 Web。</p>
-      <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="underline" style={{"color": "#0A84FF"}}>下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{"color": "#0A84FF"}}>GitHub Releases</a>）</p>
+    <div className="mt-8 space-y-3 text-sm leading-relaxed max-w-4xl mx-auto" style={{ color: 'var(--lp-muted)' }}>
+      <p>iOS：<a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-link underline">App Store 官方商店（推荐）</a>（支持大陆、港澳台、日、新、马区，含小组件与分享扩展）</p>
+      <p>Windows：<a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link underline">Microsoft Store 官方商店（推荐）</a> · 或<a href="/downloads/desktop/BBTalk-Setup-latest.exe" download className="landing-link underline">下载 Windows 安装包</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/desktop-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">GitHub Releases</a>），macOS 用户可先使用 Web。</p>
+      <p>Android：<a href="/downloads/android/BBTalk-latest.apk" download className="landing-link underline">下载 Android 安装包（APK）</a>（备用镜像：<a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">GitHub Releases</a>）</p>
       <p>原生端支持日历回顾、日期筛选和离线保存待提交记录，联网后可重试同步。</p>
     </div>
   </div>
@@ -597,7 +599,7 @@ export default function LandingPage() {
 <section id="faq" className="landing-section-alt py-20 md:py-28">
   <div className="max-w-3xl mx-auto px-6">
     <div className="text-center">
-      <span className="text-xs font-semibold uppercase tracking-widest" style={{"color": "#0A84FF"}}>FAQ</span>
+      <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">FAQ</span>
       <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">常见问题</h2>
     </div>
     <div className="mt-12 space-y-3">
@@ -695,7 +697,7 @@ export default function LandingPage() {
                 href={MIIT_BEIAN_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hover:text-[#0A84FF] transition-colors"
+                className="landing-footer-link"
               >
                 {siteIcp}
               </a>
@@ -704,14 +706,14 @@ export default function LandingPage() {
         </span>
       </span>
     </div>
-    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs" style={{ color: 'var(--lp-muted)' }}>
-      <Link to="/deploy" className="hover:text-[#0A84FF]">自托管指南</Link>
-      <Link to="/compare" className="hover:text-[#0A84FF]">产品对比</Link>
-      <Link to="/en" className="hover:text-[#0A84FF]">English</Link>
-      <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
-      <a href="/privacy-policy/" className="hover:text-[#0A84FF]">隐私政策</a>
-      <a href="/support/" className="hover:text-[#0A84FF]">支持与反馈</a>
-      <Link to="/app" className="hover:text-[#0A84FF]">进入应用</Link>
+    <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs">
+      <Link to="/deploy" className="landing-footer-link">自托管指南</Link>
+      <Link to="/compare" className="landing-footer-link">产品对比</Link>
+      <Link to="/en" className="landing-footer-link">English</Link>
+      <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-footer-link">GitHub</a>
+      <a href="/privacy-policy/" className="landing-footer-link">隐私政策</a>
+      <a href="/support/" className="landing-footer-link">支持与反馈</a>
+      <Link to="/app" className="landing-footer-link">进入应用</Link>
     </div>
   </div>
 </footer>

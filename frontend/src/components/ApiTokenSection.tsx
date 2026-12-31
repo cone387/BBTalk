@@ -125,18 +125,18 @@ export default function ApiTokenSection() {
         </p>
       </div>
 
-      <form onSubmit={handleCreate} className="space-y-4">
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto] sm:items-end">
-          <Input
-            id="api-token-name"
-            label="令牌名称"
-            placeholder="例如：iOS 快捷指令、Raycast"
-            maxLength={80}
-            value={name}
-            onChange={e => setName(e.target.value)}
-            disabled={submitting}
-          />
-          <div>
+      <form onSubmit={handleCreate} className="space-y-3">
+        <Input
+          id="api-token-name"
+          label="令牌名称"
+          placeholder="例如：iOS 快捷指令、Raycast"
+          maxLength={80}
+          value={name}
+          onChange={e => setName(e.target.value)}
+          disabled={submitting}
+        />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[140px] flex-1">
             <span className="mb-1.5 block text-sm font-medium text-gray-700">有效期</span>
             <Select
               placeholder="选择有效期"
@@ -146,14 +146,14 @@ export default function ApiTokenSection() {
               disabled={submitting}
             />
           </div>
-          <Button type="submit" disabled={submitting} className="min-h-11 whitespace-nowrap">
+          <Button type="submit" disabled={submitting} className="min-h-12 whitespace-nowrap">
             {submitting ? '生成中...' : '生成令牌'}
           </Button>
         </div>
       </form>
 
       {error && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3.5 text-sm text-red-700">
+        <p role="alert" className="status-banner status-banner--danger !p-3.5">
           {error}
         </p>
       )}
@@ -161,7 +161,7 @@ export default function ApiTokenSection() {
       {createdToken && (
         <div
           role="status"
-          className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+          className="status-banner status-banner--warning space-y-3"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-medium">令牌已生成（仅显示这一次，请立即保存）</span>
@@ -178,10 +178,17 @@ export default function ApiTokenSection() {
               </Button>
             </div>
           </div>
-          <code className="block break-all rounded-lg bg-white/80 px-3 py-2 font-mono text-xs text-gray-900 select-all">
+          <code
+            className="block break-all rounded-lg border px-3 py-2 font-mono text-xs select-all"
+            style={{
+              background: 'var(--color-surface)',
+              borderColor: 'var(--color-line-strong)',
+              color: 'var(--color-ink)',
+            }}
+          >
             {createdToken.token}
           </code>
-          <details className="text-xs text-amber-900">
+          <details className="text-xs">
             <summary className="cursor-pointer font-medium">查看快捷调用示例（curl）</summary>
             <pre className="mt-2 overflow-x-auto rounded-lg bg-gray-900 p-3 text-gray-100">
 {`curl -X POST "${origin}/api/v1/bbtalk" \\

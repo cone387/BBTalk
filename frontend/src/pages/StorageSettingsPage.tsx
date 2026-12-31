@@ -158,7 +158,7 @@ export default function StorageSettingsPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold text-gray-900">服务器存储</span>
                 {isServerStorage && (
-                  <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                  <span className="status-badge status-badge--success">
                     当前使用
                   </span>
                 )}
@@ -192,7 +192,7 @@ export default function StorageSettingsPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base font-semibold text-gray-900">S3 兼容存储</span>
                 {isS3Storage && (
-                  <span className="px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded-full">
+                  <span className="status-badge status-badge--success">
                     当前使用
                   </span>
                 )}
@@ -314,13 +314,13 @@ export default function StorageSettingsPage() {
                   <div className="text-center py-2 text-green-600 text-sm">所有附件已在目标存储，无需迁移</div>
                 ) : (
                   <>
-                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-800">
+                    <div className="status-banner status-banner--warning !p-3">
                       将会把 {migrationPreview.need_migrate} 个附件从旧存储复制到「{migrationTargetName}」，过程中请勿关闭页面。
                     </div>
                     <button
                       onClick={handleExecuteMigration}
                       disabled={migrating}
-                      className="w-full py-3 bg-blue-600 text-white rounded-xl font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="app-button app-button--primary w-full"
                     >
                       {migrating ? (
                         <span className="flex items-center justify-center gap-2">
@@ -341,16 +341,16 @@ export default function StorageSettingsPage() {
 
             {migrationResult && (
               <div className="space-y-3">
-                <div className={`rounded-xl p-4 ${migrationResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'}`}>
+                <div className={`status-banner ${migrationResult.success ? 'status-banner--success' : 'status-banner--danger'}`}>
                   <div className="flex items-center gap-2 mb-2">
                     {migrationResult.success ? (
-                      <Icon className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                       </Icon>
                     ) : (
-                      <Icon name="close" className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" />
+                      <Icon name="close" className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" />
                     )}
-                    <span className={`font-medium ${migrationResult.success ? 'text-green-800' : 'text-red-800'}`}>
+                    <span className="font-medium">
                       {migrationResult.success ? '迁移成功' : '迁移完成（部分失败）'}
                     </span>
                   </div>
@@ -358,12 +358,12 @@ export default function StorageSettingsPage() {
                     <div>成功迁移: {migrationResult.stats.migrated}</div>
                     <div>跳过 (已在目标): {migrationResult.stats.skipped}</div>
                     {migrationResult.stats.failed > 0 && (
-                      <div className="text-red-600">失败: {migrationResult.stats.failed}</div>
+                      <div>失败: {migrationResult.stats.failed}</div>
                     )}
                   </div>
                 </div>
                 {migrationResult.stats.errors.length > 0 && (
-                  <div className="bg-red-50 rounded-lg p-3 text-xs text-red-700 max-h-32 overflow-y-auto">
+                  <div className="status-banner status-banner--danger !p-3 text-xs max-h-32 overflow-y-auto">
                     {migrationResult.stats.errors.map((err, i) => (
                       <div key={i}>{err}</div>
                     ))}
@@ -371,7 +371,7 @@ export default function StorageSettingsPage() {
                 )}
                 <button
                   onClick={() => setShowMigrationModal(false)}
-                  className="w-full py-2 bg-gray-100 text-gray-700 rounded-xl text-sm hover:bg-gray-200 transition-colors"
+                  className="app-button app-button--secondary w-full"
                 >
                   关闭
                 </button>

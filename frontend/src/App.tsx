@@ -90,15 +90,15 @@ function NotFoundPage() {
     return () => { document.title = previousTitle }
   }, [])
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center px-6 text-center">
-      <p className="text-sm font-medium text-blue-600">404</p>
-      <h1 className="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">页面不存在</h1>
-      <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">你访问的地址可能已移动或不存在。</p>
-      <div className="mt-6 flex items-center gap-3">
-        <Link to="/" className="rounded-xl bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:opacity-90 dark:bg-blue-600">
+    <main className="app-page flex min-h-screen flex-col items-center justify-center px-6 text-center">
+      <p className="text-sm font-semibold theme-primary-text">404</p>
+      <h1 className="mt-2 text-2xl font-bold" style={{ color: 'var(--color-ink)' }}>页面不存在</h1>
+      <p className="mt-2 text-sm" style={{ color: 'var(--color-muted)' }}>你访问的地址可能已移动或不存在。</p>
+      <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+        <Link to="/" className="app-button app-button--primary">
           返回首页
         </Link>
-        <Link to="/about" className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800">
+        <Link to="/about" className="app-button app-button--secondary">
           了解 BBTalk
         </Link>
       </div>
@@ -217,41 +217,23 @@ function ApplicationRoutes() {
   // 错误状态
   if (authError) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        flexDirection: 'column',
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '100vh',
-        color: '#f56565',
-        gap: '10px'
-      }}>
-        <div>{authError}</div>
-        <button onClick={() => window.location.reload()} style={{
-          padding: '8px 16px',
-          background: '#3182ce',
-          color: 'white',
-          border: 'none',
-          borderRadius: '4px',
-          cursor: 'pointer'
-        }}>
+      <main className="app-page flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
+        <div role="alert" className="status-banner status-banner--danger max-w-md w-full">
+          {authError}
+        </div>
+        <button type="button" onClick={() => window.location.reload()} className="app-button app-button--primary">
           重新加载
         </button>
-      </div>
+      </main>
     )
   }
 
   // 认证就绪前显示 loading
   if (!authReady) {
     return (
-      <div style={{ 
-        display: 'flex', 
-        justifyContent: 'center', 
-        alignItems: 'center', 
-        height: '100vh',
-        color: '#666'
-      }}>
-        加载中...
+      <div className="app-page flex min-h-screen flex-col items-center justify-center gap-4" role="status" aria-live="polite">
+        <div className="h-10 w-10 animate-spin rounded-full border-2 border-gray-200" style={{ borderTopColor: 'var(--color-primary)' }} />
+        <p className="text-sm" style={{ color: 'var(--color-muted)' }}>加载中...</p>
       </div>
     )
   }

@@ -285,10 +285,14 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
           const divHeight = tempDiv.offsetHeight
           document.body.removeChild(tempDiv)
           
-          // 计算选择器位置：使用 window.scrollY 处理页面滚动
+          // 计算选择器位置：position: fixed 基于视口坐标，并钳制在视口安全区内
+          const viewportW = window.innerWidth || 1280
+          const viewportH = window.innerHeight || 800
+          const rawTop = rect.top + divHeight - textarea.scrollTop
+          const rawLeft = rect.left + 16
           setTagSelectorPosition({
-            top: rect.top + window.scrollY + divHeight,
-            left: rect.left + window.scrollX + 16
+            top: Math.max(12, Math.min(rawTop, viewportH - 270)),
+            left: Math.max(12, Math.min(rawLeft, viewportW - 316)),
           })
         })
       } else {
@@ -703,9 +707,16 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
     >
       {/* 拖拽提示遮罩 */}
       {isDragOver && (
-        <div className="absolute inset-0 bg-slate-100/90 rounded-xl flex items-center justify-center z-10 pointer-events-none">
-          <div className="flex flex-col items-center gap-2 text-slate-600">
-            <Icon className="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div
+          className="absolute inset-0 rounded-2xl border-2 border-dashed flex items-center justify-center z-10 pointer-events-none backdrop-blur-sm"
+          style={{
+            background: 'color-mix(in srgb, var(--color-surface) 92%, transparent)',
+            borderColor: 'var(--color-primary)',
+            color: 'var(--color-primary-text)',
+          }}
+        >
+          <div className="flex flex-col items-center gap-2">
+            <Icon className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
             </Icon>
             <span className="text-sm font-medium">释放以上传文件</span>
@@ -717,29 +728,35 @@ function BBTalkEditorContent({ onPublish, isPublishing = false, editing = null, 
         <span role={draft.error ? 'alert' : 'status'} className={draft.error ? 'flex-1 text-red-700' : undefined}>{draft.status}</span>
         {draft.error && draft.canRetry && <button type="button" className="min-h-[44px] px-2 text-blue-700" onClick={() => { void draft.retry() }}>重试保存</button>}
       </div>
-      {!editing && intent && <section aria-label="原提交恢复" className="mx-4 my-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">
+      {!editing && intent && <section aria-label="原提交恢复" className="status-banner status-banner--warning mx-4 my-2 !p-3">
         <p role="status">{intent.state === 'pending' ? '有一份发布结果待核对' : '原提交已处理，当前输入仍保留'}</p>
         <details className="mt-2"><summary className="cursor-pointer">查看原提交内容</summary><p className="mt-2 whitespace-pre-wrap break-words">{intent.payload.content}</p></details>
         {intent.state === 'pending' && <div className="mt-2 flex flex-wrap gap-2">
-          <button type="button" disabled={busy || isPublishing} className="min-h-[44px] rounded border border-amber-400 px-3 disabled:opacity-50" onClick={() => { void recoverSubmission(false) }}>核对发布结果</button>
-          <button type="button" disabled={busy || isPublishing} className="min-h-[44px] rounded border border-amber-400 px-3 disabled:opacity-50" onClick={() => { void recoverSubmission(true) }}>重试原提交</button>
+          <button type="button" disabled={busy || isPublishing} className="min-h-[44px] rounded-lg border px-3 text-sm font-medium disabled:opacity-50" style={{ borderColor: 'var(--color-warning-border)' }} onClick={() => { void recoverSubmission(false) }}>核对发布结果</button>
+          <button type="button" disabled={busy || isPublishing} className="min-h-[44px] rounded-lg border px-3 text-sm font-medium disabled:opacity-50" style={{ borderColor: 'var(--color-warning-border)' }} onClick={() => { void recoverSubmission(true) }}>重试原提交</button>
         </div>}
       </section>}
-      <Modal visible={Boolean(conflict)} title="记录已有新版本" onClose={() => setConflict(null)}>
+      <Modal
+        visible={Boolean(conflict)}
+        title="记录已有新版本"
+        onClose={() => setConflict(null)}
+        footer={
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="app-button app-button--secondary" onClick={() => setConflict(null)}>暂不处理</button>
+            <button type="button" className="app-button app-button--primary" onClick={() => {
+              setBaseUpdatedAt(conflict?.updatedAt)
+              setConflict(null)
+              setPublishError('已核对最新版本。你的修改仍保留，可继续编辑后再次保存。')
+            }}>保留我的修改，继续编辑</button>
+          </div>
+        }
+      >
         <p className="text-sm text-gray-700">你的修改仍保留。请核对服务器上的最新内容，再决定是否继续编辑。</p>
-        <div className="my-3 max-h-64 overflow-auto rounded border p-3 text-sm">
+        <div className="my-3 max-h-64 overflow-auto rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm">
           <p className="whitespace-pre-wrap break-words">{conflict?.content}</p>
           <p className="mt-2">标签：{conflict?.tags.map(tag => tag.name).join('、') || '无'}</p>
           <p>可见性：{conflict?.visibility === 'private' ? '私密' : conflict?.visibility === 'friends' ? '好友' : '公开'}</p>
           <p>附件：{conflict?.attachments?.map(item => item.filename || item.uid).join('、') || '无'}</p>
-        </div>
-        <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="min-h-[44px] px-3" onClick={() => setConflict(null)}>暂不处理</button>
-          <button type="button" className="min-h-[44px] rounded bg-blue-600 px-3 text-white" onClick={() => {
-            setBaseUpdatedAt(conflict?.updatedAt)
-            setConflict(null)
-            setPublishError('已核对最新版本。你的修改仍保留，可继续编辑后再次保存。')
-          }}>保留我的修改，继续编辑</button>
         </div>
       </Modal>
       {baseChanged && <p role="alert" className="px-4 py-2 text-sm text-amber-800">已恢复草稿，但原记录已有更新。保存前请核对，避免覆盖其他修改。</p>}

@@ -114,7 +114,7 @@ export default function DataManagementPage() {
           <h2 className="text-lg font-semibold">{importReport.partial ? '导入部分完成，请核对' : '数据导入成功'}</h2>
           <p className="mt-2 text-sm leading-relaxed text-gray-700">新增 {importReport.stats.bbtalks_created} 条内容、{importReport.stats.tags_created} 个标签、{importReport.stats.comments_created ?? 0} 条评论、{importReport.stats.attachments_created ?? 0} 个附件。</p>
           <p className="mt-2 text-sm text-gray-600">跳过 {importReport.stats.bbtalks_skipped} 条内容、{importReport.stats.tags_skipped} 个标签、{importReport.stats.comments_skipped ?? 0} 条评论、{importReport.stats.attachments_skipped ?? 0} 个附件。</p>
-          {importReport.partial && <p role="alert" className="mt-3 text-sm text-amber-900">部分数据未恢复，请检查原备份和以下错误后再处理，避免重复导入。</p>}
+          {importReport.partial && <p role="alert" className="mt-3 text-sm" style={{ color: 'var(--color-warning-text)' }}>部分数据未恢复，请检查原备份和以下错误后再处理，避免重复导入。</p>}
           <ul className="mt-2 space-y-1 text-sm text-red-700">{importReport.stats.errors.map((message, index) => <li key={index} className="break-words">{message}</li>)}</ul>
           <Button className="mt-4 min-h-[44px]" onClick={() => navigate('/')}>查看记录</Button>
         </section>}
@@ -137,22 +137,28 @@ export default function DataManagementPage() {
                   <label className="block text-sm font-medium text-gray-700 mb-2">导出格式</label>
                   <div className="flex flex-col gap-3 sm:flex-row">
                     <button
+                      type="button"
                       onClick={() => setExportFormat('json')}
-                      className={`flex-1 px-4 py-2 rounded-lg border-2 transition-all ${
+                      aria-pressed={exportFormat === 'json'}
+                      className={`min-h-11 flex-1 px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
                         exportFormat === 'json'
-                          ? 'border-blue-500 bg-blue-50 text-blue-700'
+                          ? 'theme-primary-soft'
                           : 'border-gray-200 text-gray-600 hover:border-gray-300'
                       }`}
+                      style={exportFormat === 'json' ? { borderColor: 'var(--color-primary)' } : undefined}
                     >
                       JSON 文件
                     </button>
                     <button
+                      type="button"
                       onClick={() => setExportFormat('zip')}
-                      className={`flex-1 px-4 py-2 rounded-lg border-2 transition-all ${
+                      aria-pressed={exportFormat === 'zip'}
+                      className={`min-h-11 flex-1 px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all ${
                         exportFormat === 'zip'
-                          ? 'border-blue-500 bg-blue-50 text-blue-700'
+                          ? 'theme-primary-soft'
                           : 'border-gray-200 text-gray-600 hover:border-gray-300'
                       }`}
+                      style={exportFormat === 'zip' ? { borderColor: 'var(--color-primary)' } : undefined}
                     >
                       ZIP 压缩包
                     </button>
@@ -221,14 +227,14 @@ export default function DataManagementPage() {
         </div>
 
         {/* 说明 */}
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
+        <div className="status-banner status-banner--info">
           <div className="flex gap-3">
-            <Icon className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <Icon className="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </Icon>
-            <div className="text-sm text-blue-800 space-y-1">
+            <div className="text-sm space-y-1">
               <p className="font-medium">注意事项：</p>
-              <ul className="list-disc list-inside space-y-1 text-blue-700">
+              <ul className="list-disc list-inside space-y-1 opacity-90">
                 <li>导出的数据不包含密码和密钥等敏感信息</li>
                 <li>导入时会创建新内容，不会覆盖已有数据</li>
                 <li>建议定期备份数据，确保数据安全</li>

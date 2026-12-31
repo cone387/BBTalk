@@ -9,7 +9,7 @@ const MODE_OPTIONS: Array<{
 }> = [
   { key: 'system', title: '跟随系统', description: '随设备深浅色自动切换' },
   { key: 'light', title: '浅色模式', description: '清爽通透，日间阅读舒适' },
-  { key: 'dark', title: '深色模式', description: '柔和夜色，夜间记录更专注' },
+  { key: 'dark', title: '深色模式', description: '柔和夜色，夜间专注记录' },
 ]
 
 function ModeThumb({ mode, primary }: { mode: ThemeMode; primary: string }) {

@@ -61,11 +61,13 @@ export default function UndoToast({
         show ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
       }`}
     >
-      <div className="flex items-center gap-3 bg-gray-800 text-white px-5 py-3 rounded-xl shadow-lg">
+      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-gray-900 px-5 py-3 text-white shadow-lg">
         <span className="text-sm">{message}</span>
         <button
+          type="button"
           onClick={handleUndo}
-          className="text-blue-400 hover:text-blue-300 text-sm font-medium transition-colors"
+          className="text-sm font-semibold transition-opacity hover:opacity-80"
+          style={{ color: '#93c5fd' }}
         >
           撤销
         </button>

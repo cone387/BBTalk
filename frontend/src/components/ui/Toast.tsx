@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -19,11 +20,27 @@ export default function Toast({ message, type = 'info', duration = 3000, onClose
     return () => clearTimeout(timer)
   }, [duration, onClose])
 
-  const bgColors = {
-    success: 'border-green-200 text-green-800',
-    error: 'border-red-200 text-red-800',
-    warning: 'border-amber-200 text-amber-800',
-    info: 'border-blue-200 text-blue-800'
+  const toneStyles: Record<ToastType, React.CSSProperties> = {
+    success: {
+      background: 'var(--color-surface)',
+      borderColor: 'var(--color-success-border)',
+      color: 'var(--color-success-text)',
+    },
+    error: {
+      background: 'var(--color-surface)',
+      borderColor: 'var(--color-danger-border)',
+      color: 'var(--color-danger-text)',
+    },
+    warning: {
+      background: 'var(--color-surface)',
+      borderColor: 'var(--color-warning-border)',
+      color: 'var(--color-warning-text)',
+    },
+    info: {
+      background: 'var(--color-surface)',
+      borderColor: 'var(--color-info-border)',
+      color: 'var(--color-info-text)',
+    },
   }
 
   const icons = {
@@ -47,19 +64,25 @@ export default function Toast({ message, type = 'info', duration = 3000, onClose
     )
   }
 
-  return (
+  const node = (
     <div className="fixed top-4 left-4 right-4 z-[150] sm:left-auto sm:w-[380px]" role={type === 'error' || type === 'warning' ? 'alert' : 'status'}>
-      <div className={`${bgColors[type]} border bg-white pl-4 pr-1 py-1 rounded-lg shadow-lg flex items-center gap-3`}>
+      <div
+        className="border pl-4 pr-1 py-1 rounded-xl shadow-lg flex items-center gap-3"
+        style={toneStyles[type]}
+      >
         <span className="shrink-0">{icons[type]}</span>
         <span className="min-w-0 flex-1 break-words text-sm font-medium">{message}</span>
         <button
+          type="button"
           onClick={onClose}
           aria-label="关闭提示"
-          className="flex min-h-11 min-w-11 items-center justify-center hover:bg-gray-100 rounded transition-colors"
+          className="app-icon-button"
         >
           <Icon name="close" className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" />
         </button>
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node
 }

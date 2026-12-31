@@ -105,8 +105,7 @@ export default function MemoryReviewPanel() {
                 <button
                   type="button"
                   onClick={() => navigate(`/detail/${item.id}`)}
-                  className="w-full rounded-xl border p-3 text-left transition-colors hover:border-blue-300"
-                  style={{ borderColor: 'var(--color-line-subtle)', background: 'var(--color-subtle)' }}
+                  className="memory-review-card"
                 >
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="rounded-full px-2 py-0.5 text-[11px] font-medium theme-primary-soft">
@@ -160,8 +159,7 @@ export default function MemoryReviewPanel() {
           <button
             type="button"
             onClick={() => navigate(`/detail/${randomItem.id}`)}
-            className="w-full rounded-xl border p-3 text-left transition-colors hover:border-blue-300"
-            style={{ borderColor: 'var(--color-line-subtle)', background: 'var(--color-subtle)' }}
+            className="memory-review-card"
           >
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <span className="text-[11px]" style={{ color: 'var(--color-faint)' }}>

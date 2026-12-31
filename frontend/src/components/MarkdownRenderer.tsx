@@ -44,12 +44,20 @@ const components: Components = {
       )
     }
     return (
-      <code className="bg-gray-100 text-red-600 px-1.5 py-0.5 rounded text-sm" {...props}>
+      <code className="md-inline-code" {...props}>
         {children}
       </code>
     )
   },
-  pre: ({ children }) => <pre tabIndex={0} aria-label="代码，可横向滚动" className="my-2 max-w-full overflow-x-auto rounded-lg bg-gray-100 p-3 whitespace-pre [overflow-wrap:normal] [&>code]:block [&>code]:bg-transparent [&>code]:p-0 [&>code]:m-0 [&>code]:text-gray-800">{children}</pre>,
+  pre: ({ children }) => (
+    <pre
+      tabIndex={0}
+      aria-label="代码，可横向滚动"
+      className="md-code-block my-2 max-w-full overflow-x-auto rounded-lg p-3 whitespace-pre [overflow-wrap:normal]"
+    >
+      {children}
+    </pre>
+  ),
   table: ({ children }) => (
     <div tabIndex={0} role="region" aria-label="表格，可横向滚动" className="my-3 max-w-full overflow-x-auto">
       <table className="min-w-full border-collapse text-sm">{children}</table>
@@ -58,13 +66,13 @@ const components: Components = {
   th: ({ children }) => <th className="border border-gray-300 bg-gray-50 p-2 text-left whitespace-nowrap">{children}</th>,
   td: ({ children }) => <td className="border border-gray-200 p-2 whitespace-nowrap">{children}</td>,
   blockquote: ({ children }) => (
-    <blockquote className="border-l-3 border-gray-300 pl-3 my-2 bg-gray-50 rounded p-2">
+    <blockquote className="md-blockquote pl-3.5 my-2 rounded-r-lg py-2 pr-3">
       {children}
     </blockquote>
   ),
   a: ({ children, href, ...props }) => (
     <a
-      className="text-blue-600 hover:underline"
+      className="theme-primary-text hover:underline"
       href={href}
       target="_blank"
       rel="noopener noreferrer"
@@ -73,14 +81,21 @@ const components: Components = {
       {children}
     </a>
   ),
-  ul: ({ children }) => (
-    <ul className="list-disc pl-5 my-1">{children}</ul>
-  ),
+  ul: ({ className, children, ...props }) => {
+    const isTaskList = className?.includes('contains-task-list')
+    return (
+      <ul className={`${isTaskList ? 'md-task-list' : 'list-disc pl-5'} my-1 ${className ?? ''}`.trim()} {...props}>
+        {children}
+      </ul>
+    )
+  },
   ol: ({ children }) => (
     <ol className="list-decimal pl-5 my-1">{children}</ol>
   ),
-  li: ({ children }) => (
-    <li className="text-gray-800 text-[15px] my-0.5">{children}</li>
+  li: ({ className, children, ...props }) => (
+    <li className={`text-gray-800 text-[15px] my-0.5 ${className ?? ''}`.trim()} {...props}>
+      {children}
+    </li>
   ),
 }
 

@@ -1,5 +1,6 @@
 import Icon from './Icon'
 import React, { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 
 export interface DrawerProps {
   visible: boolean
@@ -59,8 +60,8 @@ const Drawer: React.FC<DrawerProps> = ({
     bottom: visible ? 'translate-y-0' : 'translate-y-full'
   }
   
-  return (
-    <div className="fixed inset-0 z-50">
+  const node = (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={title || '抽屉面板'}>
       {/* 背景遮罩 */}
       <div
         className="absolute inset-0 bg-black bg-opacity-50 transition-opacity duration-300"
@@ -70,23 +71,26 @@ const Drawer: React.FC<DrawerProps> = ({
       {/* 抽屉内容 */}
       <div
         className={`
-          absolute bg-white shadow-xl transition-transform duration-300
+          absolute flex flex-col bg-white shadow-xl transition-transform duration-300
           ${positionStyles[position]}
           ${animationStyles[position]}
           ${className}
         `}
-        style={
-          position === 'left' || position === 'right'
-            ? { width }
-            : { height: width }
-        }
+        style={{
+          background: 'var(--color-surface)',
+          color: 'var(--color-ink)',
+          ...(position === 'left' || position === 'right'
+            ? { width, maxWidth: '100vw' }
+            : { height: width, maxHeight: '100dvh' }),
+        }}
       >
         {/* 头部 */}
         {title && (
-          <div className="px-6 py-4 border-b border-gray-200">
+          <div className="shrink-0 px-6 py-4 border-b" style={{ borderColor: 'var(--color-line)' }}>
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-semibold text-gray-900">{title}</h3>
+              <h3 className="text-lg font-semibold" style={{ color: 'var(--color-ink)' }}>{title}</h3>
               <button
+                type="button"
                 onClick={onClose}
                 className="app-icon-button"
                 aria-label="关闭"
@@ -98,12 +102,14 @@ const Drawer: React.FC<DrawerProps> = ({
         )}
         
         {/* 内容 */}
-        <div className="h-full overflow-y-auto">
+        <div className="min-h-0 flex-1 overflow-y-auto safe-area-pb">
           {children}
         </div>
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined' ? createPortal(node, document.body) : node
 }
 
 export default Drawer

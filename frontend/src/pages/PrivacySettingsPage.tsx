@@ -40,16 +40,16 @@ export default function PrivacySettingsPage() {
 
       <div className="settings-body">
         <div className="settings-panel overflow-hidden">
-          <div className="px-6 py-5 border-b border-gray-100 bg-gray-50">
+          <div className="px-6 py-5 border-b" style={{ borderColor: 'var(--color-line)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                <Icon className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="app-setting-icon">
+                <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </Icon>
               </div>
               <div>
                 <h2 className="text-lg font-semibold text-gray-900">防窥模式</h2>
-                <p className="text-sm text-gray-500">长时间不操作后自动锁定记录，保护隐私</p>
+                <p className="text-sm text-gray-500">长时间无操作自动锁定，保护隐私</p>
               </div>
             </div>
           </div>
@@ -67,7 +67,7 @@ export default function PrivacySettingsPage() {
                     setPrivacyEnabled(value);
                     void preferencesApi.update({ privacy_enabled: value }).catch(() => {});
                   }} className="sr-only peer" />
-                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600" />
+                <div className="app-switch-track" />
               </div>
             </label>
             {/* 超时时长 */}
@@ -125,7 +125,7 @@ export default function PrivacySettingsPage() {
                     }}
                     className="sr-only peer"
                   />
-                  <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  <div className="app-switch-track" />
                 </div>
               </label>
             </div>

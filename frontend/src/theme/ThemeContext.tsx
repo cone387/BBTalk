@@ -78,7 +78,7 @@ export function applyDocumentTheme(isDark: boolean, accent: ThemeAccent): void {
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]:not([media])')
     ?? document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) {
-    meta.setAttribute('content', isDark ? '#181B22' : '#F8F9FB')
+    meta.setAttribute('content', isDark ? '#14161B' : '#F7F8FA')
   }
 }
 

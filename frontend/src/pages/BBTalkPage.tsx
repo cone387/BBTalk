@@ -52,11 +52,13 @@ function SortableTagItem({
   isSelected,
   count,
   onClick,
+  handlePosition = 'right',
 }: {
   tag: Tag
   isSelected: boolean
   count: number
   onClick: () => void
+  handlePosition?: 'left' | 'right'
 }) {
   const {
     attributes,
@@ -73,8 +75,20 @@ function SortableTagItem({
     opacity: isDragging ? 0.5 : 1,
   }
 
+  const dragHandle = (
+    <button type="button" {...attributes} {...listeners} aria-label={`拖动排序：${tag.name}`}
+      className="tag-drag-handle flex min-h-11 min-w-11 shrink-0 touch-none items-center justify-center rounded-lg text-gray-400 hover:bg-[var(--color-hover)] hover:text-gray-700">
+      <svg aria-hidden="true" className="h-4 w-3" viewBox="0 0 8 16" fill="currentColor">
+        <circle cx="2" cy="2" r="1.5" /><circle cx="6" cy="2" r="1.5" />
+        <circle cx="2" cy="8" r="1.5" /><circle cx="6" cy="8" r="1.5" />
+        <circle cx="2" cy="14" r="1.5" /><circle cx="6" cy="14" r="1.5" />
+      </svg>
+    </button>
+  )
+
   return (
     <div ref={setNodeRef} style={style} className="tag-list-row relative flex min-w-0 items-center group">
+      {handlePosition === 'left' && dragHandle}
       {/* 标签按钮 - 仅响应点击 */}
       <button
         onClick={onClick}
@@ -82,26 +96,19 @@ function SortableTagItem({
         title={tag.name}
         className={`tag-filter-button min-h-11 min-w-0 flex-1 gap-2 text-left px-3 py-2 rounded-lg transition-colors text-sm flex items-center justify-between ${
           isSelected
-            ? 'bg-gray-100 text-gray-900 font-medium'
-            : 'text-gray-600 hover:bg-gray-200/60 hover:text-gray-900'
+            ? 'theme-primary-soft font-medium'
+            : 'text-gray-600 hover:bg-[var(--color-hover)] hover:text-gray-900'
         }`}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <span aria-hidden="true" className="tag-symbol" style={{ color: `color-mix(in srgb, ${tag.color || '#5275a8'} 55%, #334155)` }}>#</span>
+          <span aria-hidden="true" className="tag-symbol" style={{ color: `color-mix(in srgb, ${tag.color || '#5275a8'} 62%, var(--color-ink-secondary))` }}>#</span>
           <span className="truncate">{tag.name}</span>
         </span>
         {count > 0 && (
           <span className="tag-count">{count}</span>
         )}
       </button>
-      <button type="button" {...attributes} {...listeners} aria-label={`拖动排序：${tag.name}`}
-        className="tag-drag-handle flex min-h-11 min-w-11 shrink-0 touch-none items-center justify-center rounded-lg text-gray-400 hover:bg-gray-200/60 hover:text-gray-700">
-        <svg aria-hidden="true" className="h-4 w-3" viewBox="0 0 8 16" fill="currentColor">
-          <circle cx="2" cy="2" r="1.5" /><circle cx="6" cy="2" r="1.5" />
-          <circle cx="2" cy="8" r="1.5" /><circle cx="6" cy="8" r="1.5" />
-          <circle cx="2" cy="14" r="1.5" /><circle cx="6" cy="14" r="1.5" />
-        </svg>
-      </button>
+      {handlePosition === 'right' && dragHandle}
     </div>
   )
 }
@@ -526,7 +533,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                   <button
                     type="button"
                     onClick={() => navigate('/calendar')}
-                    className="tag-all-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600"
+                    className="tag-nav-button mb-1 flex min-h-11 w-full items-center justify-between rounded-lg px-3 text-sm text-gray-600"
                   >
                     <span className="flex items-center gap-2">
                       <span className="tag-symbol" aria-hidden="true">
@@ -544,11 +551,11 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
                 </button>
                 {!isPublic && (
                   <div className="mb-1 mt-3 flex items-center justify-between px-2">
-                    <span className="text-[11px] font-medium" style={{ color: 'var(--color-faint)' }}>标签</span>
+                    <span className="text-xs font-medium" style={{ color: 'var(--color-faint)' }}>标签</span>
                     <button
                       type="button"
                       onClick={() => navigate('/settings/tags')}
-                      className="text-[11px] transition-colors hover:underline"
+                      className="rounded-md px-2 py-1 text-xs font-medium transition-colors hover:bg-[var(--color-hover)]"
                       style={{ color: 'var(--color-muted)' }}
                     >
                       管理
@@ -760,9 +767,9 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
         <button
           type="button"
           onClick={scrollToTop}
-          className="fixed bottom-20 right-6 hidden lg:flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all hover:scale-105 z-40"
+          className="fixed bottom-24 right-8 hidden lg:flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all hover:scale-105 z-40"
           style={{
-            background: 'color-mix(in srgb, var(--color-surface) 90%, transparent)',
+            background: 'color-mix(in srgb, var(--color-surface) 92%, transparent)',
             borderColor: 'var(--color-line-strong)',
             color: 'var(--color-ink-secondary)',
             boxShadow: 'var(--shadow-composer)',
@@ -776,7 +783,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
         </button>
       )}
 
-      {/* 移动端快速记录悬浮按钮（唯一右下角悬浮按钮，无重叠） */}
+      {/* 移动端快速记录悬浮按钮（位于防窥倒计时上方，避免重叠） */}
       {showBackToTop && !isPublic && (
         <button
           type="button"
@@ -788,7 +795,7 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
           }}
           aria-label="快速记一条"
           title="快速记一条"
-          className="fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg theme-primary-bg transition-transform active:scale-95 lg:hidden"
+          className={`fixed ${privacyEnabled && showPrivacyCountdown && !isPrivacyMode ? 'bottom-36' : 'bottom-20'} right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full shadow-lg theme-primary-bg transition-transform active:scale-95 lg:hidden`}
         >
           <Icon className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M12 5v14m-7-7h14" />
@@ -798,12 +805,19 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
 
       {/* 复制成功提示 */}
       {copyTip.show && (
-        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in">
-          <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2">
-            <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div role="status" aria-live="polite" className="fixed top-20 left-1/2 z-50 animate-fade-in">
+          <div
+            className="flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-medium shadow-lg"
+            style={{
+              background: 'var(--color-surface)',
+              borderColor: 'var(--color-success-border)',
+              color: 'var(--color-success-text)',
+            }}
+          >
+            <Icon className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
             </Icon>
-            <span className="font-medium">链接已复制</span>
+            <span>链接已复制</span>
           </div>
         </div>
       )}
@@ -829,15 +843,23 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
         onDismiss={deletion.dismiss}
       />
       {/* 移动端底部导航栏 */}
-      <div role="navigation" aria-label="移动导航" className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 safe-area-pb">
+      <div
+        role="navigation"
+        aria-label="移动导航"
+        className="lg:hidden fixed bottom-0 left-0 right-0 border-t z-50 safe-area-pb"
+        style={{ background: 'var(--color-surface)', borderColor: 'var(--color-line)' }}
+      >
         <div className="flex items-center h-14 max-w-lg mx-auto">
           {/* 首页 */}
           <button
+            type="button"
+            aria-current={selectedTagId === null ? 'page' : undefined}
             onClick={() => {
               clearFilters()
               scrollToTop()
             }}
-            className="flex flex-col items-center justify-center flex-1 h-full text-blue-600 min-w-0"
+            className={`flex flex-col items-center justify-center flex-1 h-full min-w-0 ${selectedTagId === null ? 'theme-primary-text font-medium' : ''}`}
+            style={selectedTagId === null ? undefined : { color: 'var(--color-muted)' }}
           >
             <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -850,7 +872,8 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
             <button
               type="button"
               onClick={() => navigate('/calendar')}
-              className="flex flex-col items-center justify-center flex-1 h-full min-w-0 text-gray-600"
+              className="flex flex-col items-center justify-center flex-1 h-full min-w-0"
+              style={{ color: 'var(--color-muted)' }}
             >
               <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -863,7 +886,8 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
           <button
             type="button"
             onClick={() => setShowTagSelector(true)}
-            className={`flex flex-col items-center justify-center flex-1 h-full min-w-0 ${selectedTagId !== null ? 'text-blue-600' : 'text-gray-600'}`}
+            className={`flex flex-col items-center justify-center flex-1 h-full min-w-0 ${selectedTagId !== null ? 'theme-primary-text font-medium' : ''}`}
+            style={selectedTagId !== null ? undefined : { color: 'var(--color-muted)' }}
           >
             <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
@@ -874,8 +898,10 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
           {/* 设置 */}
           {!isPublic && (
             <button
+              type="button"
               onClick={() => navigate('/settings')}
-              className="flex flex-col items-center justify-center flex-1 h-full text-gray-600 min-w-0"
+              className="flex flex-col items-center justify-center flex-1 h-full min-w-0"
+              style={{ color: 'var(--color-muted)' }}
             >
               <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
@@ -894,14 +920,14 @@ export default function BBTalkPage({ isPublic = false }: BBTalkPageProps) {
           <button type="button" onClick={() => setShowTagSelector(false)} className="app-button app-button--primary">完成</button>
         </div>}>
         <button type="button" onClick={() => selectTag(null)} aria-pressed={selectedTagId === null}
-          className={`mb-2 flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm ${selectedTagId === null ? 'bg-blue-50 text-blue-700' : 'text-gray-700 hover:bg-gray-50'}`}>
-          <span>全部标签</span><span>{totalCount}</span>
+          className={`mb-2 flex min-h-11 w-full items-center justify-between rounded-xl px-3 text-sm ${selectedTagId === null ? 'theme-primary-soft font-medium' : 'text-gray-700 hover:bg-[var(--color-hover)]'}`}>
+          <span>全部标签</span><span className="tag-count">{totalCount}</span>
         </button>
         {tags.length === 0 ? <p className="py-4 text-sm text-gray-500">暂无标签</p> :
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext items={tags.map(tag => tag.id)} strategy={verticalListSortingStrategy}>
-              <div className="space-y-2">{tags.map(tag => <SortableTagItem key={tag.id} tag={tag}
-                isSelected={selectedTagId === tag.id} count={tag.bbtalkCount || 0} onClick={() => selectTag(tag.id)} />)}</div>
+              <div className="space-y-1.5">{tags.map(tag => <SortableTagItem key={tag.id} tag={tag}
+                handlePosition="left" isSelected={selectedTagId === tag.id} count={tag.bbtalkCount || 0} onClick={() => selectTag(tag.id)} />)}</div>
             </SortableContext>
           </DndContext>}
       </Modal>

@@ -336,28 +336,34 @@ export default function AccountSettingsPage() {
 
         <ApiTokenSection />
 
-        <form onSubmit={handleDeleteAccount} className="settings-panel space-y-5 border-red-200 p-5 sm:p-6">
-          <h2 className="text-lg font-semibold text-red-700">删除账号</h2>
-          <p className="text-sm leading-6 text-gray-600">
-            删除账号将永久删除你的所有记录、标签、评论和附件，操作不可撤销。
-          </p>
-          <div>
-            <Link to="/settings/data" className="inline-flex min-h-11 items-center text-sm font-medium text-blue-700 hover:underline">
-              先前往数据管理备份数据
-            </Link>
+        <form onSubmit={handleDeleteAccount} className="settings-panel border-red-200 p-5 sm:p-6 lg:col-span-2">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start">
+            <div className="space-y-3">
+              <h2 className="text-lg font-semibold text-red-700">删除账号</h2>
+              <p className="text-sm leading-6 text-gray-600">
+                删除账号将永久删除你的所有记录、标签、评论和附件，操作不可撤销。
+              </p>
+              <div>
+                <Link to="/settings/data" className="inline-flex min-h-11 items-center text-sm font-medium theme-primary-text hover:underline">
+                  先前往数据管理备份数据
+                </Link>
+              </div>
+            </div>
+            <div className="space-y-4">
+              <Input
+                id="delete-account-password"
+                label="确认删除密码"
+                type="password"
+                autoComplete="current-password"
+                placeholder="请输入当前密码以确认"
+                value={deletePassword}
+                onChange={e => setDeletePassword(e.target.value)}
+                disabled={busy}
+              />
+              {feedbackArea === 'delete' && error && <p role="alert" className="status-banner status-banner--danger !p-3.5">{error}</p>}
+              <Button type="submit" variant="danger" disabled={busy}>确认删除账号</Button>
+            </div>
           </div>
-          <Input
-            id="delete-account-password"
-            label="确认删除密码"
-            type="password"
-            autoComplete="current-password"
-            placeholder="请输入当前密码以确认"
-            value={deletePassword}
-            onChange={e => setDeletePassword(e.target.value)}
-            disabled={busy}
-          />
-          {feedbackArea === 'delete' && error && <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-700">{error}</p>}
-          <Button type="submit" variant="danger" disabled={busy}>确认删除账号</Button>
         </form>
       </div>
     </SettingsLayout>

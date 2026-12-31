@@ -1,4 +1,5 @@
 import Icon from '../components/ui/Icon'
+import { BrandMark } from '../components/AppBrand'
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAppDispatch } from '../store/hooks'
@@ -100,7 +101,8 @@ export default function PrivacyLockPage() {
         setPassword('')
         handleUnlock()
       } else {
-        setError(result.error || '密码错误')
+        const msg = result.error === '邮箱或密码错误' ? '解锁密码错误' : (result.error || '密码错误')
+        setError(msg)
       }
     } catch {
       setError('验证失败，请重试')
@@ -210,7 +212,20 @@ export default function PrivacyLockPage() {
   }
   
   return (
-    <div className="app-page min-h-full flex flex-col items-center justify-center px-5 py-10 gap-5">
+    <main className="app-page min-h-full flex flex-col items-center justify-center px-5 py-10 gap-5">
+      {/* 极简状态锚点 */}
+      <header className="w-full max-w-xl flex items-center gap-3 px-1">
+        <BrandMark className="w-9 h-9 shrink-0" gradientId="privacy-lock-coral" />
+        <div className="min-w-0">
+          <h1 className="text-lg font-semibold tracking-tight" style={{ color: 'var(--color-ink)' }}>
+            记录已锁定
+          </h1>
+          <p className="text-xs leading-5" style={{ color: 'var(--color-muted)' }}>
+            历史内容已隐藏，可直接速记发布或解锁查看全部
+          </p>
+        </div>
+      </header>
+
       {/* BBTalk 编辑器 */}
       <div className="w-full max-w-xl">
         <BBTalkEditor 
@@ -218,11 +233,13 @@ export default function PrivacyLockPage() {
           isPublishing={isPublishing}
         />
         {publishSuccess && (
-          <div className="mt-3 text-center text-green-600 text-sm flex items-center justify-center gap-1">
-            <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </Icon>
-            发布成功
+          <div role="status" className="mt-3 flex items-center justify-center">
+            <span className="status-badge status-badge--success gap-1.5 px-3 py-1 text-sm">
+              <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+              </Icon>
+              发布成功
+            </span>
           </div>
         )}
       </div>
@@ -343,11 +360,11 @@ export default function PrivacyLockPage() {
             
             {/* 错误提示 */}
             {error && (
-              <p className="text-red-500 text-xs mt-2 text-center sm:text-left">{error}</p>
+              <p role="alert" className="mt-2.5 text-center text-sm sm:text-left" style={{ color: 'var(--color-danger-text)' }}>{error}</p>
             )}
           </div>
         </div>
       </div>
-    </div>
+    </main>
   )
 }

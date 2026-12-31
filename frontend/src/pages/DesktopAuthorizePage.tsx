@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getCurrentUser } from '../services/auth';
 import { apiClient } from '../services/api/apiClient';
+import AppBrand from '../components/AppBrand';
 
 export default function DesktopAuthorizePage() {
   const params = new URLSearchParams(window.location.search);
@@ -34,15 +35,18 @@ export default function DesktopAuthorizePage() {
   };
   return <main className="app-page auth-layout">
     <section className="auth-panel space-y-6">
-      <p className="text-sm font-semibold text-blue-700">BBTalk · 桌面登录</p>
+      <div className="flex items-center justify-between gap-3">
+        <AppBrand />
+        <span className="status-badge theme-primary-soft">桌面登录</span>
+      </div>
       <h1 className="text-2xl font-semibold text-gray-900">连接你的桌面端</h1>
-      {!valid ? <><p role="alert" className="text-red-700">授权链接无效，请回到桌面端重新发起登录。</p><a href={user ? '/' : '/login'} className="flex min-h-11 items-center text-blue-700">{user ? '返回记录' : '前往登录'}</a></> : <>
+      {!valid ? <><p role="alert" className="status-banner status-banner--danger">授权链接无效，请回到桌面端重新发起登录。</p><a href={user ? '/' : '/login'} className="app-button app-button--secondary w-full">{user ? '返回记录' : '前往登录'}</a></> : <>
         <p className="text-gray-600 leading-relaxed">{user ? `使用 ${user.display_name || user.email} 登录桌面端，随时记录和上传附件。` : '先登录网页账号，再确认连接桌面端。'}</p>
         <p className="text-sm text-gray-600">仅在你刚刚从 BBTalk 桌面端发起登录时继续。</p>
-        {error && <p role="alert" className="text-red-700">{error}</p>}
-        {user ? <button className="w-full min-h-12 rounded-lg bg-blue-600 text-white font-medium disabled:opacity-50" disabled={busy} onClick={authorize}>{busy ? '正在连接…' : '确认登录桌面端'}</button>
-          : <a className="flex min-h-12 items-center justify-center rounded-lg bg-blue-600 text-white" href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}>登录并继续</a>}
-        <button className="w-full min-h-12 rounded-lg text-gray-700 hover:bg-gray-100" disabled={busy} onClick={() => returnToDesktop({ error: 'access_denied' })}>取消</button>
+        {error && <p role="alert" className="status-banner status-banner--danger">{error}</p>}
+        {user ? <button className="app-button app-button--primary w-full min-h-12" disabled={busy} onClick={authorize}>{busy ? '正在连接…' : '确认登录桌面端'}</button>
+          : <a className="app-button app-button--primary w-full min-h-12" href={`/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`}>登录并继续</a>}
+        <button className="app-button app-button--ghost w-full min-h-12" disabled={busy} onClick={() => returnToDesktop({ error: 'access_denied' })}>取消</button>
       </>}
     </section>
   </main>;

@@ -93,7 +93,8 @@ export default function WorkspaceSidebar({ active, children, footer, isPublic = 
                 type="button"
                 onClick={() => navigate('/settings')}
                 aria-label="账户与设置"
-                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                title={currentUser.display_name || currentUser.email}
+                className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg p-1 text-left transition-colors hover:bg-[var(--color-hover)]"
               >
                 <UserAvatar
                   src={currentUser.avatar}
@@ -101,12 +102,21 @@ export default function WorkspaceSidebar({ active, children, footer, isPublic = 
                   className="h-8 w-8"
                   textClassName="text-xs"
                 />
-                <span className="min-w-0 flex-1 truncate text-xs font-medium" style={{ color: 'var(--color-ink)' }}>
-                  {currentUser.display_name || currentUser.email || '账户'}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-medium" style={{ color: 'var(--color-ink)' }}>
+                    {currentUser.display_name || currentUser.email || '账户'}
+                  </span>
+                  {currentUser.email && (
+                    <span className="block truncate text-[11px]" style={{ color: 'var(--color-muted)' }}>
+                      {currentUser.email}
+                    </span>
+                  )}
                 </span>
               </button>
             ) : (
-              <span className="flex-1 text-xs" style={{ color: 'var(--color-faint)' }}>BBTalk</span>
+              <span className="flex-1 text-xs font-medium" style={{ color: 'var(--color-faint)' }}>
+                {inSettings ? 'BBTalk · 偏好设置' : 'BBTalk'}
+              </span>
             )}
             <button
               type="button"

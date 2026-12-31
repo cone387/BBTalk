@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BrandMark } from '../components/AppBrand'
 import Icon from '../components/ui/Icon'
@@ -9,11 +9,25 @@ import webWorkspace from '../assets/product/workspace.png'
 import desktopCompose from '../assets/product/desktop-compose.png'
 import './LandingPage.css'
 
+const EN_NAV_SECTIONS = [
+  { id: 'privacy-lock', label: 'Privacy Lock' },
+  { id: 'clients', label: 'Official Apps' },
+  { id: 'self-host', label: 'Docker Deploy' },
+] as const
+
+type EnNavSectionId = (typeof EN_NAV_SECTIONS)[number]['id']
+
 export const ENGLISH_PAGE_TITLE = 'BBTalk — Self-Hosted Private Microblog & Notes with Privacy Blur Lock'
 
 export default function EnglishLandingPage() {
   const { isDark, setThemePreference } = useTheme()
   const siteIcp = getPublicSetting('VITE_SITE_ICP').trim()
+  const [activeSection, setActiveSection] = useState<EnNavSectionId | null>(() => {
+    if (typeof window === 'undefined') return null
+    const hash = window.location.hash.replace(/^#/, '')
+    return EN_NAV_SECTIONS.some(item => item.id === hash) ? (hash as EnNavSectionId) : null
+  })
+  const clickLockUntilRef = useRef(0)
 
   useEffect(() => {
     const previousTitle = document.title
@@ -23,6 +37,50 @@ export default function EnglishLandingPage() {
     return () => {
       document.title = previousTitle
       document.documentElement.lang = previousLang || 'zh-CN'
+    }
+  }, [])
+
+  useEffect(() => {
+    let rafId = 0
+    let scheduled = false
+    const resolve = (): EnNavSectionId | null => {
+      const elements = EN_NAV_SECTIONS
+        .map(item => ({ id: item.id, el: document.getElementById(item.id) }))
+        .filter((entry): entry is { id: EnNavSectionId; el: HTMLElement } => entry.el !== null)
+      if (elements.length === 0) return null
+      const viewportH = window.innerHeight || 800
+      const probeY = Math.min(360, Math.max(180, Math.round(viewportH * 0.38)))
+      const lastRect = elements[elements.length - 1].el.getBoundingClientRect()
+      const firstRect = elements[0].el.getBoundingClientRect()
+      if (firstRect.top < 0 && lastRect.bottom <= viewportH + 40) return elements[elements.length - 1].id
+      let current: EnNavSectionId | null = null
+      for (const { id, el } of elements) {
+        if (el.getBoundingClientRect().top <= probeY) current = id
+        else break
+      }
+      return current
+    }
+    const sync = () => {
+      scheduled = false
+      rafId = 0
+      if (Date.now() < clickLockUntilRef.current) return
+      setActiveSection(resolve())
+    }
+    const onScroll = () => {
+      if (scheduled) return
+      scheduled = true
+      if (typeof window.requestAnimationFrame === 'function') rafId = window.requestAnimationFrame(sync)
+      else sync()
+    }
+    sync()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('scroll', onScroll, { passive: true, capture: true })
+    window.addEventListener('resize', onScroll, { passive: true })
+    return () => {
+      if (rafId && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(rafId)
+      window.removeEventListener('scroll', onScroll)
+      document.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onScroll)
     }
   }, [])
 
@@ -37,9 +95,20 @@ export default function EnglishLandingPage() {
             <span className="text-lg font-semibold tracking-tight">BBTalk</span>
           </Link>
           <div className="hidden md:flex items-center gap-1.5 text-sm">
-            <a href="#privacy-lock" className="landing-nav-link">Privacy Lock</a>
-            <a href="#clients" className="landing-nav-link">Official Apps</a>
-            <a href="#self-host" className="landing-nav-link">Docker Deploy</a>
+            {EN_NAV_SECTIONS.map(({ id, label }) => {
+              const active = activeSection === id
+              return (
+                <a
+                  key={id}
+                  href={`#${id}`}
+                  aria-current={active ? 'location' : undefined}
+                  onClick={() => { setActiveSection(id); clickLockUntilRef.current = Date.now() + 650 }}
+                  className={`landing-nav-link${active ? ' is-active' : ''}`}
+                >
+                  {label}
+                </a>
+              )
+            })}
             <Link to="/" className="landing-nav-link">简体中文</Link>
           </div>
           <div className="flex items-center gap-2">
@@ -66,7 +135,7 @@ export default function EnglishLandingPage() {
         <section className="grid-bg py-16 md:py-24">
           <div className="max-w-6xl mx-auto px-6 grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <span className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full ring-1" style={{ color: '#0052A3', background: '#EFF6FF', borderColor: '#DBEAFE' }}>
+              <span className="landing-badge inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full">
                 MIT Open Source · Privacy Blur Lock · Official 4-Platform Apps
               </span>
               <h1 className="mt-6 text-4xl sm:text-5xl font-bold tracking-tight leading-[1.12]">
@@ -99,7 +168,7 @@ export default function EnglishLandingPage() {
 
             <div className="flex justify-center">
               <div className="relative mx-auto w-[260px] sm:w-[290px] aspect-[9/19] rounded-[3rem] p-3 shadow-soft" style={{ background: '#0B0B0E' }}>
-                <div className="w-full h-full rounded-[2.5rem] overflow-hidden" style={{ background: '#F2F2F7' }}>
+                <div className="landing-media-frame w-full h-full rounded-[2.5rem] overflow-hidden">
                   <img src={iosHome} width="1178" height="2556" alt="BBTalk native iOS app screenshot" className="w-full h-full object-contain" />
                 </div>
               </div>
@@ -110,7 +179,7 @@ export default function EnglishLandingPage() {
         <section id="privacy-lock" className="landing-section-alt py-20 border-y" style={{ borderColor: 'var(--lp-border)' }}>
           <div className="max-w-5xl mx-auto px-6">
             <div className="max-w-2xl">
-              <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#0A84FF' }}>SIGNATURE FEATURE</span>
+              <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">SIGNATURE FEATURE</span>
               <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">Privacy Blur Lock + Locked Quick-Compose</h2>
               <p className="mt-4 leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
                 Built for open offices, cafes, and shared spaces. After configurable inactivity (1–60 minutes, default 5 minutes),
@@ -143,7 +212,7 @@ export default function EnglishLandingPage() {
         <section id="clients" className="py-20">
           <div className="max-w-6xl mx-auto px-6">
             <div className="text-center max-w-2xl mx-auto">
-              <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#0A84FF' }}>OFFICIAL CLIENTS</span>
+              <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">OFFICIAL CLIENTS</span>
               <h2 className="mt-3 text-3xl md:text-4xl font-bold tracking-tight">One Self-Hosted Server, Four Official Clients</h2>
               <p className="mt-4 text-sm md:text-base" style={{ color: 'var(--lp-muted)' }}>
                 No hunting for fragmented third-party apps—connect every device to your own BBTalk instance.
@@ -151,19 +220,19 @@ export default function EnglishLandingPage() {
             </div>
             <div className="mt-12 grid md:grid-cols-2 gap-6">
               <div className="bg-white rounded-3xl p-6 border border-black/5">
-                <img src={webWorkspace} width="1360" height="980" loading="lazy" alt="BBTalk Web Workspace" className="w-full h-56 object-contain rounded-2xl" style={{ background: '#F2F2F7' }} />
+                <img src={webWorkspace} width="1360" height="980" loading="lazy" alt="BBTalk Web Workspace" className="landing-media-frame w-full h-56 object-contain rounded-2xl border" />
                 <h3 className="mt-5 text-lg font-semibold">Web App (Desktop-First)</h3>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-                  Markdown, image/video/audio/file attachments with per-file retry, `#tag` sorting, calendar heatmap, IndexedDB local drafts, and Runtime Status checks.
+                  Markdown, image/video/audio/file attachments with per-file retry, <code>#tag</code> sorting, calendar heatmap, IndexedDB local drafts, and Runtime Status checks.
                 </p>
               </div>
               <div className="bg-white rounded-3xl p-6 border border-black/5">
-                <img src={desktopCompose} width="880" height="398" loading="lazy" alt="BBTalk Windows Desktop Quick Compose" className="w-full h-56 object-contain rounded-2xl p-3" style={{ background: '#F2F2F7' }} />
+                <img src={desktopCompose} width="880" height="398" loading="lazy" alt="BBTalk Windows Desktop Quick Compose" className="landing-media-frame w-full h-56 object-contain rounded-2xl border p-3" />
                 <h3 className="mt-5 text-lg font-semibold">Windows Desktop · iOS · Android</h3>
                 <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
-                  <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#0A84FF' }}>Windows (Microsoft Store)</a> with global hotkey quick-capture;{' '}
-                  <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#0A84FF' }}>iOS (App Store)</a> with widgets, Share Extension, Face ID &amp; audio recording;{' '}
-                  <a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="underline" style={{ color: '#0A84FF' }}>Android APK</a> with offline cache &amp; outbox queue. macOS users can use the Web app for now.
+                  <a href="https://apps.microsoft.com/detail/9P3PX3SNG1LF" target="_blank" rel="noopener noreferrer" className="landing-link underline">Windows (Microsoft Store)</a> with global hotkey quick-capture;{' '}
+                  <a href="https://apps.apple.com/app/id6762428762" target="_blank" rel="noopener noreferrer" className="landing-link underline">iOS (App Store)</a> with widgets, Share Extension, Face ID &amp; audio recording;{' '}
+                  <a href="https://github.com/cone387/BBTalk/releases/tag/android-stable" target="_blank" rel="noopener noreferrer" className="landing-link underline">Android APK</a> with offline cache &amp; outbox queue. macOS users can use the Web app for now.
                 </p>
               </div>
             </div>
@@ -173,18 +242,18 @@ export default function EnglishLandingPage() {
         <section id="self-host" className="landing-section-alt py-20 border-t" style={{ borderColor: 'var(--lp-border)' }}>
           <div className="max-w-5xl mx-auto px-6 grid md:grid-cols-2 gap-10 items-center">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-widest" style={{ color: '#0A84FF' }}>SELF-HOSTED</span>
+              <span className="landing-eyebrow text-xs font-semibold uppercase tracking-widest">SELF-HOSTED</span>
               <h2 className="mt-3 text-3xl font-bold tracking-tight">One Command. Complete Data Ownership.</h2>
               <p className="mt-4 text-sm md:text-base leading-relaxed" style={{ color: 'var(--lp-muted)' }}>
                 Single Docker container with SQLite by default (or PostgreSQL / MySQL), built-in Local ↔ S3 storage migration,
                 full JSON/ZIP export &amp; restore, and self-registration disabled by default for private security.
               </p>
               <div className="mt-6 flex flex-wrap gap-4 text-sm">
-                <Link to="/deploy" className="font-medium hover:underline" style={{ color: '#0A84FF' }}>Full Deploy Guide (中文) →</Link>
-                <a href="https://github.com/cone387/BBTalk/blob/master/docs/README.en.md" target="_blank" rel="noopener noreferrer" className="font-medium hover:underline" style={{ color: '#0A84FF' }}>English Docs on GitHub →</a>
+                <Link to="/deploy" className="landing-link font-medium hover:underline">Full Deploy Guide (中文) →</Link>
+                <a href="https://github.com/cone387/BBTalk/blob/master/docs/README.en.md" target="_blank" rel="noopener noreferrer" className="landing-link font-medium hover:underline">English Docs on GitHub →</a>
               </div>
             </div>
-            <pre className="overflow-x-auto rounded-2xl p-6 text-xs sm:text-sm font-mono leading-relaxed text-emerald-300 shadow-soft" style={{ background: '#0B0B0E' }}>
+            <pre className="overflow-x-auto rounded-2xl p-6 text-xs sm:text-sm font-mono leading-relaxed text-emerald-300 shadow-soft border border-white/10" style={{ background: '#0B0B0E' }}>
 {`docker run -d \\
   --name bbtalk \\
   -p 4010:4010 \\
@@ -208,20 +277,20 @@ docker exec bbtalk cat /app/data/credentials/initial-admin.json`}
               {siteIcp && (
                 <>
                   {' · '}
-                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">
+                  <a href={MIIT_BEIAN_URL} target="_blank" rel="noopener noreferrer" className="landing-footer-link">
                     {siteIcp}
                   </a>
                 </>
               )}
             </span>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs" style={{ color: 'var(--lp-muted)' }}>
-            <Link to="/" className="hover:text-[#0A84FF]">简体中文</Link>
-            <Link to="/deploy" className="hover:text-[#0A84FF]">Deploy Guide</Link>
-            <Link to="/compare" className="hover:text-[#0A84FF]">Compare</Link>
-            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="hover:text-[#0A84FF]">GitHub</a>
-            <a href="/privacy-policy/" className="hover:text-[#0A84FF]">Privacy</a>
-            <a href="/support/" className="hover:text-[#0A84FF]">Support</a>
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs">
+            <Link to="/" className="landing-footer-link">简体中文</Link>
+            <Link to="/deploy" className="landing-footer-link">Deploy Guide</Link>
+            <Link to="/compare" className="landing-footer-link">Compare</Link>
+            <a href="https://github.com/cone387/BBTalk" target="_blank" rel="noopener noreferrer" className="landing-footer-link">GitHub</a>
+            <a href="/privacy-policy/" className="landing-footer-link">Privacy</a>
+            <a href="/support/" className="landing-footer-link">Support</a>
           </div>
         </div>
       </footer>

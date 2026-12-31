@@ -2,7 +2,8 @@ import Icon from '../components/ui/Icon'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { bbtalkApi } from '../services/api/bbtalkApi'
-import type { BBTalk } from '../types'
+import type { Attachment, BBTalk } from '../types'
+import BBTalkEditor from '../components/BBTalkEditor'
 import BBTalkItem from '../components/BBTalkItem'
 import ImagePreview from '../components/ImagePreview'
 import { getCurrentUser } from '../services/auth'
@@ -16,6 +17,8 @@ export default function BBTalkDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [previewImage, setPreviewImage] = useState<{ src: string; alt: string; images?: { src: string; alt: string }[] } | null>(null)
   const [readOnly, setReadOnly] = useState(!getCurrentUser())
+  const [isEditing, setIsEditing] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
   const [copyTip, setCopyTip] = useState(false)
   const currentUser = getCurrentUser()
   const [attempt, setAttempt] = useState(0)
@@ -61,10 +64,10 @@ export default function BBTalkDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="app-page min-h-screen flex items-center justify-center" role="status" aria-live="polite">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">加载中...</p>
+          <div className="animate-spin rounded-full h-11 w-11 border-2 border-gray-200 mx-auto mb-4" style={{ borderTopColor: 'var(--color-primary)' }}></div>
+          <p className="text-sm" style={{ color: 'var(--color-muted)' }}>加载中...</p>
         </div>
       </div>
     )
@@ -72,27 +75,27 @@ export default function BBTalkDetailPage() {
 
   if (error || !bbtalk) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
-        <div className="text-center max-w-md bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
-          <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
+      <div className="app-page min-h-screen flex items-center justify-center p-4">
+        <div className="app-surface text-center max-w-md w-full p-8">
+          <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: 'var(--color-subtle)', color: 'var(--color-faint)' }}>
             <Icon className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </Icon>
           </div>
-          <h2 className="text-xl font-semibold text-gray-800 mb-2">暂时无法打开记录</h2>
-          <p role="alert" className="text-gray-500 text-sm mb-6">{error || '该记录可能已被删除、设为私密或需要登录查看'}</p>
-          <div className="flex gap-3 justify-center">
-            <button onClick={() => setAttempt(v => v + 1)} className="min-h-[44px] px-4 text-sm text-blue-700 rounded-xl bg-blue-50">重新加载</button>
+          <h2 className="text-xl font-semibold mb-2" style={{ color: 'var(--color-ink)' }}>暂时无法打开记录</h2>
+          <p role="alert" className="text-sm mb-6" style={{ color: 'var(--color-muted)' }}>{error || '该记录可能已被删除、设为私密或需要登录查看'}</p>
+          <div className="flex flex-wrap gap-3 justify-center">
+            <button type="button" onClick={() => setAttempt(v => v + 1)} className="app-button theme-primary-soft">重新加载</button>
             <Link
               to={currentUser ? '/' : '/public'}
-              className="px-4 py-2 text-sm text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors"
+              className="app-button app-button--secondary"
             >
               返回首页
             </Link>
             {!currentUser && (
               <Link
                 to={`/login?next=/detail/${id}`}
-                className="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors"
+                className="app-button app-button--primary"
               >
                 前往登录
               </Link>
@@ -103,6 +106,41 @@ export default function BBTalkDetailPage() {
     )
   }
 
+  const handleSaveEdit = async (data: {
+    content: string
+    expectedUpdatedAt?: string
+    tags: string[]
+    attachments: Attachment[]
+    visibility: 'public' | 'private' | 'friends'
+  }) => {
+    setIsSaving(true)
+    try {
+      const tagObjects = data.tags.map(tagName => ({
+        id: '',
+        name: tagName,
+        color: '',
+        sortOrder: 0,
+        createdAt: '',
+        updatedAt: '',
+        isDeleted: false,
+      }))
+      const updated = await bbtalkApi.updateBBTalk(
+        bbtalk.id,
+        {
+          content: data.content,
+          tags: tagObjects,
+          visibility: data.visibility,
+          attachments: data.attachments,
+        },
+        data.expectedUpdatedAt ?? bbtalk.updatedAt,
+      )
+      setBBTalk(updated)
+      setIsEditing(false)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
   return (
     <div className="app-page workspace-layout">
       <WorkspaceSidebar active="/" isPublic={!currentUser} />
@@ -110,6 +148,7 @@ export default function BBTalkDetailPage() {
         {/* 窄窗口收起侧栏后保留返回入口。桌面通过侧栏导航。 */}
         <div className="mb-4 flex items-center justify-between lg:hidden">
           <button
+            type="button"
             onClick={() => {
               if (window.history.length > 1) {
                 navigate(-1)
@@ -117,7 +156,8 @@ export default function BBTalkDetailPage() {
                 navigate(currentUser ? '/' : '/public')
               }
             }}
-            className="inline-flex items-center gap-1.5 text-sm text-gray-600 hover:text-gray-900 transition-colors"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm transition-colors hover:bg-[var(--color-hover)]"
+            style={{ color: 'var(--color-ink-secondary)' }}
           >
             <Icon className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -127,31 +167,50 @@ export default function BBTalkDetailPage() {
 
           <Link
             to={currentUser ? '/' : '/public'}
-            className="text-xs text-blue-600 hover:underline"
+            className="inline-flex min-h-11 items-center px-2 text-sm font-medium theme-primary-text hover:underline"
           >
             查看全部记录
           </Link>
         </div>
 
         {/* 完整的碎碎念卡片 */}
-        <BBTalkItem
-          bbtalk={bbtalk}
-          isPublic={readOnly}
-          onPreviewImage={setPreviewImage}
-          onShareSuccess={() => {
-            setCopyTip(true)
-            setTimeout(() => setCopyTip(false), 2000)
-          }}
-        />
+        {isEditing ? (
+          <div className="feed-surface rounded-2xl p-4 sm:p-6">
+            <BBTalkEditor
+              editing={bbtalk}
+              isPublishing={isSaving}
+              onPublish={handleSaveEdit}
+              onCancelEdit={() => setIsEditing(false)}
+            />
+          </div>
+        ) : (
+          <BBTalkItem
+            bbtalk={bbtalk}
+            isPublic={readOnly}
+            onEdit={readOnly ? undefined : () => setIsEditing(true)}
+            onPreviewImage={setPreviewImage}
+            onShareSuccess={() => {
+              setCopyTip(true)
+              setTimeout(() => setCopyTip(false), 2000)
+            }}
+          />
+        )}
 
         {/* 复制成功浮动提示 */}
         {copyTip && (
-          <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in">
-            <div className="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg flex items-center gap-2">
-              <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <div role="status" aria-live="polite" className="fixed top-20 left-1/2 z-50 animate-fade-in">
+            <div
+              className="flex items-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-medium shadow-lg"
+              style={{
+                background: 'var(--color-surface)',
+                borderColor: 'var(--color-success-border)',
+                color: 'var(--color-success-text)',
+              }}
+            >
+              <Icon className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
               </Icon>
-              <span className="font-medium text-sm">链接已复制</span>
+              <span>链接已复制</span>
             </div>
           </div>
         )}

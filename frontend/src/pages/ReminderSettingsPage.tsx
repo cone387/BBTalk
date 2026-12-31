@@ -116,7 +116,7 @@ export default function ReminderSettingsPage() {
   const statusDescription = (() => {
     if (!settings) return ''
     if (settings.delivery_enabled === false) {
-      return '服务端暂未开启提醒投递（需在服务端启用 RECORD_REMINDERS_ENABLED）'
+      return '服务端暂未开启提醒投递，请联系管理员启用'
     }
     if (settings.receiver) {
       return '手机端已绑定推送，开启后手机与桌面端将同步提醒'
@@ -132,10 +132,10 @@ export default function ReminderSettingsPage() {
     >
       <div className="settings-body">
         <div className="settings-panel overflow-hidden">
-          <div className="px-6 py-5 border-b border-gray-100 bg-gray-50">
+          <div className="px-6 py-5 border-b" style={{ borderColor: 'var(--color-line)' }}>
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
-                <Icon className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <div className="app-setting-icon">
+                <Icon className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                 </Icon>
               </div>
@@ -174,7 +174,7 @@ export default function ReminderSettingsPage() {
                       onChange={event => void applyUpdate({ enabled: event.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600 peer-disabled:opacity-50" />
+                    <div className="app-switch-track" />
                   </div>
                 </label>
 

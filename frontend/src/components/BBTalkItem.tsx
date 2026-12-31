@@ -163,28 +163,28 @@ function InlineCommentSection({
           {(expanded ? comments : comments.slice(0, 3)).map(comment => (
             <div key={comment.uid} className="flex items-start justify-between gap-2 group/comment text-sm">
               <p className="min-w-0 flex-1 whitespace-pre-wrap break-words text-gray-600 leading-relaxed">
-                <span className="font-medium text-blue-700">{comment.userDisplayName || comment.userUsername}</span>
+                <span className="font-medium theme-primary-text">{comment.userDisplayName || comment.userUsername}</span>
                 <span className="text-gray-300 mx-1">·</span>
                 {comment.content}
               </p>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className="text-xs text-gray-600">{formatTime(comment.createdAt)}</span>
+              <div className="flex items-start gap-1.5 shrink-0 pt-0.5">
+                <span className="text-xs leading-5 text-gray-500">{formatTime(comment.createdAt)}</span>
                 {!readOnly && <button
                   aria-label={`删除评论：${comment.content}`}
                   onClick={() => handleDelete(comment)}
-                  className="app-icon-button comment-delete hover:text-red-700"
+                  className="app-icon-button comment-delete !min-h-6 !min-w-6 -mr-1 -mt-0.5 hover:text-red-700"
                 >
-                  <Icon name="close" size={16} />
+                  <Icon name="close" size={14} />
                 </button>}
               </div>
             </div>
           ))}
           {(count > 3 || count > comments.length) && (
-            <button onClick={() => { if (!expanded) requestComments(); setExpanded(value => !value) }} className="min-h-11 px-2 text-sm text-blue-700 hover:text-blue-800">
+            <button onClick={() => { if (!expanded) requestComments(); setExpanded(value => !value) }} className="min-h-11 px-2 text-sm theme-primary-text hover:underline">
               {expanded ? '收起评论' : `查看全部 ${count} 条评论`}
             </button>
           )}
-          {expanded && nextPage !== null && <button disabled={loading} onClick={() => requestComments(nextPage)} className="min-h-11 px-2 text-sm text-blue-700 hover:text-blue-800">{loading ? '正在加载评论…' : '加载更多评论'}</button>}
+          {expanded && nextPage !== null && <button disabled={loading} onClick={() => requestComments(nextPage)} className="min-h-11 px-2 text-sm theme-primary-text hover:underline">{loading ? '正在加载评论…' : '加载更多评论'}</button>}
         </div>
       )}
 
@@ -254,7 +254,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
   const detailPath = useHref(`/detail/${bbtalk.id}`)
   const navigate = useNavigate()
 
-  // 点击外部关闭更多菜单
+  // 点击外部或按 Escape 关闭更多菜单
   useEffect(() => {
     if (!menuOpen) return
     const handleClickOutside = (e: MouseEvent) => {
@@ -262,8 +262,17 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
         setMenuOpen(false)
       }
     }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMenuOpen(false)
+      }
+    }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
   }, [menuOpen])
 
   // 提取来源信息
@@ -380,6 +389,8 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           <button
             className="flex h-11 w-11 items-center justify-center hover:bg-gray-100 rounded-lg transition-colors opacity-100"
             aria-label="更多操作"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
             onClick={() => setMenuOpen(!menuOpen)}
             title="更多"
           >
@@ -389,7 +400,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-40 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-10">
+            <div role="menu" className="absolute right-0 mt-2 w-40 bg-white rounded-xl shadow-lg border border-gray-200 py-1 z-30">
               <button
                 className="app-menu-item"
                 onClick={handleCopyLink}
@@ -436,7 +447,12 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
         </div>
 
         {/* 内容 Markdown */}
-        {bbtalk.isPinned && <p className="mb-2 text-xs font-medium text-blue-700">已置顶</p>}
+        {bbtalk.isPinned && (
+          <p className="mb-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium theme-primary-soft">
+            <Icon name="pin" size={14} />
+            已置顶
+          </p>
+        )}
         <MarkdownRenderer content={bbtalk.content} search={searchKeyword} className="record-content pr-10" />
 
         {/* 标签 */}
@@ -539,8 +555,8 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           <div className="flex items-center gap-3">
             <span className="text-gray-500 relative group/time cursor-help" title={fullDateString}>
               {formatRelativeTime(bbtalk.createdAt)}
-              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/time:block z-10 whitespace-nowrap">
-                <div className="bg-gray-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
+              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/time:block z-20 whitespace-nowrap">
+                <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
                   <div className="font-medium">创建时间</div>
                   <div className="text-xs mt-1">{fullDateString}</div>
                   <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
@@ -562,8 +578,8 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </Icon>
               )}
-              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/device:block z-10 whitespace-nowrap">
-                <div className="bg-gray-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
+              <div className="absolute bottom-full left-0 mb-2 hidden group-hover/device:block z-20 whitespace-nowrap">
+                <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
                   <div className="text-xs">{isMobile ? '手机' : source}</div>
                   <div className="absolute top-full left-4 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
                 </div>
@@ -577,8 +593,8 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                 </Icon>
-                <div className="absolute bottom-full right-0 mb-2 hidden group-hover/location:block z-10 whitespace-nowrap">
-                  <div className="bg-gray-900 text-white px-3 py-2 rounded-lg shadow-lg text-sm">
+                <div className="absolute bottom-full right-0 mb-2 hidden group-hover/location:block z-20 whitespace-nowrap">
+                  <div className="bg-gray-900 text-white border border-white/10 px-3 py-2 rounded-lg shadow-lg text-sm">
                     <div className="font-medium mb-1">定位信息</div>
                     <div className="text-xs">
                       <div>纬度: {location.latitude.toFixed(6)}</div>
@@ -593,7 +609,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
             {/* 可见性 */}
             <span className="flex items-center gap-1" title={bbtalk.visibility === 'public' ? '公开可见' : '仅自己可见'}>
               {bbtalk.visibility === 'public' ? (
-                <Icon className="w-4 h-4 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <Icon className="w-4 h-4 theme-primary-text" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </Icon>
               ) : (
@@ -607,7 +623,7 @@ const BBTalkItem: React.FC<BBTalkItemProps> = React.memo(function BBTalkItem({
           {/* 评论按钮 */}
           <button
             onClick={() => setCommentInputVisible(!commentInputVisible)}
-            className="app-icon-button !min-h-9 !min-w-9 px-2 flex items-center gap-1 text-xs"
+            className="app-icon-button px-2.5 flex items-center gap-1.5 text-xs"
             aria-label={isPublic ? `评论 ${commentCount} 条` : '写评论'}
             aria-expanded={commentInputVisible}
             title="评论"

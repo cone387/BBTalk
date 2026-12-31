@@ -24,7 +24,7 @@ export default function rehypeSearchHighlight(options: { search: string }) {
         for (const match of node.value.matchAll(pattern)) {
           const start = match.index!
           if (start > end) result.push({ type: 'text', value: node.value.slice(end, start) })
-          result.push({ type: 'element', tagName: 'mark', properties: { className: ['bg-amber-200', 'text-gray-900', 'rounded-sm'] }, children: [{ type: 'text', value: match[0] }] })
+          result.push({ type: 'element', tagName: 'mark', properties: { className: ['search-highlight'] }, children: [{ type: 'text', value: match[0] }] })
           end = start + match[0].length
         }
         if (end < node.value.length) result.push({ type: 'text', value: node.value.slice(end) })
